@@ -48,9 +48,40 @@ function chip(macro, a, i, index, change) {
   const unreleased = a.type === "down" && a.value && !macro.actions.slice(i + 1).some((b) => b.type === "up" && b.value === a.value);
   const type = el("span", { class: unreleased ? "chip-type warn" : "chip-type" }, LABELS[a.type]);
   if (unreleased) type.title = "Stays held, so later taps get these modifiers, until the macro stops. Add a Release block with the same key.";
-  const body = [type, value(a, index)];
+  const body = [grip(macro, i, change), type, value(a, index)];
   if (a.type !== "delay") body.push(pause(a));
   return el("div", { class: "block", "data-step": String(i) }, ...body, remove);
+}
+
+/** Drag handle; dropping on another block moves this one to that position. */
+function grip(macro, i, change) {
+  const handle = el("span", { class: "grip", draggable: "true", title: "Drag to reorder", "aria-hidden": "true" }, "\u22EE\u22EE");
+  handle.addEventListener("dragstart", (e) => {
+    const block = handle.closest(".block");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(i));
+    e.dataTransfer.setDragImage(block, 0, 0);
+    block.classList.add("dragging");
+  });
+  handle.addEventListener("dragend", () => handle.closest(".block")?.classList.remove("dragging"));
+
+  const block = () => handle.closest(".block");
+  queueMicrotask(() => {
+    const target = block();
+    if (!target) return;
+    target.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; target.classList.add("drop-target"); });
+    target.addEventListener("dragleave", () => target.classList.remove("drop-target"));
+    target.addEventListener("drop", (e) => {
+      e.preventDefault();
+      target.classList.remove("drop-target");
+      const from = Number(e.dataTransfer.getData("text/plain"));
+      if (Number.isNaN(from) || from === i) return;
+      const [moved] = macro.actions.splice(from, 1);
+      macro.actions.splice(i, 0, moved);
+      change();
+    });
+  });
+  return handle;
 }
 
 function value(a, index) {

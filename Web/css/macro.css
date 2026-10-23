@@ -4,12 +4,16 @@
 
 /* One block per line so labels, values and pauses line up across blocks. */
 .block {
-  display: grid; grid-template-columns: var(--sz-72) minmax(0, 1fr) auto var(--sz-22); align-items: center; gap: var(--sp-8);
+  display: grid; grid-template-columns: var(--sz-20) var(--sz-72) minmax(0, 1fr) auto var(--sz-22); align-items: center; gap: var(--sp-8);
   padding: var(--sp-4) var(--sp-6) var(--sp-4) var(--sp-10);
   background: var(--panel-2); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
 }
 .chip-type { font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
 .chip-type.warn { color: var(--danger); cursor: help; }
+.grip { color: var(--muted); cursor: grab; text-align: center; user-select: none; letter-spacing: calc(var(--sp-3) * -1); }
+.grip:hover { color: var(--text); }
+.block.dragging { opacity: 0.5; }
+.block.drop-target { border-color: var(--accent); box-shadow: var(--ring); }
 .block .capture { min-height: var(--sz-36); width: auto; justify-self: start; padding: var(--sp-3) var(--sp-8); }
 .chip-text, .block select.chip-input { width: 100%; min-width: 0; }
 .chip-wait { grid-column: span 2; }
