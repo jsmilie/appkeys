@@ -5,7 +5,7 @@ using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-internal sealed class EditorForm : Form
+internal sealed partial class EditorForm : Form
 {
     private static readonly Color Background = Color.FromArgb(0x0B, 0x0D, 0x12);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -116,7 +116,25 @@ internal sealed class EditorForm : Form
                     break;
                 case "save":
                     var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
-                    if (dto is not null) ConfigStore.Save(ConfigMapper.FromDto(dto));
+                    if (dto is not null)
+                    {
+                        var incoming = ConfigMapper.FromDto(dto);
+                        ConfigStore.SaveFromEditor(incoming);
+                        var stamps = incoming.Profiles.Select(p => new { p.Id, p.Modified });
+                        Post(new { type = "stamps", globalModified = incoming.GlobalModified, profiles = stamps });
+                    }
+                    break;
+                case "exportProfiles":
+                    ExportProfiles(doc.RootElement.GetProperty("scope").GetString() ?? "all");
+                    break;
+                case "importProfiles":
+                    StartImport();
+                    break;
+                case "applyImport":
+                    ApplyImport(doc.RootElement.GetProperty("keys").EnumerateArray().Select(x => x.GetString()).OfType<string>());
+                    break;
+                case "cancelImport":
+                    _pendingImport = null;
                     break;
             }
         }

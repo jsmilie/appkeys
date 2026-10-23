@@ -2,6 +2,10 @@ namespace AppKeys;
 
 internal sealed class Profile
 {
+    /// <summary>Stable identity used to match profiles on import. Assigned by the host.</summary>
+    public string Id { get; set; } = "";
+    /// <summary>UTC time of the last content change, set by the host.</summary>
+    public DateTime Modified { get; set; }
     public string Name { get; set; } = "";
     public List<string> Exe { get; set; } = [];
     /// <summary>Optional full path per exe name (lowercase), used only to extract icons.</summary>
@@ -16,6 +20,7 @@ internal sealed class Config
 {
     /// <summary>Mappings applied in every app unless a matching profile overrides them.</summary>
     public Dictionary<string, MacroDef> GlobalMacros { get; set; } = [];
+    public DateTime GlobalModified { get; set; }
     public Dictionary<string, string> Global { get; set; } = [];
     public Dictionary<string, string> GlobalTypes { get; set; } = [];
     public List<Profile> Profiles { get; set; } = [];

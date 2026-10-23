@@ -2,8 +2,8 @@ namespace AppKeys;
 
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
 internal sealed record MappingDto(string From, MacroDef Macro);
-internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null);
-internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles);
+internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null);
+internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null);
 
 /// <summary>Converts between the stored config and the shape sent over the editor bridge.</summary>
 internal static class ConfigMapper
@@ -13,24 +13,30 @@ internal static class ConfigMapper
         [.. c.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
-            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths));
-        })]);
+            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths), p.Id, p.Modified);
+        })],
+        c.GlobalModified);
 
     public static Config FromDto(ConfigDto d) => new()
     {
         GlobalMacros = ToMacros(d.Global),
+        GlobalModified = d.GlobalModified ?? default,
         Profiles = [.. d.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
-            return new Profile { Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), ExePaths = KeepPaths(exes, p.ExePaths) };
+            return new Profile
+            {
+                Id = p.Id ?? "", Modified = p.Modified ?? default,
+                Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), ExePaths = KeepPaths(exes, p.ExePaths),
+            };
         })],
     };
 
-    private static List<MappingDto> ToRows(Dictionary<string, MacroDef> macros) =>
+    internal static List<MappingDto> ToRows(Dictionary<string, MacroDef> macros) =>
         [.. macros.Select(kv => new MappingDto(kv.Key, kv.Value))];
 
     // Rows without a trigger or without any action are dropped, like empty rows were before.
-    private static Dictionary<string, MacroDef> ToMacros(IEnumerable<MappingDto> rows)
+    internal static Dictionary<string, MacroDef> ToMacros(IEnumerable<MappingDto> rows)
     {
         var macros = new Dictionary<string, MacroDef>();
         foreach (var row in rows)
