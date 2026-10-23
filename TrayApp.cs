@@ -12,8 +12,9 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ForegroundWatcher _watcher = new();
     private readonly FileSystemWatcher _fileWatcher;
     private readonly System.Windows.Forms.Timer _reloadTimer = new() { Interval = 300 };
-    private readonly ToolStripMenuItem _enabledItem;
-    private readonly ToolStripMenuItem _startupItem;
+    private readonly TrayMenu _menu;
+    private ToolStripMenuItem _enabledItem => _menu.EnabledItem;
+    private ToolStripMenuItem _startupItem => _menu.StartupItem;
 
     private Config _config = new();
     private string _currentExe = "";
@@ -24,26 +25,13 @@ internal sealed class TrayApp : ApplicationContext
 
     public TrayApp()
     {
-        _enabledItem = new ToolStripMenuItem("Enabled", null, (_, _) => ToggleEnabled()) { Checked = true };
-        _startupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleStartup())
-        {
-            Checked = IsStartupEnabled(),
-        };
-
-        var menu = new ContextMenuStrip();
-        menu.Items.Add(_enabledItem);
-        menu.Items.Add("Edit profiles", null, (_, _) => ShowEditor());
-        menu.Items.Add("Open profiles file", null, (_, _) => OpenConfig());
-        menu.Items.Add("Reload profiles", null, (_, _) => Reload());
-        menu.Items.Add(_startupItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => ExitThread());
+        _menu = new TrayMenu(ToggleEnabled, ShowEditor, OpenConfig, Reload, ToggleStartup, ExitThread, IsStartupEnabled());
 
         _tray = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = TrayMenu.CreateIcon(),
             Text = "AppKeys",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _menu.Strip,
             Visible = true,
         };
         _tray.DoubleClick += (_, _) => ShowEditor();

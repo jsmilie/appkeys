@@ -14,7 +14,10 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | File | Role |
 |---|---|
 | `Program.cs` | Entry point, single-instance mutex |
-| `TrayApp.cs` | Tray icon and menu, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
+| `TrayApp.cs` | Tray icon, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
+| `TrayMenu.cs` | Tray context menu items, DWM rounded corners, and the generated tray icon (editor logo gradient) |
+| `AppMenuRenderer.cs` | `ToolStripProfessionalRenderer` that paints the menu from a `MenuPalette` |
+| `MenuPalette.cs` | Dark and light menu colors (mirror `tokens.css`) and the Windows app-theme read, done on every menu open |
 | `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
 | `Injector.cs` | `SendInput` helpers (keys, modifier release, Unicode text, mouse buttons) and the `Marker` constant |

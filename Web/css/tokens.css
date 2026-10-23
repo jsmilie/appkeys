@@ -141,3 +141,31 @@
   --t-press: 0.05s;
   --pulse-time: 1.2s;
 }
+
+/* Opt-in light scheme for a future editor light mode. Nothing sets data-theme yet; the tray menu mirrors these values in MenuPalette.cs. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5fa;
+  --bg-sidebar-top: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f6f7fb;
+  --panel-hover: #eef0f7;
+  --key-top: #ffffff;
+  --key-bottom: #eceef6;
+  --text: #1a1d26;
+  --muted: #5d6478;
+  --accent: #5b4bf0;
+  --danger: #d6283f;
+  --ok: #12805c;
+  --warn: #a16207;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.16);
+  --line-hover: rgba(0, 0, 0, 0.26);
+  --line-hover-2: rgba(0, 0, 0, 0.34);
+  --key-border: rgba(0, 0, 0, 0.14);
+  --overlay-1: rgba(0, 0, 0, 0.03);
+  --overlay-2: rgba(0, 0, 0, 0.05);
+  --overlay-3: rgba(0, 0, 0, 0.09);
+  --overlay-4: rgba(0, 0, 0, 0.18);
+  --scrim: rgba(20, 22, 30, 0.35);
+}
