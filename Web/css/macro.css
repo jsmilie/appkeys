@@ -1,19 +1,24 @@
 .macro { display: flex; flex-direction: column; gap: var(--sp-8); min-width: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: var(--sp-8); align-items: center; }
+.blocks { display: flex; flex-direction: column; gap: var(--sp-6); }
+.macro-foot { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
 
-.chip {
-  display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-4) var(--sp-6) var(--sp-4) var(--sp-10);
+/* One block per line so labels, values and pauses line up across blocks. */
+.block {
+  display: grid; grid-template-columns: var(--sz-72) minmax(0, 1fr) auto var(--sz-22); align-items: center; gap: var(--sp-8);
+  padding: var(--sp-4) var(--sp-6) var(--sp-4) var(--sp-10);
   background: var(--panel-2); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
 }
 .chip-type { font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
-.chip .capture { min-height: var(--sz-36); width: auto; padding: var(--sp-3) var(--sp-8); }
+.chip-type.warn { color: var(--danger); cursor: help; }
+.block .capture { min-height: var(--sz-36); width: auto; justify-self: start; padding: var(--sp-3) var(--sp-8); }
+.chip-text, .block select.chip-input { width: 100%; min-width: 0; }
+.chip-wait { grid-column: span 2; }
 .chip-input {
   min-height: var(--sz-30); padding: 0 var(--sp-8); background: var(--bg); color: var(--text); font: inherit;
   border: var(--bw) solid var(--line-strong); border-radius: var(--r-8); user-select: text;
 }
 .chip-input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
-.chip-text { width: calc(var(--input-min) - var(--sz-46)); }
-.chip-num { width: var(--sz-46); padding: 0 var(--sp-4); text-align: center; }
+.chip-num { width: var(--sz-60); padding: 0 var(--sp-4); text-align: center; }
 .chip-unit { display: flex; align-items: center; gap: var(--sp-4); font-size: var(--fs-11); color: var(--muted); white-space: nowrap; }
 .chip-x { display: grid; place-items: center; width: var(--sz-22); height: var(--sz-22); border: none; border-radius: var(--r-round); background: transparent; color: var(--muted); cursor: pointer; }
 .chip-x:hover { background: var(--danger-soft); color: var(--danger); }
@@ -23,4 +28,4 @@
   background: var(--panel-2); color: var(--text); font: inherit;
 }
 .type-select:focus { outline: none; border-color: var(--accent); }
-.macro > .type-select { align-self: flex-start; color: var(--muted); }
+.macro-foot .type-select:last-child { color: var(--muted); }

@@ -5,8 +5,8 @@ import { CLICK_BUTTONS, DEFAULT_DELAY, MAX_TEXT } from "../keys.js";
 import { render } from "../render.js";
 import { keycaps } from "./keycaps.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Key down"], ["up", "Key up"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"]];
-const LABELS = { tap: "Tap", down: "Down", up: "Up", text: "Type", delay: "Wait", click: "Click" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
 
 const KEY_BLOCKS = new Set(["tap", "down", "up"]);
@@ -30,8 +30,8 @@ export function macroCell(m, index) {
     scheduleSave();
     render();
     const last = macro.actions.length - 1;
-    document.querySelector(`.macro[data-index="${index}"] .chip[data-step="${last}"] .capture`)?.click();
-    document.querySelector(`.macro[data-index="${index}"] .chip[data-step="${last}"] input`)?.focus();
+    document.querySelector(`.macro[data-index="${index}"] .block[data-step="${last}"] .capture`)?.click();
+    document.querySelector(`.macro[data-index="${index}"] .block[data-step="${last}"] input`)?.focus();
   });
 
   const mode = el("select", { class: "type-select", "aria-label": "Run mode" },
@@ -39,15 +39,18 @@ export function macroCell(m, index) {
   mode.addEventListener("change", () => { macro.mode = mode.value; scheduleSave(); });
 
   return el("div", { class: "macro", "data-index": String(index) },
-    el("div", { class: "chips" }, ...chips, add),
-    mode);
+    el("div", { class: "blocks" }, ...chips),
+    el("div", { class: "macro-foot" }, add, mode));
 }
 
 function chip(macro, a, i, index, change) {
   const remove = el("button", { class: "chip-x", "aria-label": "Remove block", html: ICONS.x, onclick: () => { macro.actions.splice(i, 1); if (!macro.actions.length) macro.actions.push(newMacro().actions[0]); change(); } });
-  const body = [el("span", { class: "chip-type" }, LABELS[a.type]), value(a, index)];
+  const unreleased = a.type === "down" && a.value && !macro.actions.slice(i + 1).some((b) => b.type === "up" && b.value === a.value);
+  const type = el("span", { class: unreleased ? "chip-type warn" : "chip-type" }, LABELS[a.type]);
+  if (unreleased) type.title = "Stays held, so later taps get these modifiers, until the macro stops. Add a Release block with the same key.";
+  const body = [type, value(a, index)];
   if (a.type !== "delay") body.push(pause(a));
-  return el("div", { class: "chip", "data-step": String(i) }, ...body, remove);
+  return el("div", { class: "block", "data-step": String(i) }, ...body, remove);
 }
 
 function value(a, index) {
@@ -75,7 +78,7 @@ function keyButton(a) {
 }
 
 function pause(a) {
-  return numberInput(a, "delay", "Pause after this block, in milliseconds", "ms pause", DEFAULT_DELAY);
+  return numberInput(a, "delay", "Pause after this block, in milliseconds", "ms", DEFAULT_DELAY);
 }
 
 function numberInput(a, field, label, unit, fallback) {
@@ -86,5 +89,5 @@ function numberInput(a, field, label, unit, fallback) {
     if (field === "value") a.value = String(n ?? fallback); else if (n === undefined) delete a.delay; else a.delay = n;
     scheduleSave();
   });
-  return el("span", { class: "chip-unit" }, input, unit);
+  return el("span", { class: field === "value" ? "chip-unit chip-wait" : "chip-unit" }, input, unit);
 }

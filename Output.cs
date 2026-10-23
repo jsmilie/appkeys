@@ -7,6 +7,8 @@ internal abstract class Output
 {
     public abstract string Describe();
 
+    /// <summary>Set by the engine while the live tester is on; macros report each block here.</summary>
+    public Action<string>? Log { get; set; }
     /// <summary>True when held modifiers must not reach the target app while this output runs.</summary>
     public virtual bool HidesModifiers => false;
 

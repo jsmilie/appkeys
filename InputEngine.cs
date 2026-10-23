@@ -45,6 +45,8 @@ internal sealed class InputEngine : IDisposable
         StopMacros();
         _mods.Reconcile();
         _map = map;
+        foreach (var output in map.Values.Distinct())
+            output.Log = text => Trace?.Invoke(new InputTrace("macro", "", true, "", "block", text));
     }
 
     // Toggle macros keep running after their trigger is released, so they are not in _held.

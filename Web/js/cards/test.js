@@ -39,8 +39,8 @@ export function renderLog() {
     ? rows.map((r) => el("div", { class: `trace ${r.result} ${r.kind}` },
         el("span", { class: "t-time" }, r.time),
         el("span", { class: "t-kind" }, r.kind === "injected" ? "sent" : r.kind),
-        el("span", { class: "t-key" }, (r.mods ? r.mods + "+" : "") + r.key),
-        el("span", { class: "t-dir" }, r.down ? "down" : "up"),
+        el("span", { class: "t-key" }, r.kind === "macro" ? "" : (r.mods ? r.mods + "+" : "") + r.key),
+        el("span", { class: "t-dir" }, r.kind === "macro" ? "" : r.down ? "down" : "up"),
         el("span", { class: "t-result" }, r.result),
         el("span", { class: "t-out" }, r.output ? (r.result === "remapped" ? "-> " : "") + r.output : "")))
     : [el("div", { class: "empty" }, state.test.on ? "Press a key or mouse button." : "No events.")]));

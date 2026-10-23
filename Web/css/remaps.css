@@ -1,5 +1,5 @@
 .rows { display: flex; flex-direction: column; gap: var(--sp-10); }
-.row { display: grid; grid-template-columns: minmax(var(--input-min), 1fr) var(--sz-28) minmax(0, 2fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
+.row { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
 .row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
 .arrow { color: var(--muted); display: grid; place-items: center; }
 
@@ -27,7 +27,7 @@
 .icon-btn { display: grid; place-items: center; width: var(--sz-36); height: var(--sz-36); border: none; border-radius: var(--r-9); background: transparent; color: var(--muted); cursor: pointer; }
 .icon-btn:hover { background: var(--danger-soft); color: var(--danger); }
 
-.row-head { display: grid; grid-template-columns: minmax(var(--input-min), 1fr) var(--sz-28) minmax(0, 2fr) var(--sz-36); gap: var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
+.row-head { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); gap: var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
 .row-head span:nth-child(1), .row-head span:nth-child(3) { padding-left: var(--sp-4); }
 
 .add-row { margin-top: var(--sp-14); }

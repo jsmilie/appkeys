@@ -37,6 +37,7 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
         _cts = null;
         _pendingRestore = null;
         if (cts is null) return;
+        Log?.Invoke("stopped");
         cts.Cancel();
         _state.ReleaseAll();
     }
@@ -49,6 +50,7 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
             {
                 for (int i = 0; i < steps.Count; i++)
                 {
+                    Log?.Invoke(steps[i].Label);
                     await steps[i].Run(_state, cts.Token);
                     if (steps[i].After > 0 && (Loops || i < steps.Count - 1)) await Task.Delay(steps[i].After, cts.Token);
                 }

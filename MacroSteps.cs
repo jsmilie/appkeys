@@ -21,11 +21,15 @@ internal sealed class MacroState
 internal abstract class Step(int after)
 {
     public int After { get; } = after;
+    public abstract string Label { get; }
     public abstract Task Run(MacroState state, CancellationToken ct);
+
+    protected static string Name(Combo c) => string.Join("+", c.Mods.Select(ModKeys.KeyName).Append(ModKeys.KeyName(c.Key)));
 }
 
 internal sealed class TapStep(Combo combo, int after) : Step(after)
 {
+    public override string Label => $"tap {Name(combo)}";
     public override Task Run(MacroState state, CancellationToken ct)
     {
         foreach (var mod in combo.Mods) SendKey(mod, false);
@@ -37,6 +41,7 @@ internal sealed class TapStep(Combo combo, int after) : Step(after)
 
 internal sealed class DownStep(Combo combo, int after) : Step(after)
 {
+    public override string Label => $"hold {Name(combo)} (stays down until an Up block or stop)";
     public override Task Run(MacroState state, CancellationToken ct)
     {
         foreach (var mod in combo.Mods) { SendKey(mod, false); state.Keys.Add(mod); }
@@ -48,6 +53,7 @@ internal sealed class DownStep(Combo combo, int after) : Step(after)
 
 internal sealed class UpStep(Combo combo, int after) : Step(after)
 {
+    public override string Label => $"release {Name(combo)}";
     public override Task Run(MacroState state, CancellationToken ct)
     {
         Release(combo);
@@ -63,6 +69,8 @@ internal sealed class TextStep(string text, int after) : Step(after)
     // Notepad garbles text (repeats the next character) once the document has content if packets arrive faster than this.
     private const int PaceMs = 35;
 
+    public override string Label => $"type \"{(text.Length > 30 ? text[..30] + "..." : text)}\"";
+
     public override async Task Run(MacroState state, CancellationToken ct)
     {
         foreach (var chunk in TextChunks(text))
@@ -76,11 +84,13 @@ internal sealed class TextStep(string text, int after) : Step(after)
 
 internal sealed class DelayStep(int ms) : Step(0)
 {
+    public override string Label => $"wait {ms} ms";
     public override Task Run(MacroState state, CancellationToken ct) => Task.Delay(ms, ct);
 }
 
 internal sealed class ClickStep(string button, int after) : Step(after)
 {
+    public override string Label => $"click {button}";
     public override Task Run(MacroState state, CancellationToken ct)
     {
         SendButton(button, false);
