@@ -11,6 +11,7 @@ internal sealed class InputEngine : IDisposable
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
     private readonly Dictionary<int, Active> _held = [];
+    private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     private readonly ModifierState _mods = new();
     private Dictionary<Trigger, Output> _map = [];
     private nint _kbHook;
@@ -171,12 +172,12 @@ internal sealed class InputEngine : IDisposable
         {
             if (down)
             {
-                held.Output.Repeat();
+                Defer(held.Output.Repeat);
                 Emit(kind, vk, down, "consumed", "repeat of ", held.Output);
             }
             else
             {
-                Finish(vk, held, fire: true);
+                Defer(() => Finish(vk, held, fire: true));
                 _held.Remove(vk);
                 Emit(kind, vk, down, "consumed", "release of ", held.Output);
             }
@@ -191,12 +192,23 @@ internal sealed class InputEngine : IDisposable
 
         // Combo triggers hide the modifiers that are part of them; text outputs hide all modifiers so they never become shortcuts.
         bool suppress = mods != Mod.None || output.HidesModifiers;
-        if (suppress) ReleaseModifiers([.. _mods.HeldKeys().Where(k => k != vk)]);
-        output.Down();
+        int[] toRelease = suppress ? [.. _mods.HeldKeys().Where(k => k != vk)] : [];
+        Defer(() =>
+        {
+            if (suppress) ReleaseModifiers(toRelease);
+            output.Down();
+        });
         _held[vk] = new Active(output, suppress);
         Emit(kind, vk, down, "remapped", "", output);
         return true;
     }
+
+    // SendInput inside a hook callback re-enters our own hooks and stalls until Windows times the hook out and lets the original key through.
+    private void Defer(Action action) => _ui.Post(_ =>
+    {
+        try { action(); }
+        catch (Exception ex) { CrashLog.Write($"deferred output failed: {ex}"); }
+    }, null);
 
     /// <summary>Exact modifier mask first, then the most specific subset, so a plain F22 still fires with Ctrl held.</summary>
     private bool TryMatch(int vk, out Mod matched, out Output output)
