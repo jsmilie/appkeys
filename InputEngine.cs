@@ -4,15 +4,14 @@ using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-internal sealed class InputEngine : IDisposable
+internal sealed partial class InputEngine : IDisposable
 {
     private sealed record Active(Output Output, bool Suppressed);
 
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
     private readonly Dictionary<int, Active> _held = [];
-    private readonly Dictionary<int, long> _lastMediaDown = [];
-    private const int MediaDebounceMs = 30;
+    private readonly BurstFilter _burst = new();
     private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     private readonly ModifierState _mods = new();
     private Dictionary<Trigger, Output> _map = [];
@@ -61,106 +60,6 @@ internal sealed class InputEngine : IDisposable
         foreach (var output in _map.Values.Distinct()) output.Stop();
     }
 
-    private nint KeyboardProc(int code, nint wParam, nint lParam)
-    {
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        try
-        {
-            if (code >= 0)
-            {
-                var s = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-                int msg = (int)wParam;
-                bool down = msg is 0x100 or 0x104;
-                bool up = msg is 0x101 or 0x105;
-                if (s.dwExtraInfo != Marker)
-                {
-                    if (MediaCapture is { } capture && s.vkCode is >= 0xA6 and <= 0xB3)
-                    {
-                        if (down) capture(ModKeys.KeyName((int)s.vkCode));
-                        return 1;
-                    }
-                    if ((down || up) && Handle((int)s.vkCode, down, "key")) return 1;
-                }
-                else if ((down || up) && s.vkCode != 0xE7)
-                {
-                    Emit("injected", (int)s.vkCode, down, "passed", "", null);
-                }
-            }
-        }
-        catch
-        {
-            // A throwing hook would disable input system-wide; fall through to the next hook.
-        }
-        finally
-        {
-            WatchSlow("keyboard", started);
-        }
-        return CallNextHookEx(0, code, wParam, lParam);
-    }
-
-    private nint MouseProc(int code, nint wParam, nint lParam)
-    {
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        try
-        {
-            if (code >= 0)
-            {
-                var s = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-                int vk = 0;
-                bool down = false;
-                switch ((int)wParam)
-                {
-                    case 0x207: vk = 0x04; down = true; break;
-                    case 0x208: vk = 0x04; break;
-                    case 0x20B: vk = XButton(s.mouseData); down = true; break;
-                    case 0x20C: vk = XButton(s.mouseData); break;
-                    case 0x20A or 0x20E when s.dwExtraInfo != Marker:
-                        if (HandleWheel((int)wParam == 0x20A, (short)(s.mouseData >> 16))) return 1;
-                        break;
-                }
-                if (vk != 0)
-                {
-                    if (s.dwExtraInfo != Marker)
-                    {
-                        if (Handle(vk, down, "mouse")) return 1;
-                    }
-                    else
-                    {
-                        Emit("injected", vk, down, "passed", "", null);
-                    }
-                }
-            }
-        }
-        catch
-        {
-            // See KeyboardProc.
-        }
-        finally
-        {
-            WatchSlow("mouse", started);
-        }
-        return CallNextHookEx(0, code, wParam, lParam);
-    }
-
-    // Windows silently drops a low-level hook whose callback exceeds its timeout, so slow calls are worth a log line.
-    private static void WatchSlow(string hook, long started)
-    {
-        var ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        if (ms > 50) CrashLog.Write($"slow {hook} hook callback: {ms:F0} ms");
-    }
-
-    /// <summary>A notch has no release, so a matched trigger is pressed and released at once.</summary>
-    private bool HandleWheel(bool vertical, int delta)
-    {
-        if (delta == 0) return false;
-        int vk = vertical ? (delta > 0 ? ModKeys.WheelUp : ModKeys.WheelDown) : (delta > 0 ? ModKeys.WheelRight : ModKeys.WheelLeft);
-        if (!Handle(vk, true, "mouse")) return false;
-        Handle(vk, false, "mouse");
-        return true;
-    }
-
-    private static int XButton(uint mouseData) => ((mouseData >> 16) & 0xFFFF) == 1 ? 0x05 : 0x06;
-
     private bool Handle(int vk, bool down, string kind)
     {
         try { return Process(vk, down, kind); }
@@ -187,7 +86,7 @@ internal sealed class InputEngine : IDisposable
         }
 
         // Media keys come in bursts with duplicate key-ups, and the shell acts on a stray up.
-        if (!down && Enabled && vk is >= 0xA6 and <= 0xB3 && _map.Keys.Any(t => t.Key == vk))
+        if (!down && Enabled && BurstFilter.IsMedia(vk) && _map.Keys.Any(t => t.Key == vk))
         {
             Emit(kind, vk, down, "consumed", "stray release", null);
             return true;
@@ -199,15 +98,10 @@ internal sealed class InputEngine : IDisposable
             return false;
         }
 
-        if (vk is >= 0xA6 and <= 0xB3)
+        if (BurstFilter.IsMedia(vk) && !_burst.AcceptMediaDown(vk))
         {
-            long now = Environment.TickCount64;
-            if (_lastMediaDown.TryGetValue(vk, out long last) && now - last < MediaDebounceMs)
-            {
-                Emit(kind, vk, down, "consumed", "duplicate burst", null);
-                return true;
-            }
-            _lastMediaDown[vk] = now;
+            Emit(kind, vk, down, "consumed", "duplicate burst", null);
+            return true;
         }
 
         // Combo triggers hide the modifiers that are part of them; text outputs hide all modifiers so they never become shortcuts.
