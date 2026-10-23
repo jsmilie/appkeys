@@ -4,6 +4,8 @@ internal sealed class Profile
 {
     public string Name { get; set; } = "";
     public List<string> Exe { get; set; } = [];
+    /// <summary>Optional full path per exe name (lowercase), used only to extract icons.</summary>
+    public Dictionary<string, string> ExePaths { get; set; } = [];
     public Dictionary<string, string> Map { get; set; } = [];
 }
 

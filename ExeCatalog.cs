@@ -3,7 +3,7 @@ using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-internal sealed record ProcessDto(string Exe, string Display, string Label);
+internal sealed record ProcessDto(string Exe, string Display, string Label, string? Path = null);
 
 /// <summary>Exe name normalization and the list of running apps offered in the editor.</summary>
 internal static class ExeCatalog
@@ -31,6 +31,13 @@ internal static class ExeCatalog
         return name.ToLowerInvariant();
     }
 
+    // MainModule throws for elevated or protected processes; those just get no icon.
+    private static string? PathOrNull(Process p)
+    {
+        try { return p.MainModule?.FileName; }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException) { return null; }
+    }
+
     public static List<ProcessDto> RunningProcesses()
     {
         var names = new SortedDictionary<string, ProcessDto>(StringComparer.OrdinalIgnoreCase);
@@ -44,7 +51,7 @@ internal static class ExeCatalog
                     var exe = NormalizeExe(p.ProcessName);
                     if (exe is null) continue;
                     var label = string.IsNullOrWhiteSpace(p.MainWindowTitle) ? p.ProcessName : p.MainWindowTitle.Trim();
-                    if (!names.ContainsKey(exe)) names[exe] = new ProcessDto(exe, p.ProcessName + ".exe", label);
+                    if (!names.ContainsKey(exe)) names[exe] = new ProcessDto(exe, p.ProcessName + ".exe", label, PathOrNull(p));
                 }
                 catch (InvalidOperationException) { }
                 catch (System.ComponentModel.Win32Exception) { }

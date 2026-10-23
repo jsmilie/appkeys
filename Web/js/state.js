@@ -3,6 +3,7 @@ export const MAX_TEST_ROWS = 200;
 export const state = {
   config: { global: [], profiles: [] },
   processes: [],
+  icons: {},
   sel: "global",
   saveTimer: 0,
   armedDelete: null,

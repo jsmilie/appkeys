@@ -1,7 +1,8 @@
 import { bridge, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { renderLog } from "./cards/test.js";
-import { render } from "./render.js";
+import { receiveIcons } from "./icons.js";
+import { render, renderSidebar } from "./render.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
 
 const SAMPLE = {
@@ -23,7 +24,10 @@ if (bridge) {
       state.processes = e.data.processes;
       render();
     } else if (e.data.type === "exeSelected") {
-      if (e.data.exe) addExe(currentProfile(), e.data.exe);
+      if (e.data.exe) addExe(currentProfile(), e.data.exe, e.data.path);
+    } else if (e.data.type === "icons") {
+      receiveIcons(e.data.icons);
+      renderSidebar();
     } else if (e.data.type === "trace") {
       state.test.rows.push(...e.data.events);
       if (state.test.rows.length > MAX_TEST_ROWS) state.test.rows.splice(0, state.test.rows.length - MAX_TEST_ROWS);

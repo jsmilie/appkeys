@@ -3,6 +3,7 @@ import { appsCard } from "./cards/apps.js";
 import { remapsCard } from "./cards/remaps.js";
 import { setTest, testCard } from "./cards/test.js";
 import { ICONS, el, isConnected } from "./dom.js";
+import { profileIcons, requestMissingIcons } from "./icons.js";
 import { currentMap, currentProfile, state, testProfile } from "./state.js";
 
 export function render() {
@@ -10,20 +11,28 @@ export function render() {
   if (state.test.on && testProfile() !== state.test.profile) setTest(true);
   renderSidebar();
   renderMain();
+  requestMissingIcons();
 }
 
 export function renderSidebar() {
   const nav = document.getElementById("profiles");
   const item = (key, icon, name, sub, count) =>
     el("button", { class: "profile" + (state.sel === key ? " active" : ""), onclick: () => { state.sel = key; render(); } },
-      el("span", { class: "ico", html: icon }),
+      icon,
       el("span", { class: "meta" }, el("div", { class: "name" }, name), el("div", { class: "sub" }, sub)),
       el("span", { class: "count" }, String(count)));
+  const glyph = (svg) => el("span", { class: "ico", html: svg });
+  const appIcon = (p) => {
+    const urls = profileIcons(p);
+    return urls.length
+      ? el("span", { class: "ico stack" }, ...urls.map((url) => el("img", { src: url, alt: "" })))
+      : glyph(ICONS.app);
+  };
 
   nav.replaceChildren(
-    item("global", ICONS.globe, "Global", "Every app", state.config.global.length),
+    item("global", glyph(ICONS.globe), "Global", "Every app", state.config.global.length),
     ...state.config.profiles.map((p, i) =>
-      item(i, ICONS.app, p.name || "Untitled", p.exe.join(", ") || "No apps assigned", p.map.length)));
+      item(i, appIcon(p), p.name || "Untitled", p.exe.join(", ") || "No apps assigned", p.map.length)));
 }
 
 export function renderMain() {

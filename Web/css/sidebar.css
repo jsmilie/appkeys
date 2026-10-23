@@ -33,3 +33,7 @@
   display: grid; place-items: center; width: var(--sz-30); height: var(--sz-30); border-radius: var(--r-9);
   background: var(--panel-2); border: var(--bw) solid var(--line); color: var(--accent-2);
 }
+/* Up to three real app icons, overlapping from the left. */
+.profile .ico.stack { display: flex; align-items: center; justify-content: center; width: auto; min-width: var(--sz-30); padding: 0 var(--sp-4); }
+.profile .ico.stack img { width: var(--icon); height: var(--icon); }
+.profile .ico.stack img + img { margin-left: var(--sp-neg-6); }

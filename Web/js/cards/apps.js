@@ -17,7 +17,7 @@ export function appsCard(profile) {
 
   const chips = profile.exe.map((exe, i) =>
     el("span", { class: "chip" }, exe,
-    el("button", { "aria-label": `Remove ${exe}`, html: ICONS.x, onclick: () => { profile.exe.splice(i, 1); scheduleSave(); render(); } })));
+    el("button", { "aria-label": `Remove ${exe}`, html: ICONS.x, onclick: () => { profile.exe.splice(i, 1); if (profile.exePaths) delete profile.exePaths[exe]; scheduleSave(); render(); } })));
   const sorted = state.processes
     .map((p) => (typeof p === "string" ? { exe: p, display: p, label: p } : p))
     .sort((a, b) => a.exe.localeCompare(b.exe, undefined, { sensitivity: "base" }));
@@ -42,12 +42,14 @@ export function appsCard(profile) {
     el("button", { class: "btn ghost", onclick: () => send({ type: "listProcesses" }) }, "Refresh")));
 }
 
-export function addExe(profile, value) {
+export function addExe(profile, value, path) {
   if (!profile || typeof value !== "string") return;
   let exe = value.trim().toLowerCase();
   if (!exe) return;
   if (!exe.includes(".")) exe += ".exe";
   if (!profile.exe.some((item) => item.toLowerCase() === exe)) profile.exe.push(exe);
+  path ??= state.processes.find((p) => p.exe === exe)?.path;
+  if (path) (profile.exePaths ??= {})[exe] = path;
   scheduleSave();
   render();
   document.querySelector(".text-input")?.focus();

@@ -98,8 +98,13 @@ internal sealed class EditorForm : Form
                     using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })
                     {
                         var result = dialog.ShowDialog(this);
-                        Post(new { type = "exeSelected", exe = result == DialogResult.OK ? ExeCatalog.NormalizeExe(dialog.FileName) : null });
+                        var picked = result == DialogResult.OK;
+                        Post(new { type = "exeSelected", exe = picked ? ExeCatalog.NormalizeExe(dialog.FileName) : null, path = picked ? dialog.FileName : null });
                     }
+                    break;
+                case "getIcons":
+                    var paths = doc.RootElement.GetProperty("paths").EnumerateArray().Select(x => x.GetString()).OfType<string>();
+                    Post(new { type = "icons", icons = paths.Distinct().ToDictionary(p => p, IconCache.GetDataUrl) });
                     break;
                 case "listProcesses":
                     Post(new { type = "processes",                     processes = ExeCatalog.RunningProcesses() });
