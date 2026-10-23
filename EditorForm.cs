@@ -32,7 +32,7 @@ internal sealed partial class EditorForm : Form
         Icon = SystemIcons.Application;
         BackColor = Background;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(1040, 700);
+        ClientSize = new Size(1500, 900);
         MinimumSize = new Size(860, 540);
         Controls.Add(_web);
         _traceTimer.Tick += (_, _) => FlushTraces();
