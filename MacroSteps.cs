@@ -135,6 +135,10 @@ internal static class MacroCompiler
                     if (!IsButton(a.Value)) return null;
                     step = new ClickStep(a.Value, after);
                     break;
+                case MacroTypes.Wheel:
+                    if (!IsWheelDirection(a.Value) || !KeyParser.TryMods(a.Mods, out var wheelMods)) return null;
+                    step = new WheelStep(a.Value, Math.Clamp(a.Amount ?? 1, 1, MacroTypes.MaxWheel), wheelMods, after);
+                    break;
                 default:
                     return null;
             }

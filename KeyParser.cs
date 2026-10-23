@@ -47,6 +47,20 @@ internal static class KeyParser
         return true;
     }
 
+    /// <summary>Parses a modifier-only list such as "Ctrl+Shift". Empty text means no modifiers.</summary>
+    public static bool TryMods(string? text, out int[] mods)
+    {
+        var list = new List<int>();
+        mods = [];
+        foreach (var part in (text ?? "").Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!TryKey(part, out var mod) || !Modifiers.Contains(mod)) return false;
+            list.Add(mod);
+        }
+        mods = [.. list];
+        return true;
+    }
+
     /// <summary>Parses "Ctrl+Shift+F22" style triggers. Modifier order is free; the key may itself be a modifier.</summary>
     public static bool TryTrigger(string text, out Mod mods, out int key)
     {

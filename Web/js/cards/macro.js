@@ -4,9 +4,10 @@ import { ICONS, el } from "../dom.js";
 import { CLICK_BUTTONS, DEFAULT_DELAY, MAX_TEXT } from "../keys.js";
 import { render } from "../render.js";
 import { keycaps } from "./keycaps.js";
+import { wheelValue } from "./wheel.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"]];
-const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
 
 const KEY_BLOCKS = new Set(["tap", "down", "up"]);
@@ -26,7 +27,7 @@ export function macroCell(m, index) {
     ...BLOCKS.map(([value, label]) => el("option", { value }, label)));
   add.addEventListener("change", () => {
     if (!add.value) return;
-    macro.actions.push({ type: add.value, value: add.value === "delay" ? "100" : add.value === "click" ? CLICK_BUTTONS[0][0] : "" });
+    macro.actions.push(newBlock(add.value));
     scheduleSave();
     render();
     const last = macro.actions.length - 1;
@@ -41,6 +42,11 @@ export function macroCell(m, index) {
   return el("div", { class: "macro", "data-index": String(index) },
     el("div", { class: "blocks" }, ...chips),
     el("div", { class: "macro-foot" }, add, mode));
+}
+
+function newBlock(type) {
+  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down" };
+  return { type, value: defaults[type] ?? "" };
 }
 
 function chip(macro, a, i, index, change) {
@@ -92,6 +98,7 @@ function value(a, index) {
     select.addEventListener("change", () => { a.value = select.value; scheduleSave(); });
     return select;
   }
+  if (a.type === "wheel") return wheelValue(a);
   if (a.type === "delay") return numberInput(a, "value", "Wait in milliseconds", "ms", 100);
   const box = el("input", { class: "chip-input chip-text", type: "text", maxlength: String(MAX_TEXT), placeholder: "Text to type", "aria-label": "Text to type" });
   box.value = a.value;

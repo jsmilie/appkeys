@@ -24,6 +24,7 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `Output.cs` | `Output` base class and `KeyOutput` (a plain key remap) |
 | `Macro.cs` | `MacroDef`/`MacroAction` models, `MacroTypes` constants, migration of the old `Map`/`Types` fields |
 | `MacroSteps.cs` | Step classes per block type and `MacroCompiler`; a single key tap compiles to `KeyOutput` |
+| `MacroWheel.cs` | `WheelStep`: scrolls in notches with optional held modifiers (sent by `Injector.SendWheel`) |
 | `MacroOutput.cs` | Async macro runner with once, hold and toggle modes; cancel releases every held key and button |
 | `Trigger.cs` | `Combo`, `InputTrace`, `Trigger` (modifier mask plus key), `ModKeys` helpers |
 | `ModifierState.cs` | Physical modifier state from non-injected hook events |
@@ -47,7 +48,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
 - Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
 - Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
-- Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`. A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`.
+- Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?, mods?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches, `mods` is e.g. `Ctrl+Shift`). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 
