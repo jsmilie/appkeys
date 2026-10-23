@@ -11,6 +11,8 @@ internal sealed class InputEngine : IDisposable
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
     private readonly Dictionary<int, Active> _held = [];
+    private readonly Dictionary<int, long> _lastMediaDown = [];
+    private const int MediaDebounceMs = 30;
     private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     private readonly ModifierState _mods = new();
     private Dictionary<Trigger, Output> _map = [];
@@ -195,6 +197,17 @@ internal sealed class InputEngine : IDisposable
         {
             Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
             return false;
+        }
+
+        if (vk is >= 0xA6 and <= 0xB3)
+        {
+            long now = Environment.TickCount64;
+            if (_lastMediaDown.TryGetValue(vk, out long last) && now - last < MediaDebounceMs)
+            {
+                Emit(kind, vk, down, "consumed", "duplicate burst", null);
+                return true;
+            }
+            _lastMediaDown[vk] = now;
         }
 
         // Combo triggers hide the modifiers that are part of them; text outputs hide all modifiers so they never become shortcuts.
