@@ -14,6 +14,7 @@ internal static class NativeMethods
     public const uint WINEVENT_OUTOFCONTEXT = 0;
     public const uint WINEVENT_SKIPOWNPROCESS = 2;
     public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    public const uint INPUT_MOUSE = 0;
     public const uint INPUT_KEYBOARD = 1;
     public const uint KEYEVENTF_EXTENDEDKEY = 1;
     public const uint KEYEVENTF_KEYUP = 2;

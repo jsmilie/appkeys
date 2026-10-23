@@ -1,7 +1,7 @@
 namespace AppKeys;
 
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
-internal sealed record MappingDto(string From, string To, string? Type = null);
+internal sealed record MappingDto(string From, MacroDef Macro);
 internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null);
 internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles);
 
@@ -9,35 +9,37 @@ internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profi
 internal static class ConfigMapper
 {
     public static ConfigDto ToDto(Config c) => new(
-        ToRows(c.Global, c.GlobalTypes),
+        ToRows(c.GlobalMacros),
         [.. c.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
-            return new ProfileDto(p.Name, exes, ToRows(p.Map, p.Types), KeepPaths(exes, p.ExePaths));
+            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths));
         })]);
 
     public static Config FromDto(ConfigDto d) => new()
     {
-        Global = ToMap(d.Global),
-        GlobalTypes = ToTypes(d.Global),
+        GlobalMacros = ToMacros(d.Global),
         Profiles = [.. d.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
-            return new Profile { Name = p.Name, Exe = exes, Map = ToMap(p.Map), Types = ToTypes(p.Map), ExePaths = KeepPaths(exes, p.ExePaths) };
+            return new Profile { Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), ExePaths = KeepPaths(exes, p.ExePaths) };
         })],
     };
 
-    private static List<MappingDto> ToRows(Dictionary<string, string> map, Dictionary<string, string> types) =>
-        [.. map.Select(kv => new MappingDto(kv.Key, kv.Value, types.GetValueOrDefault(kv.Key)))];
+    private static List<MappingDto> ToRows(Dictionary<string, MacroDef> macros) =>
+        [.. macros.Select(kv => new MappingDto(kv.Key, kv.Value))];
 
-    // Only non-key types are stored; a missing type means 'key', which keeps old profiles unchanged.
-    private static Dictionary<string, string> ToTypes(IEnumerable<MappingDto> rows)
+    // Rows without a trigger or without any action are dropped, like empty rows were before.
+    private static Dictionary<string, MacroDef> ToMacros(IEnumerable<MappingDto> rows)
     {
-        var types = new Dictionary<string, string>();
+        var macros = new Dictionary<string, MacroDef>();
         foreach (var row in rows)
-            if (!string.IsNullOrWhiteSpace(row.From) && !string.IsNullOrWhiteSpace(row.To)
-                && !string.IsNullOrEmpty(row.Type) && row.Type != "key") types[row.From] = row.Type;
-        return types;
+        {
+            var actions = row.Macro?.Actions?.Where(a => !string.IsNullOrWhiteSpace(a.Value)).ToList();
+            if (string.IsNullOrWhiteSpace(row.From) || actions is not { Count: > 0 }) continue;
+            macros[row.From] = new MacroDef(row.Macro!.Mode ?? MacroTypes.Once, actions);
+        }
+        return macros;
     }
 
     // Drops paths whose exe was removed from the profile.
@@ -47,13 +49,5 @@ internal static class ConfigMapper
         foreach (var exe in exes)
             if (paths is not null && paths.TryGetValue(exe, out var path) && !string.IsNullOrWhiteSpace(path)) kept[exe] = path;
         return kept;
-    }
-
-    private static Dictionary<string, string> ToMap(IEnumerable<MappingDto> rows)
-    {
-        var map = new Dictionary<string, string>();
-        foreach (var row in rows)
-            if (!string.IsNullOrWhiteSpace(row.From) && !string.IsNullOrWhiteSpace(row.To)) map[row.From] = row.To;
-        return map;
     }
 }

@@ -1,0 +1,139 @@
+using static AppKeys.Injector;
+
+namespace AppKeys;
+
+/// <summary>Keys and buttons a running macro has pressed, so cancel can release them.</summary>
+internal sealed class MacroState
+{
+    public HashSet<int> Keys { get; } = [];
+    public HashSet<string> Buttons { get; } = [];
+
+    public void ReleaseAll()
+    {
+        foreach (var vk in Keys) SendKey(vk, true);
+        foreach (var b in Buttons) SendButton(b, true);
+        Keys.Clear();
+        Buttons.Clear();
+    }
+}
+
+/// <summary>One compiled macro block. After is the pause that follows it.</summary>
+internal abstract class Step(int after)
+{
+    public int After { get; } = after;
+    public abstract Task Run(MacroState state, CancellationToken ct);
+}
+
+internal sealed class TapStep(Combo combo, int after) : Step(after)
+{
+    public override Task Run(MacroState state, CancellationToken ct)
+    {
+        foreach (var mod in combo.Mods) SendKey(mod, false);
+        SendKey(combo.Key, false);
+        Release(combo);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class DownStep(Combo combo, int after) : Step(after)
+{
+    public override Task Run(MacroState state, CancellationToken ct)
+    {
+        foreach (var mod in combo.Mods) { SendKey(mod, false); state.Keys.Add(mod); }
+        SendKey(combo.Key, false);
+        state.Keys.Add(combo.Key);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class UpStep(Combo combo, int after) : Step(after)
+{
+    public override Task Run(MacroState state, CancellationToken ct)
+    {
+        Release(combo);
+        state.Keys.Remove(combo.Key);
+        foreach (var mod in combo.Mods) state.Keys.Remove(mod);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Types in small paced pieces; one big batch let the target app drop or repeat characters.</summary>
+internal sealed class TextStep(string text, int after) : Step(after)
+{
+    // Notepad garbles text (repeats the next character) once the document has content if packets arrive faster than this.
+    private const int PaceMs = 35;
+
+    public override async Task Run(MacroState state, CancellationToken ct)
+    {
+        foreach (var chunk in TextChunks(text))
+        {
+            ct.ThrowIfCancellationRequested();
+            SendText(chunk);
+            await Task.Delay(PaceMs, ct);
+        }
+    }
+}
+
+internal sealed class DelayStep(int ms) : Step(0)
+{
+    public override Task Run(MacroState state, CancellationToken ct) => Task.Delay(ms, ct);
+}
+
+internal sealed class ClickStep(string button, int after) : Step(after)
+{
+    public override Task Run(MacroState state, CancellationToken ct)
+    {
+        SendButton(button, false);
+        SendButton(button, true);
+        return Task.CompletedTask;
+    }
+}
+
+internal static class MacroCompiler
+{
+    private const int MaxMs = 60_000;
+
+    /// <summary>Builds the output for a macro, or null when any block is invalid. A single key tap stays a plain KeyOutput.</summary>
+    public static Output? Build(MacroDef def)
+    {
+        var steps = new List<Step>();
+        Combo? only = null;
+        foreach (var a in def.Actions)
+        {
+            int after = Math.Clamp(a.Delay ?? MacroTypes.DefaultDelay, 0, MaxMs);
+            Step? step = null;
+            Combo? combo = null;
+            switch (a.Type)
+            {
+                case MacroTypes.Tap or MacroTypes.Down or MacroTypes.Up:
+                    if (!KeyParser.TryCombo(a.Value, out combo)) return null;
+                    step = a.Type switch
+                    {
+                        MacroTypes.Tap => new TapStep(combo!, after),
+                        MacroTypes.Down => new DownStep(combo!, after),
+                        _ => new UpStep(combo!, after),
+                    };
+                    break;
+                case MacroTypes.Text:
+                    step = new TextStep(a.Value.Length > MacroTypes.MaxText ? a.Value[..MacroTypes.MaxText] : a.Value, after);
+                    break;
+                case MacroTypes.Delay:
+                    if (!int.TryParse(a.Value, out var ms)) return null;
+                    step = new DelayStep(Math.Clamp(ms, 0, MaxMs));
+                    break;
+                case MacroTypes.Click:
+                    if (!IsButton(a.Value)) return null;
+                    step = new ClickStep(a.Value, after);
+                    break;
+                default:
+                    return null;
+            }
+            steps.Add(step);
+            if (a.Type == MacroTypes.Tap) only = combo;
+        }
+        if (steps.Count == 0) return null;
+        if (steps.Count == 1 && only is not null && def.Mode != MacroTypes.Hold && def.Mode != MacroTypes.Toggle)
+            return new KeyOutput(only);
+        return new MacroOutput(steps, def.Mode);
+    }
+}

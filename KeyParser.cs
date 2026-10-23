@@ -72,16 +72,11 @@ internal static class KeyParser
         _ => [key],
     };
 
-    public const string TextType = "text";
-
-    public static void Compile(Dictionary<string, string> source, Dictionary<string, string> types,
-        Dictionary<Trigger, Output> target, List<string> warnings)
+    public static void Compile(Dictionary<string, MacroDef> source, Dictionary<Trigger, Output> target, List<string> warnings)
     {
-        foreach (var (from, to) in source)
+        foreach (var (from, def) in source)
         {
-            Output? output = types.TryGetValue(from, out var type) && type == TextType
-                ? new TextOutput(to.Length > TextOutput.MaxLength ? to[..TextOutput.MaxLength] : to)
-                : TryCombo(to, out var combo) ? new KeyOutput(combo!) : null;
+            var output = MacroCompiler.Build(def);
             if (output is not null && TryTrigger(from, out var mods, out var key))
                 foreach (var vk in Expand(key)) target[new Trigger(mods, vk)] = output;
             else

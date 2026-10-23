@@ -152,8 +152,8 @@ internal sealed class TrayApp : ApplicationContext
 
         var warnings = new List<string>();
         var map = new Dictionary<Trigger, Output>();
-        KeyParser.Compile(_config.Global, _config.GlobalTypes, map, warnings);
-        if (profile is not null) KeyParser.Compile(profile.Map, profile.Types, map, warnings);
+        KeyParser.Compile(_config.GlobalMacros, map, warnings);
+        if (profile is not null) KeyParser.Compile(profile.Macros, map, warnings);
         _engine.SetMap(map);
 
         var text = $"AppKeys: {profile?.Name ?? "Global"}";

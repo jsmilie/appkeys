@@ -16,7 +16,16 @@ internal sealed class InputEngine : IDisposable
     private nint _kbHook;
     private nint _msHook;
 
-    public bool Enabled { get; set; } = true;
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            _enabled = value;
+            if (!value) StopMacros();
+        }
+    }
+    private bool _enabled = true;
 
     /// <summary>Set only while the live tester is on; must stay cheap and never throw.</summary>
     public Action<InputTrace>? Trace { get; set; }
@@ -33,8 +42,15 @@ internal sealed class InputEngine : IDisposable
     public void SetMap(Dictionary<Trigger, Output> map)
     {
         ReleaseAll();
+        StopMacros();
         _mods.Reconcile();
         _map = map;
+    }
+
+    // Toggle macros keep running after their trigger is released, so they are not in _held.
+    private void StopMacros()
+    {
+        foreach (var output in _map.Values.Distinct()) output.Stop();
     }
 
     private nint KeyboardProc(int code, nint wParam, nint lParam)
@@ -191,6 +207,7 @@ internal sealed class InputEngine : IDisposable
     public void Dispose()
     {
         ReleaseAll();
+        StopMacros();
         if (_kbHook != 0) UnhookWindowsHookEx(_kbHook);
         if (_msHook != 0) UnhookWindowsHookEx(_msHook);
         _kbHook = _msHook = 0;

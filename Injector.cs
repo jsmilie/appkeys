@@ -35,6 +35,33 @@ internal static class Injector
 
     internal static void SendKey(int vk, bool keyUp) => Send([KeyInput(vk, keyUp)]);
 
+    private static readonly Dictionary<string, (uint Down, uint Up, uint Data)> Buttons = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Left"] = (0x0002, 0x0004, 0), ["Right"] = (0x0008, 0x0010, 0), ["MButton"] = (0x0020, 0x0040, 0),
+        ["XButton1"] = (0x0080, 0x0100, 1), ["XButton2"] = (0x0080, 0x0100, 2),
+    };
+
+    internal static bool IsButton(string name) => Buttons.ContainsKey(name);
+
+    internal static void SendButton(string name, bool release)
+    {
+        if (!Buttons.TryGetValue(name, out var b)) return;
+        Send([Make(new MOUSEINPUT { dwFlags = release ? b.Up : b.Down, mouseData = b.Data, dwExtraInfo = Marker })]);
+    }
+
+    /// <summary>Splits text into small pieces for pacing. Newlines are normalized and surrogate pairs stay together.</summary>
+    internal static IEnumerable<string> TextChunks(string text, int size = 1)
+    {
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        for (int i = 0; i < text.Length;)
+        {
+            int len = Math.Min(size, text.Length - i);
+            if (len < text.Length - i && char.IsHighSurrogate(text[i + len - 1])) len++;
+            yield return text.Substring(i, len);
+            i += len;
+        }
+    }
+
     /// <summary>Types text as Unicode packets in one batch. Newlines become Enter.</summary>
     internal static void SendText(string text)
     {
@@ -68,4 +95,6 @@ internal static class Injector
         Make(new KEYBDINPUT { wScan = c, dwFlags = KEYEVENTF_UNICODE | (keyUp ? KEYEVENTF_KEYUP : 0), dwExtraInfo = Marker });
 
     private static INPUT Make(KEYBDINPUT ki) => new() { type = INPUT_KEYBOARD, u = new InputUnion { ki = ki } };
+
+    private static INPUT Make(MOUSEINPUT mi) => new() { type = INPUT_MOUSE, u = new InputUnion { mi = mi } };
 }

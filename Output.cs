@@ -18,6 +18,9 @@ internal abstract class Output
 
     /// <summary>Trigger dropped without a release (profile switch or shutdown); must not fire anything new.</summary>
     public virtual void Cancel() { }
+
+    /// <summary>Stops any work still running after the trigger was released (toggle macros).</summary>
+    public virtual void Stop() { }
 }
 
 internal sealed class KeyOutput(Combo combo) : Output
@@ -40,28 +43,4 @@ internal sealed class KeyOutput(Combo combo) : Output
     }
 
     public override void Cancel() => Release(combo);
-}
-
-/// <summary>Types fixed text on trigger key-up, so the text never overlaps the key the user is still holding.</summary>
-internal sealed class TextOutput(string text) : Output
-{
-    public const int MaxLength = 225;
-
-    // Queued to the UI thread so the hook callback returns immediately.
-    private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
-
-    public override string Describe() => "types \"" + (text.Length > 40 ? text[..40] + "…" : text).Replace("\n", "\\n") + "\"";
-    public override bool HidesModifiers => true;
-
-    public override void Down() { }
-
-    public override void Up(Action after)
-    {
-        void Run()
-        {
-            try { SendText(text); }
-            finally { after(); }
-        }
-        if (_ui is null) Run(); else _ui.Post(_ => Run(), null);
-    }
 }

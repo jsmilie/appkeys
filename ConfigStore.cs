@@ -24,7 +24,9 @@ internal sealed class ConfigStore
         {
             if (!File.Exists(Path_)) Save(Sample());
             using var stream = File.OpenRead(Path_);
-            return JsonSerializer.Deserialize<Config>(stream, Options) ?? new Config();
+            var config = JsonSerializer.Deserialize<Config>(stream, Options) ?? new Config();
+            MacroMigration.Apply(config);
+            return config;
         }
         catch (Exception ex)
         {
