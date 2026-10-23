@@ -184,6 +184,13 @@ internal sealed class InputEngine : IDisposable
             return true;
         }
 
+        // Media keys come in bursts with duplicate key-ups, and the shell acts on a stray up.
+        if (!down && Enabled && vk is >= 0xA6 and <= 0xB3 && _map.Keys.Any(t => t.Key == vk))
+        {
+            Emit(kind, vk, down, "consumed", "stray release", null);
+            return true;
+        }
+
         if (!down || !Enabled || !TryMatch(vk, out var mods, out var output))
         {
             Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
