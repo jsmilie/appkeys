@@ -1,4 +1,5 @@
 // Names written by the UI must parse with KeyParser in Config.cs; keep NAMED_CODES and its aliases in sync.
+export const MAX_TEXT = 225; // keep in sync with TextOutput.MaxLength
 export const MOUSE_LABELS = { MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward" };
 export const KEY_LABELS = {
   Oem1: ";", Oemplus: "=", Oemcomma: ",", OemMinus: "-", OemPeriod: ".", Oem2: "/", Oem3: "`",

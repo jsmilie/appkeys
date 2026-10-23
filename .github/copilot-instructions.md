@@ -17,8 +17,11 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `TrayApp.cs` | Tray icon and menu, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
 | `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
-| `Injector.cs` | `SendInput` helpers and the `Marker` constant |
-| `Config.cs` | `Config`/`Profile` models |
+| `Injector.cs` | `SendInput` helpers (keys, modifier release, Unicode text) and the `Marker` constant |
+| `Output.cs` | `Output` base class with `KeyOutput` and `TextOutput`; new output types (run app, script) add a subclass here |
+| `Trigger.cs` | `Combo`, `InputTrace`, `Trigger` (modifier mask plus key), `ModKeys` helpers |
+| `ModifierState.cs` | Physical modifier state from non-injected hook events |
+| `Config.cs` | `Config`/`Profile` models; `Types` maps a trigger to its output type (absent means `key`) |
 | `KeyParser.cs` | Key names to VK codes, combo parsing |
 | `ConfigStore.cs` | JSON at `%AppData%\AppKeys\profiles.json` |
 | `ConfigMapper.cs` | Config <-> bridge DTOs |
@@ -32,7 +35,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 ## Editor bridge
 
 - JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
-- Mappings cross the bridge as arrays of `{from, to}` pairs, not objects, because JS reorders integer-like keys such as `"1"`.
+- Mappings cross the bridge as arrays of `{from, to, type?}` rows, not objects, because JS reorders integer-like keys such as `"1"`. `type` is omitted for `key`; `text` is the only other type so far. Keep `MAX_TEXT` in `keys.js` and `TextOutput.MaxLength` in sync.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 

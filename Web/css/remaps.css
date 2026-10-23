@@ -30,3 +30,16 @@
 .row-head span:nth-child(1), .row-head span:nth-child(3) { padding-left: var(--sp-4); }
 
 .add-row { margin-top: var(--sp-14); }
+
+.out-cell { display: flex; gap: var(--sp-8); align-items: stretch; min-width: 0; }
+.type-select {
+  padding: 0 var(--sp-10); border-radius: var(--r-10); border: var(--bw) solid var(--line-strong);
+  background: var(--panel-2); color: var(--text); font: inherit;
+}
+.type-select:focus { outline: none; border-color: var(--accent); }
+.text-out {
+  flex: 1; min-width: 0; min-height: var(--sz-46); padding: var(--sp-10) var(--sp-12); resize: vertical;
+  background: var(--bg); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
+  color: var(--text); font: inherit; user-select: text;
+}
+.text-out:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
