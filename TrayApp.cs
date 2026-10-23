@@ -198,4 +198,10 @@ internal sealed class TrayApp : ApplicationContext
         _engine.Dispose();
         base.ExitThreadCore();
     }
+
+    protected override void Dispose(bool disposing)
+    {
+        _engine.Dispose();
+        base.Dispose(disposing);
+    }
 }

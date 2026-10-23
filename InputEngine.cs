@@ -60,6 +60,7 @@ internal sealed class InputEngine : IDisposable
 
     private nint KeyboardProc(int code, nint wParam, nint lParam)
     {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             if (code >= 0)
@@ -87,11 +88,16 @@ internal sealed class InputEngine : IDisposable
         {
             // A throwing hook would disable input system-wide; fall through to the next hook.
         }
+        finally
+        {
+            WatchSlow("keyboard", started);
+        }
         return CallNextHookEx(0, code, wParam, lParam);
     }
 
     private nint MouseProc(int code, nint wParam, nint lParam)
     {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             if (code >= 0)
@@ -126,7 +132,18 @@ internal sealed class InputEngine : IDisposable
         {
             // See KeyboardProc.
         }
+        finally
+        {
+            WatchSlow("mouse", started);
+        }
         return CallNextHookEx(0, code, wParam, lParam);
+    }
+
+    // Windows silently drops a low-level hook whose callback exceeds its timeout, so slow calls are worth a log line.
+    private static void WatchSlow(string hook, long started)
+    {
+        var ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (ms > 50) CrashLog.Write($"slow {hook} hook callback: {ms:F0} ms");
     }
 
     /// <summary>A notch has no release, so a matched trigger is pressed and released at once.</summary>
@@ -231,6 +248,7 @@ internal sealed class InputEngine : IDisposable
 
     public void Dispose()
     {
+        if (_kbHook == 0 && _msHook == 0) return;
         ReleaseAll();
         StopMacros();
         if (_kbHook != 0) UnhookWindowsHookEx(_kbHook);
