@@ -12,7 +12,7 @@ html, body {
 
 svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-.shell { display: grid; grid-template-columns: var(--sidebar-w) 1fr; height: 100%; }
+.shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100%; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-8);
