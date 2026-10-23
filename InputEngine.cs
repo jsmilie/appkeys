@@ -68,16 +68,17 @@ internal sealed partial class InputEngine : IDisposable
 
     private bool Process(int vk, bool down, string kind)
     {
+        if (Enabled && !_burst.Accept(vk, down))
+        {
+            Emit(kind, vk, down, "consumed", "duplicate burst", null);
+            return true;
+        }
+
         // Key-up and repeats for a trigger we already pressed must be consumed even after a profile switch.
         if (_held.TryGetValue(vk, out var held))
         {
             if (down)
             {
-                if (!_burst.AcceptDown(vk))
-                {
-                    Emit(kind, vk, down, "consumed", "duplicate burst", null);
-                    return true;
-                }
                 Defer(held.Output.Repeat);
                 Emit(kind, vk, down, "consumed", "repeat of ", held.Output);
             }
@@ -85,15 +86,8 @@ internal sealed partial class InputEngine : IDisposable
             {
                 Defer(() => Finish(vk, held, fire: true));
                 _held.Remove(vk);
-                _burst.NoteRelease(vk);
                 Emit(kind, vk, down, "consumed", "release of ", held.Output);
             }
-            return true;
-        }
-
-        if (!down && _burst.IsDuplicateRelease(vk))
-        {
-            Emit(kind, vk, down, "consumed", "duplicate release", null);
             return true;
         }
 
@@ -101,12 +95,6 @@ internal sealed partial class InputEngine : IDisposable
         {
             Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
             return false;
-        }
-
-        if (!_burst.AcceptDown(vk))
-        {
-            Emit(kind, vk, down, "consumed", "duplicate burst", null);
-            return true;
         }
 
         // Combo triggers hide the modifiers that are part of them; text outputs hide all modifiers so they never become shortcuts.
