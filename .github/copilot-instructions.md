@@ -19,7 +19,9 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `AppIcon.cs` | Loads the embedded `assets\AppKeys.ico` at the system icon size (tray and editor window) |
 | `AppMenuRenderer.cs` | `ToolStripProfessionalRenderer` that paints the menu from a `MenuPalette` |
 | `MenuPalette.cs` | Dark and light menu colors (mirror `tokens.css`) and the Windows app-theme read, done on every menu open |
-| `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
+| `InputEngine.cs` | Matching and held-key state; swallows mapped triggers and injects replacements via `SendInput` |
+| `InputEngine.Hooks.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` callbacks, wheel and XButton handling |
+| `BurstFilter.cs` | Drops duplicate downs and ups of the same key within 30 ms (one mechanism for all mapped keys) |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
 | `Injector.cs` | `SendInput` helpers (keys, modifier release, Unicode text, mouse buttons) and the `Marker` constant |
 | `Output.cs` | `Output` base class and `KeyOutput` (a plain key remap) |
@@ -97,6 +99,7 @@ Use the `appkeys-feature-board` canvas and `docs/feature-board.json` to manage f
 - When the agent believes implementation is done, it moves the card from In Progress to Review with `status: "review"` and reports what was tested and what is still unverified.
 - The agent never moves cards in any other direction. Only the user moves a card to Complete or back out of Review.
 - Only the user moves a card to Complete.
+- Never edit a Complete card (spec, plan, branch, title). Follow-up work, bugs and changes to completed behavior go in a Backlog card: update an existing Backlog card if one covers it, otherwise create a new one and link the related completed card by title.
 
 ## Roadmap
 

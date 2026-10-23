@@ -73,6 +73,11 @@ internal sealed partial class InputEngine : IDisposable
         {
             if (down)
             {
+                if (!_burst.AcceptDown(vk))
+                {
+                    Emit(kind, vk, down, "consumed", "duplicate burst", null);
+                    return true;
+                }
                 Defer(held.Output.Repeat);
                 Emit(kind, vk, down, "consumed", "repeat of ", held.Output);
             }
@@ -80,15 +85,15 @@ internal sealed partial class InputEngine : IDisposable
             {
                 Defer(() => Finish(vk, held, fire: true));
                 _held.Remove(vk);
+                _burst.NoteRelease(vk);
                 Emit(kind, vk, down, "consumed", "release of ", held.Output);
             }
             return true;
         }
 
-        // Media keys come in bursts with duplicate key-ups, and the shell acts on a stray up.
-        if (!down && Enabled && BurstFilter.IsMedia(vk) && _map.Keys.Any(t => t.Key == vk))
+        if (!down && _burst.IsDuplicateRelease(vk))
         {
-            Emit(kind, vk, down, "consumed", "stray release", null);
+            Emit(kind, vk, down, "consumed", "duplicate release", null);
             return true;
         }
 
@@ -98,7 +103,7 @@ internal sealed partial class InputEngine : IDisposable
             return false;
         }
 
-        if (BurstFilter.IsMedia(vk) && !_burst.AcceptMediaDown(vk))
+        if (!_burst.AcceptDown(vk))
         {
             Emit(kind, vk, down, "consumed", "duplicate burst", null);
             return true;
