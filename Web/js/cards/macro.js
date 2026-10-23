@@ -3,11 +3,12 @@ import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
 import { CLICK_BUTTONS, DEFAULT_DELAY, MAX_TEXT } from "../keys.js";
 import { render } from "../render.js";
+import { appValue } from "./appblock.js";
 import { keycaps } from "./keycaps.js";
 import { wheelValue } from "./wheel.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"]];
-const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
 
 const KEY_BLOCKS = new Set(["tap", "down", "up"]);
@@ -99,6 +100,7 @@ function value(a, index) {
     return select;
   }
   if (a.type === "wheel") return wheelValue(a);
+  if (a.type === "app") return appValue(a, render);
   if (a.type === "delay") return numberInput(a, "value", "Wait in milliseconds", "ms", 100);
   const box = el("input", { class: "chip-input chip-text", type: "text", maxlength: String(MAX_TEXT), placeholder: "Text to type", "aria-label": "Text to type" });
   box.value = a.value;

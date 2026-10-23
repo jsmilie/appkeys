@@ -29,6 +29,8 @@
 
 .wheel-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); min-width: 0; }
 .wheel-value select.chip-input { width: auto; min-width: var(--sz-120); }
+.app-value { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; }
+.app-path { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-6); align-items: center; }
 
 .type-select {
   min-height: var(--sz-30); padding: 0 var(--sp-10); border-radius: var(--r-10); border: var(--bw) solid var(--line-strong);

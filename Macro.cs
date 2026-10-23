@@ -1,17 +1,19 @@
 namespace AppKeys;
 
-/// <summary>One block in a macro. Value is a key or combo, text, milliseconds, a mouse button, or a wheel direction depending on Type. Amount applies to wheel blocks only.</summary>
-internal sealed record MacroAction(string Type, string Value, int? Delay = null, int? Amount = null);
+/// <summary>One block in a macro. Value is a key or combo, text, milliseconds, a mouse button, a wheel direction or an exe path (env vars allowed), depending on Type. Amount applies to wheel blocks only; Args to app blocks only.</summary>
+internal sealed record MacroAction(string Type, string Value, int? Delay = null, int? Amount = null, string? Args = null);
 
 internal sealed record MacroDef(string Mode, List<MacroAction> Actions);
 
 internal static class MacroTypes
 {
-    public const string Tap = "tap", Down = "down", Up = "up", Text = "text", Delay = "delay", Click = "click", Wheel = "wheel";
+    public const string Tap = "tap", Down = "down", Up = "up", Text = "text", Delay = "delay", Click = "click", Wheel = "wheel", App = "app";
     public const string Once = "once", Hold = "hold", Toggle = "toggle";
     public const int DefaultDelay = 50;
     public const int MaxText = 225;
     public const int MaxWheel = 100;
+    public const int MaxPath = 260;
+    public const int MaxArgs = 1000;
 }
 
 /// <summary>Turns the pre-macro Map and Types fields into macros so existing profiles keep working.</summary>

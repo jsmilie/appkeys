@@ -7,6 +7,8 @@ export const MOUSE_LABELS = {
   WheelUp: "Scroll up", WheelDown: "Scroll down", WheelLeft: "Scroll left", WheelRight: "Scroll right",
 };
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
+export const MAX_PATH = 260; // keep in sync with MacroTypes.MaxPath
+export const MAX_ARGS = 1000; // keep in sync with MacroTypes.MaxArgs
 export const WHEEL_DIRECTIONS = [["up", "Scroll up"], ["down", "Scroll down"], ["left", "Scroll left"], ["right", "Scroll right"]];
 export const KEY_LABELS = {
   Oem1: ";", Oemplus: "=", Oemcomma: ",", OemMinus: "-", OemPeriod: ".", Oem2: "/", Oem3: "`",

@@ -139,6 +139,10 @@ internal static class MacroCompiler
                     if (!IsWheelDirection(a.Value)) return null;
                     step = new WheelStep(a.Value, Math.Clamp(a.Amount ?? 1, 1, MacroTypes.MaxWheel), after);
                     break;
+                case MacroTypes.App:
+                    if (a.Value.Length > MacroTypes.MaxPath || a.Value.Any(char.IsControl)) return null;
+                    step = new AppStep(a.Value.Trim(), (a.Args ?? "")[..Math.Min((a.Args ?? "").Length, MacroTypes.MaxArgs)], after);
+                    break;
                 default:
                     return null;
             }

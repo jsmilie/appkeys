@@ -31,7 +31,7 @@ internal static class ExchangeFormat
         ExchangeGlobal? global = null;
         List<ExchangeProfile>? profiles = null;
         if (scope == "global" || scope == "all")
-            global = new ExchangeGlobal(config.GlobalModified, config.GlobalMacros);
+            global = new ExchangeGlobal(config.GlobalModified, TokenizeApps(config.GlobalMacros));
         if (scope == "all")
             profiles = [.. config.Profiles.Select(ToExchange)];
         else if (scope != "global")
@@ -56,7 +56,14 @@ internal static class ExchangeFormat
 
     private static ExchangeProfile ToExchange(Profile p) => new(
         p.Id, p.Name, p.Modified, p.Exe,
-        p.ExePaths.ToDictionary(kv => kv.Key, kv => Tokenize(kv.Value)), p.Macros);
+        p.ExePaths.ToDictionary(kv => kv.Key, kv => Tokenize(kv.Value)), TokenizeApps(p.Macros));
+
+    // App blocks hold exe paths, so they get the same user-folder tokens as profile exe paths.
+    private static Dictionary<string, MacroDef> TokenizeApps(Dictionary<string, MacroDef> macros) =>
+        macros.ToDictionary(kv => kv.Key, kv => kv.Value with
+        {
+            Actions = [.. kv.Value.Actions.Select(a => a.Type == MacroTypes.App ? a with { Value = Tokenize(a.Value) } : a)],
+        });
 
     public static string Tokenize(string path)
     {

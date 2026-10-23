@@ -1,5 +1,6 @@
 import { bridge, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
+import { receiveApp } from "./cards/appblock.js";
 import { renderLog } from "./cards/test.js";
 import { applyStamps, exportScope, showImportDialog, startImport, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
@@ -42,6 +43,8 @@ if (bridge) {
       render();
     } else if (e.data.type === "exeSelected") {
       if (e.data.exe) addExe(currentProfile(), e.data.exe, e.data.path);
+    } else if (e.data.type === "appSelected") {
+      receiveApp(e.data.path);
     } else if (e.data.type === "icons") {
       receiveIcons(e.data.icons);
       renderSidebar();

@@ -25,6 +25,10 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `Macro.cs` | `MacroDef`/`MacroAction` models, `MacroTypes` constants, migration of the old `Map`/`Types` fields |
 | `MacroSteps.cs` | Step classes per block type and `MacroCompiler`; a single key tap compiles to `KeyOutput` |
 | `MacroWheel.cs` | `WheelStep`: scrolls in notches (sent by `Injector.SendWheel`) |
+| `MacroApp.cs` | `AppStep`: focuses a running app (restoring a minimized window) or starts it; failures go to `AppStep.Failed` (tray balloon) |
+| `AppVersion.cs` | Version text: informational version with git hash, plus installed or dev |
+| `CrashLog.cs` | `%AppData%\AppKeys\crash.log` |
+| `installer\` | `AppKeys.iss` (Inno Setup) and `build.ps1` (publish + compile to `publish\AppKeys-Setup-<version>.exe`) |
 | `MacroOutput.cs` | Async macro runner with once, hold and toggle modes; cancel releases every held key and button |
 | `Trigger.cs` | `Combo`, `InputTrace`, `Trigger` (modifier mask plus key), `ModKeys` helpers |
 | `ModifierState.cs` | Physical modifier state from non-injected hook events |
@@ -49,7 +53,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - WebView2 never delivers browser and media keys (VK 0xA6 to 0xB3) to the page. While a capture is active the hook swallows them and posts `mediaKey` with the `Keys` name.
 - Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
 - Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
-- Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches; hold a modifier with `down`/`up` blocks around it). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`.
+- Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?, args?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches; hold a modifier with `down`/`up` blocks around it), `app` (value is an exe path, env vars expanded at run time and user-folder paths tokenized on export; `args` optional; focuses the app if running, else starts it). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL`, `MAX_PATH`, `MAX_ARGS` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`. The app block's Browse uses `browseApp` and `appSelected` (separate from `browseExe`, which adds an exe to a profile).
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 

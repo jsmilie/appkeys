@@ -107,6 +107,13 @@ internal sealed partial class EditorForm : Form
                         Post(new { type = "exeSelected", exe = picked ? ExeCatalog.NormalizeExe(dialog.FileName) : null, path = picked ? dialog.FileName : null });
                     }
                     break;
+                case "browseApp":
+                    using (var dialog = new OpenFileDialog { Filter = "Programs (*.exe)|*.exe|All files (*.*)|*.*", Title = "Select an app" })
+                    {
+                        var path = dialog.ShowDialog(this) == DialogResult.OK ? ExchangeFormat.Tokenize(dialog.FileName) : null;
+                        Post(new { type = "appSelected", path });
+                    }
+                    break;
                 case "getIcons":
                     var paths = doc.RootElement.GetProperty("paths").EnumerateArray().Select(x => x.GetString()).OfType<string>();
                     Post(new { type = "icons", icons = paths.Distinct().ToDictionary(p => p, IconCache.GetDataUrl) });

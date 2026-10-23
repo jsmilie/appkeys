@@ -36,6 +36,8 @@ internal sealed class TrayApp : ApplicationContext
         };
         _tray.DoubleClick += (_, _) => ShowEditor();
 
+        var ui = SynchronizationContext.Current;
+        AppStep.Failed = message => ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
         Directory.CreateDirectory(ConfigStore.Directory);
         _fileWatcher = new FileSystemWatcher(ConfigStore.Directory, "profiles.json")
         {
