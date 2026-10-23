@@ -1,7 +1,7 @@
 namespace AppKeys;
 
-/// <summary>One block in a macro. Value is a key or combo, text, milliseconds, a mouse button, or a wheel direction depending on Type. Amount and Mods apply to wheel blocks only.</summary>
-internal sealed record MacroAction(string Type, string Value, int? Delay = null, int? Amount = null, string? Mods = null);
+/// <summary>One block in a macro. Value is a key or combo, text, milliseconds, a mouse button, or a wheel direction depending on Type. Amount applies to wheel blocks only.</summary>
+internal sealed record MacroAction(string Type, string Value, int? Delay = null, int? Amount = null);
 
 internal sealed record MacroDef(string Mode, List<MacroAction> Actions);
 

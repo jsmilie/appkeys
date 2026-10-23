@@ -53,16 +53,14 @@ internal static class Injector
 
     internal static bool IsWheelDirection(string name) => name.ToLowerInvariant() is "up" or "down" or "left" or "right";
 
-    /// <summary>Scrolls by whole notches. Up and right are positive. Modifiers are held around the scroll and released after.</summary>
-    internal static void SendWheel(string direction, int notches, int[] mods)
+    /// <summary>Scrolls by whole notches. Up and right are positive. Held modifiers come from Hold blocks.</summary>
+    internal static void SendWheel(string direction, int notches)
     {
         bool horizontal = direction.Equals("left", StringComparison.OrdinalIgnoreCase) || direction.Equals("right", StringComparison.OrdinalIgnoreCase);
         bool positive = direction.Equals("up", StringComparison.OrdinalIgnoreCase) || direction.Equals("right", StringComparison.OrdinalIgnoreCase);
         uint data = unchecked((uint)(positive ? (int)NotchDelta : -(int)NotchDelta));
-        foreach (var mod in mods) SendKey(mod, false);
         var wheel = Make(new MOUSEINPUT { dwFlags = horizontal ? WheelH : WheelV, mouseData = data, dwExtraInfo = Marker });
         for (int i = 0; i < notches; i++) Send([wheel]);
-        ReleaseModifiers([.. mods.Reverse()]);
     }
 
     /// <summary>Splits text into small pieces for pacing. Newlines are normalized and surrogate pairs stay together.</summary>

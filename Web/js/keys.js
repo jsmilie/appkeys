@@ -5,7 +5,6 @@ export const CLICK_BUTTONS = [["Left", "Left click"], ["Right", "Right click"], 
 export const MOUSE_LABELS = { MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward" };
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
 export const WHEEL_DIRECTIONS = [["up", "Scroll up"], ["down", "Scroll down"], ["left", "Scroll left"], ["right", "Scroll right"]];
-export const WHEEL_MODS = ["Ctrl", "Shift", "Alt"];
 export const KEY_LABELS = {
   Oem1: ";", Oemplus: "=", Oemcomma: ",", OemMinus: "-", OemPeriod: ".", Oem2: "/", Oem3: "`",
   Oem4: "[", Oem5: "\\", Oem6: "]", Oem7: "'", Back: "Backspace", Escape: "Esc", Next: "PageDown",

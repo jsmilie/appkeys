@@ -110,9 +110,14 @@ function keyButton(a) {
   const btn = el("button", { class: "capture chip-key" }, ...keycaps(a.value));
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
-    startCapture(btn, "output", (v) => { a.value = v; scheduleSave(); render(); }, () => render());
+    // Only a Tap block can turn into a click or wheel block; Hold and Release need a key.
+    const onMouse = a.type === "tap" ? (block) => { Object.assign(a, block); delete a.amount; scheduleSave(); render(); } : undefined;
+    startCapture(btn, "output", (v) => { a.value = v; scheduleSave(); render(); }, () => render(), onMouse);
   });
-  return btn;
+  // Esc cancels capture, so it is set here instead.
+  const esc = el("button", { class: "mod-toggle", type: "button", title: "Use the Esc key", "aria-label": "Use the Esc key" }, "Esc");
+  esc.addEventListener("click", () => { a.value = "Esc"; scheduleSave(); render(); });
+  return el("span", { class: "key-value" }, btn, esc);
 }
 
 function pause(a) {
