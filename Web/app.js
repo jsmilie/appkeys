@@ -59,10 +59,18 @@ function send(message) {
 
 if (bridge) {
   bridge.addEventListener("message", (e) => {
-    if (e.data.type !== "config") return;
-    state.config = e.data.config;
-    state.processes = e.data.processes;
-    render();
+    if (e.data.type === "config") {
+      state.config = e.data.config;
+      state.processes = e.data.processes;
+      render();
+    } else if (e.data.type === "processes") {
+      state.processes = e.data.processes;
+      render();
+    } else if (e.data.type === "exeSelected") {
+      if (e.data.exe) addExe(currentProfile(), e.data.exe);
+    } else if (e.data.type === "error") {
+      alert(`${e.data.message}\n\nTry the action again.`);
+    }
   });
 }
 
@@ -72,7 +80,7 @@ function start() {
   } else {
     // Opened in a plain browser (design preview): use sample data.
     state.config = structuredClone(SAMPLE);
-    state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"];
+    state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"].map((exe) => ({ exe, label: exe }));
     render();
   }
 }
@@ -261,31 +269,53 @@ function deleteButton() {
 const isConnected = (node) => document.body.contains(node);
 
 function appsCard(profile) {
-  const list = el("datalist", { id: "running" }, ...state.processes.map((p) => el("option", { value: p })));
+  const list = el("datalist", { id: "running" }, ...state.processes.map((p) => {
+    const process = typeof p === "string" ? { exe: p, label: p } : p;
+    return el("option", { value: process.exe, label: process.label });
+  }));
   const input = el("input", {
     class: "text-input", list: "running", placeholder: "Add app, e.g. chrome.exe", spellcheck: "false", "aria-label": "Add app executable",
   });
-  const add = () => {
-    let value = input.value.trim().toLowerCase();
-    if (!value) return;
-    if (!value.includes(".")) value += ".exe";
-    if (!profile.exe.includes(value)) profile.exe.push(value);
-    scheduleSave();
-    render();
-    document.querySelector(".text-input")?.focus();
-  };
+  const add = () => addExe(profile, input.value);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
   input.addEventListener("change", add);
 
   const chips = profile.exe.map((exe, i) =>
     el("span", { class: "chip" }, exe,
-      el("button", { "aria-label": `Remove ${exe}`, html: ICONS.x, onclick: () => { profile.exe.splice(i, 1); scheduleSave(); render(); } })));
+    el("button", { "aria-label": `Remove ${exe}`, html: ICONS.x, onclick: () => { profile.exe.splice(i, 1); scheduleSave(); render(); } })));
+  const sorted = state.processes
+    .map((p) => (typeof p === "string" ? { exe: p, display: p, label: p } : p))
+    .sort((a, b) => a.exe.localeCompare(b.exe, undefined, { sensitivity: "base" }));
+  const processSelect = el("select", { class: "process-select", "aria-label": "Running process" },
+    el("option", { value: "" }, sorted.length ? "Choose a running app…" : "No visible apps found"),
+    ...sorted.map((p) => {
+      const name = p.display ?? p.exe;
+      return el("option", { value: p.exe }, p.label && p.label !== name ? `${name} (${p.label})` : name);
+    }));
+  const addProcess = () => {
+    if (processSelect.value) addExe(profile, processSelect.value);
+  };
 
   return el("section", { class: "card" },
     el("div", { class: "card-head" },
-      el("div", { class: "card-title" }, "Applies to"),
-      el("div", { class: "card-hint" }, "Matched by executable name")),
-    el("div", { class: "chips" }, ...chips, input, list));
+    el("div", { class: "card-title" }, "Applies to"),
+    el("div", { class: "card-hint" }, "Matched by executable name")),
+    el("div", { class: "chips" }, ...chips, input, list,
+    el("button", { class: "btn", onclick: () => send({ type: "browseExe" }) }, "Browse"),
+    processSelect,
+    el("button", { class: "btn", onclick: addProcess }, "Add"),
+    el("button", { class: "btn ghost", onclick: () => send({ type: "listProcesses" }) }, "Refresh")));
+}
+
+function addExe(profile, value) {
+  if (!profile || typeof value !== "string") return;
+  let exe = value.trim().toLowerCase();
+  if (!exe) return;
+  if (!exe.includes(".")) exe += ".exe";
+  if (!profile.exe.some((item) => item.toLowerCase() === exe)) profile.exe.push(exe);
+  scheduleSave();
+  render();
+  document.querySelector(".text-input")?.focus();
 }
 
 function remapsCard(map) {

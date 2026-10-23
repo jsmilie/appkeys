@@ -120,6 +120,11 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
   background: transparent; color: var(--text); font: inherit; user-select: text;
 }
 .text-input:focus { outline: none; border-style: solid; border-color: var(--accent); }
+.process-select {
+  min-width: 220px; max-width: 300px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--text); font: inherit;
+}
+.process-select:focus { outline: none; border-color: var(--accent); }
 .empty { color: var(--muted); font-size: 13px; }
 
 /* Mapping rows */

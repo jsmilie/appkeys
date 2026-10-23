@@ -98,6 +98,10 @@ internal static class NativeMethods
     public static extern nint GetForegroundWindow();
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindowVisible(nint hwnd);
+
+    [DllImport("user32.dll")]
     public static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
 
     [DllImport("kernel32.dll", SetLastError = true)]

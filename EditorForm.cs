@@ -15,6 +15,7 @@ internal sealed class EditorForm : Form
     private sealed record MappingDto(string From, string To);
     private sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map);
     private sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles);
+    private sealed record ProcessDto(string Exe, string Display, string Label);
 
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Background };
 
@@ -60,30 +61,72 @@ internal sealed class EditorForm : Form
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        using var doc = JsonDocument.Parse(e.WebMessageAsJson);
-        switch (doc.RootElement.GetProperty("type").GetString())
+        try
         {
-            case "load":
-                var config = ConfigStore.Load(out _);
-                _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(
-                    new { type = "config", config = ToDto(config), processes = RunningExes() }, Json));
-                break;
-            case "save":
-                var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
-                if (dto is not null) ConfigStore.Save(FromDto(dto));
-                break;
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            switch (doc.RootElement.GetProperty("type").GetString())
+            {
+                case "load":
+                    var config = ConfigStore.Load(out _);
+                    Post(new { type = "config", config = ToDto(config), processes = RunningProcesses() });
+                    break;
+                case "browseExe":
+                    using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })
+                    {
+                        var result = dialog.ShowDialog(this);
+                        Post(new { type = "exeSelected", exe = result == DialogResult.OK ? NormalizeExe(dialog.FileName) : null });
+                    }
+                    break;
+                case "listProcesses":
+                    Post(new { type = "processes", processes = RunningProcesses() });
+                    break;
+                case "save":
+                    var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
+                    if (dto is not null) ConfigStore.Save(FromDto(dto));
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            Post(new { type = "error", message = $"Editor request failed: {ex.Message}" });
         }
     }
 
+    private void Post(object message) =>
+        _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
+
     private static ConfigDto ToDto(Config c) => new(
         [.. c.Global.Select(kv => new MappingDto(kv.Key, kv.Value))],
-        [.. c.Profiles.Select(p => new ProfileDto(p.Name, p.Exe, [.. p.Map.Select(kv => new MappingDto(kv.Key, kv.Value))]))]);
+        [.. c.Profiles.Select(p => new ProfileDto(p.Name, NormalizeExes(p.Exe), [.. p.Map.Select(kv => new MappingDto(kv.Key, kv.Value))]))]);
 
     private static Config FromDto(ConfigDto d) => new()
     {
         Global = ToMap(d.Global),
-        Profiles = [.. d.Profiles.Select(p => new Profile { Name = p.Name, Exe = p.Exe, Map = ToMap(p.Map) })],
+        Profiles = [.. d.Profiles.Select(p => new Profile { Name = p.Name, Exe = NormalizeExes(p.Exe), Map = ToMap(p.Map) })],
     };
+
+    private static List<string> NormalizeExes(IEnumerable<string>? values)
+    {
+        var result = new List<string>();
+        foreach (var value in values ?? [])
+        {
+            var exe = NormalizeExe(value);
+            if (exe is not null && !result.Contains(exe, StringComparer.OrdinalIgnoreCase))
+                result.Add(exe);
+        }
+        return result;
+    }
+
+    private static string? NormalizeExe(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string name;
+        try { name = System.IO.Path.GetFileName(value.Trim()); }
+        catch (ArgumentException) { return null; }
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name += ".exe";
+        return name.ToLowerInvariant();
+    }
 
     private static Dictionary<string, string> ToMap(IEnumerable<MappingDto> rows)
     {
@@ -93,23 +136,26 @@ internal sealed class EditorForm : Form
         return map;
     }
 
-    private static List<string> RunningExes()
+    private static List<ProcessDto> RunningProcesses()
     {
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new SortedDictionary<string, ProcessDto>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())
         {
             using (p)
             {
                 try
                 {
-                    if (p.MainWindowHandle != 0) names.Add(p.ProcessName.ToLowerInvariant() + ".exe");
+                    if (p.MainWindowHandle == 0 || !IsWindowVisible(p.MainWindowHandle)) continue;
+                    var exe = NormalizeExe(p.ProcessName);
+                    if (exe is null) continue;
+                    var label = string.IsNullOrWhiteSpace(p.MainWindowTitle) ? p.ProcessName : p.MainWindowTitle.Trim();
+                    if (!names.ContainsKey(exe)) names[exe] = new ProcessDto(exe, p.ProcessName + ".exe", label);
                 }
-                catch (InvalidOperationException)
-                {
-                    // Process exited while enumerating.
-                }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+                catch (UnauthorizedAccessException) { }
             }
         }
-        return [.. names];
+        return [.. names.Values];
     }
 }
