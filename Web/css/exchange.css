@@ -21,8 +21,6 @@
 
 .header-actions { display: flex; gap: var(--sp-8); }
 .modified { display: block; margin-top: var(--sp-4); font-size: var(--fs-12); }
-.side-actions { display: flex; gap: var(--sp-8); }
-.side-actions .btn { flex: 1; justify-content: center; }
 
 .toast {
   position: fixed; right: var(--sp-20); bottom: var(--sp-20); z-index: 20; max-width: var(--dialog-w);

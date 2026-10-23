@@ -7,10 +7,18 @@ export const state = {
   sel: "global",
   saveTimer: 0,
   armedDelete: null,
-  test: { on: false, profile: -1, rows: [] },
+  page: "profiles",
+  test: { on: false, target: "global", rows: [] },
 };
 
 export const isGlobal = () => state.sel === "global";
 export const currentProfile = () => (isGlobal() ? null : state.config.profiles[state.sel]);
 export const currentMap = () => (isGlobal() ? state.config.global : currentProfile().map);
-export const testProfile = () => (isGlobal() ? -1 : state.sel);
+
+/** Test target values: "global", "p:<profile index>" or "x:<exe name>". Maps to what the host expects. */
+export function testPayload() {
+  const [kind, value] = state.test.target.split(/:(.*)/s);
+  if (kind === "p") return { profile: Number(value), exe: "" };
+  if (kind === "x") return { profile: -1, exe: value };
+  return { profile: -1, exe: "" };
+}

@@ -1,15 +1,20 @@
 import { scheduleSave } from "./bridge.js";
 import { appsCard } from "./cards/apps.js";
 import { remapsCard } from "./cards/remaps.js";
-import { setTest, testCard } from "./cards/test.js";
+import { setTest } from "./cards/test.js";
 import { ICONS, el, isConnected } from "./dom.js";
 import { exportCurrent, modifiedText } from "./exchange.js";
 import { profileIcons, requestMissingIcons } from "./icons.js";
-import { currentMap, currentProfile, state, testProfile } from "./state.js";
+import { leaveSettings, renderSettings } from "./settings.js";
+import { currentMap, currentProfile, state } from "./state.js";
 
 export function render() {
   if (state.sel !== "global" && !state.config.profiles[state.sel]) state.sel = "global";
-  if (state.test.on && testProfile() !== state.test.profile) setTest(true);
+  const target = state.test.target;
+  if (target.startsWith("p:") && !state.config.profiles[Number(target.slice(2))]) {
+    state.test.target = "global";
+    if (state.test.on) setTest(true);
+  }
   renderSidebar();
   renderMain();
   requestMissingIcons();
@@ -18,7 +23,10 @@ export function render() {
 export function renderSidebar() {
   const nav = document.getElementById("profiles");
   const item = (key, icon, name, sub, count) =>
-    el("button", { class: "profile" + (state.sel === key ? " active" : ""), onclick: () => { state.sel = key; render(); } },
+    el("button", {
+      class: "profile" + (state.page === "profiles" && state.sel === key ? " active" : ""),
+      onclick: () => { leaveSettings(); state.sel = key; render(); },
+    },
       icon,
       el("span", { class: "meta" }, el("div", { class: "name" }, name), el("div", { class: "sub" }, sub)),
       el("span", { class: "count" }, String(count)));
@@ -38,6 +46,8 @@ export function renderSidebar() {
 
 export function renderMain() {
   const main = document.getElementById("main");
+  document.getElementById("open-settings").classList.toggle("active", state.page === "settings");
+  if (state.page === "settings") return renderSettings(main);
   const profile = currentProfile();
   const map = currentMap();
 
@@ -60,7 +70,7 @@ export function renderMain() {
     el("span", { class: "modified" }, modifiedText(profile)));
 
   main.replaceChildren(...[header, subtitle,
-    profile ? appsCard(profile) : null, remapsCard(map), testCard()].filter(Boolean));
+    profile ? appsCard(profile) : null, remapsCard(map)].filter(Boolean));
 }
 
 function deleteButton() {

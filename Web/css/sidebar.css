@@ -11,6 +11,13 @@
   box-shadow: var(--shadow-logo);
 }
 .version { padding: 0 var(--sp-10); font-size: var(--fs-11); color: var(--muted); overflow-wrap: anywhere; }
+.side-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
+.icon-btn {
+  display: grid; place-items: center; flex: none; width: var(--sz-30); height: var(--sz-30); padding: 0;
+  background: transparent; border: var(--bw) solid transparent; border-radius: var(--r-10); color: var(--muted); cursor: pointer;
+}
+.icon-btn:hover { background: var(--overlay-1); color: var(--text); }
+.icon-btn.active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
 .section-label { padding: 0 var(--sp-10); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-section); color: var(--muted); }
 .profiles { display: flex; flex-direction: column; gap: var(--sp-4); flex: 1; overflow-y: auto; margin: 0 var(--sp-neg-4); padding: 0 var(--sp-4); }
 

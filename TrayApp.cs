@@ -22,6 +22,7 @@ internal sealed class TrayApp : ApplicationContext
     private bool _editorActive;
     private bool _testMode;
     private int _testProfile = -1;
+    private string _testExe = "";
 
     public TrayApp()
     {
@@ -116,19 +117,23 @@ internal sealed class TrayApp : ApplicationContext
             _editor = null;
             _editorActive = false;
             _engine.MediaCapture = null;
-            SetTestMode(false, -1);
+            SetTestMode(false, -1, "");
             _watcher.Raise();
         };
         _editor.Show();
     }
 
-    // While testing, remaps stay live in the editor and use Global plus the profile selected there.
-    private void SetTestMode(bool on, int profile)
+    // While testing, remaps stay live in the editor and use Global plus the simulated app picked on the Test page.
+    private void SetTestMode(bool on, int profile, string exe)
     {
         _testMode = on;
         _testProfile = profile;
+        _testExe = exe;
         Apply();
     }
+
+    private Profile? MatchProfile(string exe) =>
+        _config.Profiles.FirstOrDefault(p => p.Exe.Any(e => string.Equals(e, exe, StringComparison.OrdinalIgnoreCase)));
 
     private void Apply()
     {
@@ -142,10 +147,9 @@ internal sealed class TrayApp : ApplicationContext
             return;
         }
 
-        var profile = _editorActive
-            ? _config.Profiles.ElementAtOrDefault(_testProfile)
-            : _config.Profiles.FirstOrDefault(p =>
-                p.Exe.Any(e => string.Equals(e, _currentExe, StringComparison.OrdinalIgnoreCase)));
+        var profile = !_editorActive ? MatchProfile(_currentExe)
+            : _testProfile >= 0 ? _config.Profiles.ElementAtOrDefault(_testProfile)
+            : MatchProfile(_testExe);
 
         var warnings = new List<string>();
         var map = new Dictionary<Trigger, Output>();

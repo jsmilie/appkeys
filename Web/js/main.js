@@ -2,9 +2,10 @@ import { bridge, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { receiveApp } from "./cards/appblock.js";
 import { renderLog } from "./cards/test.js";
-import { applyStamps, exportScope, showImportDialog, startImport, toast } from "./exchange.js";
+import { applyStamps, showImportDialog, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
 import { render, renderSidebar } from "./render.js";
+import { leaveSettings, openSettings } from "./settings.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
 
 const tap = (from, value) => ({ from, macro: { mode: "once", actions: [{ type: "tap", value }] } });
@@ -58,10 +59,10 @@ if (bridge) {
   });
 }
 
-document.getElementById("import-profiles").addEventListener("click", startImport);
-document.getElementById("export-all").addEventListener("click", () => exportScope("all"));
+document.getElementById("open-settings").addEventListener("click", openSettings);
 
 document.getElementById("add-profile").addEventListener("click", () => {
+  leaveSettings();
   state.config.profiles.push({ name: "New profile", exe: [], map: [] });
   state.sel = state.config.profiles.length - 1;
   scheduleSave();

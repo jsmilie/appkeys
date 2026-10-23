@@ -1,22 +1,44 @@
 import { send } from "../bridge.js";
 import { el } from "../dom.js";
-import { renderMain } from "../render.js";
-import { currentProfile, state, testProfile } from "../state.js";
+import { state, testPayload } from "../state.js";
 
 export function setTest(on) {
   state.test.on = on;
-  state.test.profile = testProfile();
-  send({ type: "testMode", on, profile: state.test.profile });
+  send({ type: "testMode", on, ...testPayload() });
 }
 
-export function testCard() {
+function targetSelect(rerender) {
+  const profiles = state.config.profiles.map((p, i) =>
+    el("option", { value: `p:${i}` }, p.name || "Untitled"));
+  const apps = state.processes
+    .map((p) => (typeof p === "string" ? { exe: p, display: p, label: p } : p))
+    .sort((a, b) => a.exe.localeCompare(b.exe, undefined, { sensitivity: "base" }))
+    .map((p) => {
+      const name = p.display ?? p.exe;
+      return el("option", { value: `x:${p.exe}` }, p.label && p.label !== name ? `${name} (${p.label})` : name);
+    });
+  const select = el("select", { class: "process-select", "aria-label": "Simulated app" },
+    el("option", { value: "global" }, "Global only (no app)"),
+    profiles.length ? el("optgroup", { label: "Profiles" }, ...profiles) : null,
+    apps.length ? el("optgroup", { label: "Running apps" }, ...apps) : null);
+  select.value = state.test.target;
+  if (select.value !== state.test.target) { state.test.target = "global"; select.value = "global"; }
+  select.addEventListener("change", () => {
+    state.test.target = select.value;
+    if (state.test.on) setTest(true);
+    rerender();
+  });
+  return select;
+}
+
+export function testCard(rerender) {
   const on = state.test.on;
-  const profile = currentProfile();
   const toggle = el("button", {
     class: "btn " + (on ? "danger" : "primary"),
-    onclick: () => { setTest(!on); renderMain(); },
+    onclick: () => { setTest(!on); rerender(); },
   }, on ? "Stop testing" : "Start testing");
   const clear = el("button", { class: "btn ghost", onclick: () => { state.test.rows = []; renderLog(); } }, "Clear");
+  const refresh = el("button", { class: "btn ghost", onclick: () => send({ type: "listProcesses" }) }, "Refresh apps");
 
   return el("section", { class: "card" },
     el("div", { class: "card-head" },
@@ -24,8 +46,9 @@ export function testCard() {
       el("div", { class: "card-hint" }, on ? "Logging while this window is focused" : "Off. Nothing is logged")),
     el("p", { class: "test-note" },
       on
-        ? `Logging is on. Remaps for ${profile ? `"${profile.name || "Untitled"}"` : "Global"} are live in this window, and every key and mouse event is shown below. The log is never saved. Capturing keys in Remaps is affected while testing.`
-        : "Start testing to see each key and mouse event, which remap matched, and what was sent. Typed keys are shown, so the log is kept in memory only and cleared when this window closes."),
+        ? "Logging is on. Remaps for the simulated app are live in this window, and every key and mouse event is shown below. The log is never saved. Testing stops when you leave Settings."
+        : "Pick the app to simulate, then start testing to see each key and mouse event, which remap matched, and what was sent. Typed keys are shown, so the log is kept in memory only and cleared when this window closes."),
+    el("div", { class: "test-actions" }, targetSelect(rerender), refresh),
     el("div", { class: "test-actions" }, toggle, clear),
     el("div", { id: "test-log", class: "test-log", role: "log", "aria-label": "Input event log" }));
 }

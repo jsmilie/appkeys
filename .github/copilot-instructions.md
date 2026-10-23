@@ -49,7 +49,8 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 
 ## Editor bridge
 
-- JS to host: `{type:"load"}`, `{type:"save", config}`, `{type:"captureKeys", on}`. Host to JS: `{type:"config", config, processes}`, `{type:"mediaKey", name}`.
+- JS to host: `{type:"load"}`, `{type:"save", config}`, `{type:"captureKeys", on}`, `{type:"testMode", on, profile, exe}`. Host to JS: `{type:"config", config, processes}`, `{type:"mediaKey", name}`.
+- Settings (gear in the sidebar footer, `Web/js/settings.js`) holds Test and Import/Export. Test simulates a foreground app: `profile` is a profile index, or -1 to match `exe` against profile exe lists (no match means Global only). Leaving Settings stops testing.
 - WebView2 never delivers browser and media keys (VK 0xA6 to 0xB3) to the page. While a capture is active the hook swallows them and posts `mediaKey` with the `Keys` name.
 - Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
 - Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.

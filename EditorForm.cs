@@ -18,8 +18,8 @@ internal sealed partial class EditorForm : Form
     private readonly System.Windows.Forms.Timer _traceTimer = new() { Interval = 100 };
     private sealed record TraceDto(string Time, string Kind, string Key, bool Down, string Mods, string Result, string Output);
 
-    /// <summary>Raised when the Test panel starts or stops. Profile is the selected profile index, or -1 for Global.</summary>
-    public event Action<bool, int>? TestModeRequested;
+    /// <summary>Raised when the Test page starts or stops. Profile is a profile index, or -1 to match by the simulated exe (no match means Global).</summary>
+    public event Action<bool, int, string>? TestModeRequested;
 
     /// <summary>Raised when the editor starts or stops capturing a key.</summary>
     public event Action<bool>? KeyCaptureRequested;
@@ -124,7 +124,8 @@ internal sealed partial class EditorForm : Form
                 case "testMode":
                     var on = doc.RootElement.GetProperty("on").GetBoolean();
                     if (!on) _traceBuffer.Clear();
-                    TestModeRequested?.Invoke(on, doc.RootElement.GetProperty("profile").GetInt32());
+                    var testExe = doc.RootElement.TryGetProperty("exe", out var exeProp) ? exeProp.GetString() : null;
+                    TestModeRequested?.Invoke(on, doc.RootElement.GetProperty("profile").GetInt32(), testExe ?? "");
                     break;
                 case "captureKeys":
                     KeyCaptureRequested?.Invoke(doc.RootElement.GetProperty("on").GetBoolean());
