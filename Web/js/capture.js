@@ -3,7 +3,7 @@ import { MODIFIER_CODES, canonicalTrigger, keyName } from "./keys.js";
 
 export function startCapture(button, kind, onDone, onCancel, onMouse) {
   button.className = "capture capturing";
-  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a key or mouse button…" : onMouse ? "Key, click or scroll (Esc cancels)" : "Press a key (Esc cancels)"));
+  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a key, mouse button or scroll…" : onMouse ? "Key, click or scroll (Esc cancels)" : "Press a key (Esc cancels)"));
 
   let pendingModifier = null;
   let lastModifier = null;
@@ -67,12 +67,14 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
 
   function onWheel(e) {
     e.preventDefault();
-    if (kind !== "output" || !onMouse) return;
+    if (kind === "output" && !onMouse) return;
     const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     const delta = horizontal ? e.deltaX : e.deltaY;
     if (delta === 0) return;
+    const direction = horizontal ? (delta > 0 ? "right" : "left") : (delta > 0 ? "down" : "up");
+    if (kind === "trigger") return done([...heldMods(e), "Wheel" + direction[0].toUpperCase() + direction.slice(1)].join("+"));
     stop();
-    onMouse({ type: "wheel", value: horizontal ? (delta > 0 ? "right" : "left") : (delta > 0 ? "down" : "up") });
+    onMouse({ type: "wheel", value: direction });
   }
 
   addEventListener("keydown", onKeyDown, true);

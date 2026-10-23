@@ -97,6 +97,9 @@ internal sealed class InputEngine : IDisposable
                     case 0x208: vk = 0x04; break;
                     case 0x20B: vk = XButton(s.mouseData); down = true; break;
                     case 0x20C: vk = XButton(s.mouseData); break;
+                    case 0x20A or 0x20E when s.dwExtraInfo != Marker:
+                        if (HandleWheel((int)wParam == 0x20A, (short)(s.mouseData >> 16))) return 1;
+                        break;
                 }
                 if (vk != 0)
                 {
@@ -116,6 +119,16 @@ internal sealed class InputEngine : IDisposable
             // See KeyboardProc.
         }
         return CallNextHookEx(0, code, wParam, lParam);
+    }
+
+    /// <summary>A notch has no release, so a matched trigger is pressed and released at once.</summary>
+    private bool HandleWheel(bool vertical, int delta)
+    {
+        if (delta == 0) return false;
+        int vk = vertical ? (delta > 0 ? ModKeys.WheelUp : ModKeys.WheelDown) : (delta > 0 ? ModKeys.WheelRight : ModKeys.WheelLeft);
+        if (!Handle(vk, true, "mouse")) return false;
+        Handle(vk, false, "mouse");
+        return true;
     }
 
     private static int XButton(uint mouseData) => ((mouseData >> 16) & 0xFFFF) == 1 ? 0x05 : 0x06;

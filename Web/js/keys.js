@@ -2,7 +2,10 @@
 export const MAX_TEXT = 225; // keep in sync with MacroTypes.MaxText
 export const DEFAULT_DELAY = 50; // keep in sync with MacroTypes.DefaultDelay
 export const CLICK_BUTTONS = [["Left", "Left click"], ["Right", "Right click"], ["MButton", "Middle click"], ["XButton1", "Mouse back"], ["XButton2", "Mouse forward"]];
-export const MOUSE_LABELS = { MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward" };
+export const MOUSE_LABELS = {
+  MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward",
+  WheelUp: "Scroll up", WheelDown: "Scroll down", WheelLeft: "Scroll left", WheelRight: "Scroll right",
+};
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
 export const WHEEL_DIRECTIONS = [["up", "Scroll up"], ["down", "Scroll down"], ["left", "Scroll left"], ["right", "Scroll right"]];
 export const KEY_LABELS = {

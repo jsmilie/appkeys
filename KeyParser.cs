@@ -8,6 +8,8 @@ internal static class KeyParser
         ["LCtrl"] = 0xA2, ["RCtrl"] = 0xA3, ["LShift"] = 0xA0, ["RShift"] = 0xA1, ["LAlt"] = 0xA4, ["RAlt"] = 0xA5,
         ["Esc"] = 0x1B, ["Del"] = 0x2E, ["Enter"] = 0x0D,
         ["MButton"] = 0x04, ["XButton1"] = 0x05, ["XButton2"] = 0x06,
+        ["WheelUp"] = ModKeys.WheelUp, ["WheelDown"] = ModKeys.WheelDown,
+        ["WheelLeft"] = ModKeys.WheelLeft, ["WheelRight"] = ModKeys.WheelRight,
     };
 
     private static readonly HashSet<int> Modifiers = [0x10, 0x11, 0x12, 0x5B];

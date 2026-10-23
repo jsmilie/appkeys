@@ -15,8 +15,15 @@ internal sealed record InputTrace(string Kind, string Key, bool Down, string Mod
 
 internal static class ModKeys
 {
+    // Unassigned virtual-key codes stand in for wheel notches, which have no real key.
+    public const int WheelUp = 0x97, WheelDown = 0x98, WheelLeft = 0x99, WheelRight = 0x9A;
+
     public static string KeyName(int vk) => vk switch
     {
+        WheelUp => "WheelUp",
+        WheelDown => "WheelDown",
+        WheelLeft => "WheelLeft",
+        WheelRight => "WheelRight",
         0x10 or 0xA0 or 0xA1 => "Shift",
         0x11 or 0xA2 or 0xA3 => "Ctrl",
         0x12 or 0xA4 or 0xA5 => "Alt",
