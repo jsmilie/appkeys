@@ -5,11 +5,16 @@ import { receiveIcons } from "./icons.js";
 import { render, renderSidebar } from "./render.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
 
+const tap = (from, value) => ({ from, macro: { mode: "once", actions: [{ type: "tap", value }] } });
+
 const SAMPLE = {
-  global: [{ from: "CapsLock", to: "Escape" }],
+  global: [tap("CapsLock", "Escape")],
   profiles: [
-    { name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [{ from: "XButton1", to: "Ctrl+Shift+Tab" }, { from: "XButton2", to: "Ctrl+Tab" }, { from: "MButton", to: "Ctrl+W" }] },
-    { name: "Visual Studio Code", exe: ["code.exe"], map: [{ from: "XButton1", to: "Alt+Left" }, { from: "XButton2", to: "Alt+Right" }] },
+    { name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
+    {
+      name: "Notepad", exe: ["notepad.exe"],
+      map: [{ from: "Ctrl+Shift+P", macro: { mode: "once", actions: [{ type: "text", value: "hello my dude" }, { type: "tap", value: "Enter" }, { type: "click", value: "Left" }] } }],
+    },
     { name: "Spotify", exe: [], map: [] },
   ],
 };

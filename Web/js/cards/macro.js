@@ -1,0 +1,90 @@
+import { scheduleSave } from "../bridge.js";
+import { startCapture } from "../capture.js";
+import { ICONS, el } from "../dom.js";
+import { CLICK_BUTTONS, DEFAULT_DELAY, MAX_TEXT } from "../keys.js";
+import { render } from "../render.js";
+import { keycaps } from "./keycaps.js";
+
+const BLOCKS = [["tap", "Tap key"], ["down", "Key down"], ["up", "Key up"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"]];
+const LABELS = { tap: "Tap", down: "Down", up: "Up", text: "Type", delay: "Wait", click: "Click" };
+const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
+
+const KEY_BLOCKS = new Set(["tap", "down", "up"]);
+
+export function newMacro() {
+  return { mode: "once", actions: [{ type: "tap", value: "" }] };
+}
+
+/** The chip row for one mapping: one chip per block, an add menu, and the run mode. */
+export function macroCell(m, index) {
+  const macro = m.macro;
+  const change = () => { scheduleSave(); render(); };
+
+  const chips = macro.actions.map((a, i) => chip(macro, a, i, index, change));
+  const add = el("select", { class: "type-select add-block", "aria-label": "Add block" },
+    el("option", { value: "" }, "+ Add block"),
+    ...BLOCKS.map(([value, label]) => el("option", { value }, label)));
+  add.addEventListener("change", () => {
+    if (!add.value) return;
+    macro.actions.push({ type: add.value, value: add.value === "delay" ? "100" : add.value === "click" ? CLICK_BUTTONS[0][0] : "" });
+    scheduleSave();
+    render();
+    const last = macro.actions.length - 1;
+    document.querySelector(`.macro[data-index="${index}"] .chip[data-step="${last}"] .capture`)?.click();
+    document.querySelector(`.macro[data-index="${index}"] .chip[data-step="${last}"] input`)?.focus();
+  });
+
+  const mode = el("select", { class: "type-select", "aria-label": "Run mode" },
+    ...MODES.map(([value, label]) => el("option", { value, ...(value === macro.mode ? { selected: "" } : {}) }, label)));
+  mode.addEventListener("change", () => { macro.mode = mode.value; scheduleSave(); });
+
+  return el("div", { class: "macro", "data-index": String(index) },
+    el("div", { class: "chips" }, ...chips, add),
+    mode);
+}
+
+function chip(macro, a, i, index, change) {
+  const remove = el("button", { class: "chip-x", "aria-label": "Remove block", html: ICONS.x, onclick: () => { macro.actions.splice(i, 1); if (!macro.actions.length) macro.actions.push(newMacro().actions[0]); change(); } });
+  const body = [el("span", { class: "chip-type" }, LABELS[a.type]), value(a, index)];
+  if (a.type !== "delay") body.push(pause(a));
+  return el("div", { class: "chip", "data-step": String(i) }, ...body, remove);
+}
+
+function value(a, index) {
+  if (KEY_BLOCKS.has(a.type)) return keyButton(a);
+  if (a.type === "click") {
+    const select = el("select", { class: "chip-input", "aria-label": "Mouse button" },
+      ...CLICK_BUTTONS.map(([v, label]) => el("option", { value: v, ...(v === a.value ? { selected: "" } : {}) }, label)));
+    select.addEventListener("change", () => { a.value = select.value; scheduleSave(); });
+    return select;
+  }
+  if (a.type === "delay") return numberInput(a, "value", "Wait in milliseconds", "ms", 100);
+  const box = el("input", { class: "chip-input chip-text", type: "text", maxlength: String(MAX_TEXT), placeholder: "Text to type", "aria-label": "Text to type" });
+  box.value = a.value;
+  box.addEventListener("input", () => { a.value = box.value; scheduleSave(); });
+  return box;
+}
+
+function keyButton(a) {
+  const btn = el("button", { class: "capture chip-key" }, ...keycaps(a.value));
+  btn.addEventListener("click", () => {
+    if (btn.classList.contains("capturing")) return;
+    startCapture(btn, "output", (v) => { a.value = v; scheduleSave(); render(); }, () => render());
+  });
+  return btn;
+}
+
+function pause(a) {
+  return numberInput(a, "delay", "Pause after this block, in milliseconds", "ms pause", DEFAULT_DELAY);
+}
+
+function numberInput(a, field, label, unit, fallback) {
+  const input = el("input", { class: "chip-input chip-num", type: "number", min: "0", max: "60000", title: label, "aria-label": label, placeholder: String(fallback) });
+  input.value = a[field] ?? "";
+  input.addEventListener("input", () => {
+    const n = input.value === "" ? undefined : Math.max(0, Math.min(60000, Number(input.value)));
+    if (field === "value") a.value = String(n ?? fallback); else if (n === undefined) delete a.delay; else a.delay = n;
+    scheduleSave();
+  });
+  return el("span", { class: "chip-unit" }, input, unit);
+}

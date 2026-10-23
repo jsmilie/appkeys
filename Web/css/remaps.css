@@ -1,5 +1,6 @@
 .rows { display: flex; flex-direction: column; gap: var(--sp-10); }
-.row { display: grid; grid-template-columns: 1fr var(--sz-28) 1fr var(--sz-36); align-items: center; gap: var(--sp-12); }
+.row { display: grid; grid-template-columns: minmax(var(--input-min), 1fr) var(--sz-28) minmax(0, 2fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
+.row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
 .arrow { color: var(--muted); display: grid; place-items: center; }
 
 .capture {
@@ -26,20 +27,7 @@
 .icon-btn { display: grid; place-items: center; width: var(--sz-36); height: var(--sz-36); border: none; border-radius: var(--r-9); background: transparent; color: var(--muted); cursor: pointer; }
 .icon-btn:hover { background: var(--danger-soft); color: var(--danger); }
 
-.row-head { display: grid; grid-template-columns: 1fr var(--sz-28) 1fr var(--sz-36); gap: var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
+.row-head { display: grid; grid-template-columns: minmax(var(--input-min), 1fr) var(--sz-28) minmax(0, 2fr) var(--sz-36); gap: var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
 .row-head span:nth-child(1), .row-head span:nth-child(3) { padding-left: var(--sp-4); }
 
 .add-row { margin-top: var(--sp-14); }
-
-.out-cell { display: flex; gap: var(--sp-8); align-items: stretch; min-width: 0; }
-.type-select {
-  padding: 0 var(--sp-10); border-radius: var(--r-10); border: var(--bw) solid var(--line-strong);
-  background: var(--panel-2); color: var(--text); font: inherit;
-}
-.type-select:focus { outline: none; border-color: var(--accent); }
-.text-out {
-  flex: 1; min-width: 0; min-height: var(--sz-46); padding: var(--sp-10) var(--sp-12); resize: vertical;
-  background: var(--bg); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
-  color: var(--text); font: inherit; user-select: text;
-}
-.text-out:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }

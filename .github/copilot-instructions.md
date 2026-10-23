@@ -17,11 +17,14 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `TrayApp.cs` | Tray icon and menu, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
 | `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
-| `Injector.cs` | `SendInput` helpers (keys, modifier release, Unicode text) and the `Marker` constant |
-| `Output.cs` | `Output` base class with `KeyOutput` and `TextOutput`; new output types (run app, script) add a subclass here |
+| `Injector.cs` | `SendInput` helpers (keys, modifier release, Unicode text, mouse buttons) and the `Marker` constant |
+| `Output.cs` | `Output` base class and `KeyOutput` (a plain key remap) |
+| `Macro.cs` | `MacroDef`/`MacroAction` models, `MacroTypes` constants, migration of the old `Map`/`Types` fields |
+| `MacroSteps.cs` | Step classes per block type and `MacroCompiler`; a single key tap compiles to `KeyOutput` |
+| `MacroOutput.cs` | Async macro runner with once, hold and toggle modes; cancel releases every held key and button |
 | `Trigger.cs` | `Combo`, `InputTrace`, `Trigger` (modifier mask plus key), `ModKeys` helpers |
 | `ModifierState.cs` | Physical modifier state from non-injected hook events |
-| `Config.cs` | `Config`/`Profile` models; `Types` maps a trigger to its output type (absent means `key`) |
+| `Config.cs` | `Config`/`Profile` models; `Macros` maps a trigger to its macro (`Map`/`Types` are legacy, read only to migrate) |
 | `KeyParser.cs` | Key names to VK codes, combo parsing |
 | `ConfigStore.cs` | JSON at `%AppData%\AppKeys\profiles.json` |
 | `ConfigMapper.cs` | Config <-> bridge DTOs |
@@ -35,7 +38,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 ## Editor bridge
 
 - JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
-- Mappings cross the bridge as arrays of `{from, to, type?}` rows, not objects, because JS reorders integer-like keys such as `"1"`. `type` is omitted for `key`; `text` is the only other type so far. Keep `MAX_TEXT` in `keys.js` and `TextOutput.MaxLength` in sync.
+- Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`. A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 
@@ -45,9 +48,10 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - Injected events carry `Marker` in `dwExtraInfo` so the hooks ignore them and avoid loops. Do not drop it.
 - `_held` in `InputEngine` makes key-up and repeats of a pressed trigger consumed even after a profile switch; keep that logic when changing `Handle`.
 - Remaps are suspended while the editor window is active (`TrayApp._editorActive`) so key capture sees raw input.
+- Text blocks send one character at a time with a pause (`TextStep.PaceMs`). Batched or fast Unicode input made Notepad repeat the next character; keep the pacing.
 - Everything runs on the UI thread (hooks, WinEvent, timers); `FileSystemWatcher` callbacks must marshal back.
 - JS modules need HTTP(S), not `file://`. `start()` is called only at the end of `Web/js/main.js`.
-- Not supported: remapping in elevated windows (app must run elevated), mouse buttons as outputs, hardware features (DPI, RGB, onboard memory).
+- Not supported: remapping in elevated windows (app must run elevated), mouse wheel outputs, hardware features (DPI, RGB, onboard memory).
 
 ## Conventions
 
