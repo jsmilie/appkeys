@@ -19,6 +19,8 @@ internal sealed class TrayApp : ApplicationContext
     private string _currentExe = "";
     private EditorForm? _editor;
     private bool _editorActive;
+    private bool _testMode;
+    private int _testProfile = -1;
 
     public TrayApp()
     {
@@ -101,6 +103,7 @@ internal sealed class TrayApp : ApplicationContext
         }
 
         _editor = new EditorForm();
+        _editor.TestModeRequested += SetTestMode;
         // Remaps are suspended while the editor has focus so key capture sees raw input.
         _editor.Activated += (_, _) =>
         {
@@ -116,22 +119,36 @@ internal sealed class TrayApp : ApplicationContext
         {
             _editor = null;
             _editorActive = false;
+            SetTestMode(false, -1);
             _watcher.Raise();
         };
         _editor.Show();
     }
 
+    // While testing, remaps stay live in the editor and use Global plus the profile selected there.
+    private void SetTestMode(bool on, int profile)
+    {
+        _testMode = on;
+        _testProfile = profile;
+        Apply();
+    }
+
     private void Apply()
     {
-        if (_editorActive)
+        // Events are traced only while the editor has focus, so keystrokes typed in other apps are never logged.
+        _engine.Trace = _testMode && _editorActive && _editor is not null ? _editor.AddTrace : null;
+
+        if (_editorActive && !_testMode)
         {
             _engine.SetMap([]);
             _tray.Text = "AppKeys: editing";
             return;
         }
 
-        var profile = _config.Profiles.FirstOrDefault(p =>
-            p.Exe.Any(e => string.Equals(e, _currentExe, StringComparison.OrdinalIgnoreCase)));
+        var profile = _editorActive
+            ? _config.Profiles.ElementAtOrDefault(_testProfile)
+            : _config.Profiles.FirstOrDefault(p =>
+                p.Exe.Any(e => string.Equals(e, _currentExe, StringComparison.OrdinalIgnoreCase)));
 
         var warnings = new List<string>();
         var map = new Dictionary<int, Combo>();

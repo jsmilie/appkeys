@@ -1,7 +1,8 @@
 "use strict";
 
 const bridge = window.chrome?.webview;
-const state = { config: { global: [], profiles: [] }, processes: [], sel: "global", saveTimer: 0, armedDelete: null };
+const state = { config: { global: [], profiles: [] }, processes: [], sel: "global", saveTimer: 0, armedDelete: null, test: { on: false, profile: -1, rows: [] } };
+const MAX_TEST_ROWS = 200;
 
 const MOUSE_LABELS = { MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward" };
 const KEY_LABELS = {
@@ -68,6 +69,10 @@ if (bridge) {
       render();
     } else if (e.data.type === "exeSelected") {
       if (e.data.exe) addExe(currentProfile(), e.data.exe);
+    } else if (e.data.type === "trace") {
+      state.test.rows.push(...e.data.events);
+      if (state.test.rows.length > MAX_TEST_ROWS) state.test.rows.splice(0, state.test.rows.length - MAX_TEST_ROWS);
+      renderLog();
     } else if (e.data.type === "error") {
       alert(`${e.data.message}\n\nTry the action again.`);
     }
@@ -205,6 +210,7 @@ function startCapture(button, kind, onDone, onCancel) {
 
 function render() {
   if (state.sel !== "global" && !state.config.profiles[state.sel]) state.sel = "global";
+  if (state.test.on && testProfile() !== state.test.profile) setTest(true);
   renderSidebar();
   renderMain();
 }
@@ -243,7 +249,55 @@ function renderMain() {
       ? "These remaps apply only while one of the assigned apps is in focus, and override Global."
       : "These remaps apply in every app unless a profile overrides them.");
 
-  main.replaceChildren(header, subtitle, profile ? appsCard(profile) : null, remapsCard(map));
+  main.replaceChildren(header, subtitle, profile ? appsCard(profile) : null, remapsCard(map), testCard());
+}
+
+/* ---------- Live tester ---------- */
+
+const testProfile = () => (isGlobal() ? -1 : state.sel);
+
+function setTest(on) {
+  state.test.on = on;
+  state.test.profile = testProfile();
+  send({ type: "testMode", on, profile: state.test.profile });
+}
+
+function testCard() {
+  const on = state.test.on;
+  const profile = currentProfile();
+  const toggle = el("button", {
+    class: "btn " + (on ? "danger" : "primary"),
+    onclick: () => { setTest(!on); renderMain(); },
+  }, on ? "Stop testing" : "Start testing");
+  const clear = el("button", { class: "btn ghost", onclick: () => { state.test.rows = []; renderLog(); } }, "Clear");
+
+  return el("section", { class: "card" },
+    el("div", { class: "card-head" },
+      el("div", { class: "card-title" }, "Test"),
+      el("div", { class: "card-hint" }, on ? "Logging while this window is focused" : "Off. Nothing is logged")),
+    el("p", { class: "test-note" },
+      on
+        ? `Logging is on. Remaps for ${profile ? `"${profile.name || "Untitled"}"` : "Global"} are live in this window, and every key and mouse event is shown below. The log is never saved. Capturing keys in Remaps is affected while testing.`
+        : "Start testing to see each key and mouse event, which remap matched, and what was sent. Typed keys are shown, so the log is kept in memory only and cleared when this window closes."),
+    el("div", { class: "test-actions" }, toggle, clear),
+    el("div", { id: "test-log", class: "test-log", role: "log", "aria-label": "Input event log" }));
+}
+
+function renderLog() {
+  const log = document.getElementById("test-log");
+  if (!log) return;
+  const rows = state.test.rows;
+  const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+  log.replaceChildren(...(rows.length
+    ? rows.map((r) => el("div", { class: `trace ${r.result} ${r.kind}` },
+        el("span", { class: "t-time" }, r.time),
+        el("span", { class: "t-kind" }, r.kind === "injected" ? "sent" : r.kind),
+        el("span", { class: "t-key" }, (r.mods ? r.mods + "+" : "") + r.key),
+        el("span", { class: "t-dir" }, r.down ? "down" : "up"),
+        el("span", { class: "t-result" }, r.result),
+        el("span", { class: "t-out" }, r.output ? (r.result === "remapped" ? "-> " : "") + r.output : "")))
+    : [el("div", { class: "empty" }, state.test.on ? "Press a key or mouse button." : "No events.")]));
+  if (stick) log.scrollTop = log.scrollHeight;
 }
 
 function deleteButton() {

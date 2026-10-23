@@ -102,6 +102,9 @@ internal static class NativeMethods
     public static extern bool IsWindowVisible(nint hwnd);
 
     [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
     public static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
 
     [DllImport("kernel32.dll", SetLastError = true)]

@@ -19,6 +19,15 @@ internal sealed class EditorForm : Form
 
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Background };
 
+    // Trace events arrive inside the input hooks, so they are only buffered here and posted from a timer.
+    private const int MaxBufferedTraces = 500;
+    private readonly List<TraceDto> _traceBuffer = [];
+    private readonly System.Windows.Forms.Timer _traceTimer = new() { Interval = 100 };
+    private sealed record TraceDto(string Time, string Kind, string Key, bool Down, string Mods, string Result, string Output);
+
+    /// <summary>Raised when the Test panel starts or stops. Profile is the selected profile index, or -1 for Global.</summary>
+    public event Action<bool, int>? TestModeRequested;
+
     public EditorForm()
     {
         Text = "AppKeys";
@@ -28,7 +37,29 @@ internal sealed class EditorForm : Form
         ClientSize = new Size(1040, 700);
         MinimumSize = new Size(860, 540);
         Controls.Add(_web);
+        _traceTimer.Tick += (_, _) => FlushTraces();
+        _traceTimer.Start();
         Load += async (_, _) => await InitAsync();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _traceTimer.Dispose();
+        base.Dispose(disposing);
+    }
+
+    public void AddTrace(InputTrace trace)
+    {
+        if (_traceBuffer.Count >= MaxBufferedTraces) return;
+        _traceBuffer.Add(new TraceDto(DateTime.Now.ToString("HH:mm:ss.fff"), trace.Kind, trace.Key, trace.Down, trace.Mods, trace.Result, trace.Output));
+    }
+
+    private void FlushTraces()
+    {
+        if (_traceBuffer.Count == 0 || _web.CoreWebView2 is null) return;
+        var batch = _traceBuffer.ToArray();
+        _traceBuffer.Clear();
+        Post(new { type = "trace", events = batch });
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -79,6 +110,11 @@ internal sealed class EditorForm : Form
                     break;
                 case "listProcesses":
                     Post(new { type = "processes", processes = RunningProcesses() });
+                    break;
+                case "testMode":
+                    var on = doc.RootElement.GetProperty("on").GetBoolean();
+                    if (!on) _traceBuffer.Clear();
+                    TestModeRequested?.Invoke(on, doc.RootElement.GetProperty("profile").GetInt32());
                     break;
                 case "save":
                     var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);

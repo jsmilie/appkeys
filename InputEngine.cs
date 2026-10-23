@@ -5,6 +5,9 @@ namespace AppKeys;
 
 internal sealed record Combo(int[] Mods, int Key);
 
+/// <summary>One observed input event. Kind is "key", "mouse" or "injected"; Result is "remapped", "consumed" or "passed".</summary>
+internal sealed record InputTrace(string Kind, string Key, bool Down, string Mods, string Result, string Output);
+
 /// <summary>Low-level keyboard/mouse hooks that swallow mapped inputs and inject replacements.</summary>
 internal sealed class InputEngine : IDisposable
 {
@@ -22,6 +25,9 @@ internal sealed class InputEngine : IDisposable
     private nint _msHook;
 
     public bool Enabled { get; set; } = true;
+
+    /// <summary>Set only while the live tester is on; must stay cheap and never throw.</summary>
+    public Action<InputTrace>? Trace { get; set; }
 
     public InputEngine()
     {
@@ -45,12 +51,16 @@ internal sealed class InputEngine : IDisposable
             if (code >= 0)
             {
                 var s = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                int msg = (int)wParam;
+                bool down = msg is 0x100 or 0x104;
+                bool up = msg is 0x101 or 0x105;
                 if (s.dwExtraInfo != Marker)
                 {
-                    int msg = (int)wParam;
-                    bool down = msg is 0x100 or 0x104;
-                    bool up = msg is 0x101 or 0x105;
-                    if ((down || up) && Handle((int)s.vkCode, down)) return 1;
+                    if ((down || up) && Handle((int)s.vkCode, down, "key")) return 1;
+                }
+                else if (down || up)
+                {
+                    Emit("injected", (int)s.vkCode, down, "passed", "", null);
                 }
             }
         }
@@ -68,18 +78,25 @@ internal sealed class InputEngine : IDisposable
             if (code >= 0)
             {
                 var s = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-                if (s.dwExtraInfo != Marker)
+                int vk = 0;
+                bool down = false;
+                switch ((int)wParam)
                 {
-                    int vk = 0;
-                    bool down = false;
-                    switch ((int)wParam)
+                    case 0x207: vk = 0x04; down = true; break;
+                    case 0x208: vk = 0x04; break;
+                    case 0x20B: vk = XButton(s.mouseData); down = true; break;
+                    case 0x20C: vk = XButton(s.mouseData); break;
+                }
+                if (vk != 0)
+                {
+                    if (s.dwExtraInfo != Marker)
                     {
-                        case 0x207: vk = 0x04; down = true; break;
-                        case 0x208: vk = 0x04; break;
-                        case 0x20B: vk = XButton(s.mouseData); down = true; break;
-                        case 0x20C: vk = XButton(s.mouseData); break;
+                        if (Handle(vk, down, "mouse")) return 1;
                     }
-                    if (vk != 0 && Handle(vk, down)) return 1;
+                    else
+                    {
+                        Emit("injected", vk, down, "passed", "", null);
+                    }
                 }
             }
         }
@@ -92,7 +109,7 @@ internal sealed class InputEngine : IDisposable
 
     private static int XButton(uint mouseData) => ((mouseData >> 16) & 0xFFFF) == 1 ? 0x05 : 0x06;
 
-    private bool Handle(int vk, bool down)
+    private bool Handle(int vk, bool down, string kind)
     {
         // Key-up and repeats for a trigger we already pressed must be consumed even after a profile switch.
         if (_held.TryGetValue(vk, out var held))
@@ -100,21 +117,56 @@ internal sealed class InputEngine : IDisposable
             if (down)
             {
                 SendKey(held.Key, false);
+                Emit(kind, vk, down, "consumed", "repeat of ", held);
             }
             else
             {
                 Release(held);
                 _held.Remove(vk);
+                Emit(kind, vk, down, "consumed", "release of ", held);
             }
             return true;
         }
 
-        if (!down || !Enabled || !_map.TryGetValue(vk, out var combo)) return false;
+        if (!down || !Enabled || !_map.TryGetValue(vk, out var combo))
+        {
+            Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
+            return false;
+        }
 
         foreach (var mod in combo.Mods) SendKey(mod, false);
         SendKey(combo.Key, false);
         _held[vk] = combo;
+        Emit(kind, vk, down, "remapped", "", combo);
         return true;
+    }
+
+    private void Emit(string kind, int vk, bool down, string result, string note, Combo? combo)
+    {
+        if (Trace is not { } trace) return;
+        trace(new InputTrace(kind, KeyName(vk), down, HeldModifiers(), result, combo is null ? note : note + Format(combo)));
+    }
+
+    private static string Format(Combo combo) =>
+        string.Join("+", combo.Mods.Select(KeyName).Append(KeyName(combo.Key)));
+
+    private static string KeyName(int vk) => vk switch
+    {
+        0x10 or 0xA0 or 0xA1 => "Shift",
+        0x11 or 0xA2 or 0xA3 => "Ctrl",
+        0x12 or 0xA4 or 0xA5 => "Alt",
+        0x5B or 0x5C => "Win",
+        _ => ((Keys)vk).ToString(),
+    };
+
+    private static string HeldModifiers()
+    {
+        var held = new List<string>(4);
+        if ((GetAsyncKeyState(0x11) & 0x8000) != 0) held.Add("Ctrl");
+        if ((GetAsyncKeyState(0x10) & 0x8000) != 0) held.Add("Shift");
+        if ((GetAsyncKeyState(0x12) & 0x8000) != 0) held.Add("Alt");
+        if ((GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0) held.Add("Win");
+        return string.Join("+", held);
     }
 
     private static void Release(Combo combo)
