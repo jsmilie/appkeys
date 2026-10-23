@@ -3,7 +3,7 @@ import { MODIFIER_CODES, canonicalTrigger, keyName } from "./keys.js";
 
 export function startCapture(button, kind, onDone, onCancel, onMouse) {
   button.className = "capture capturing";
-  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a key, mouse button or scroll…" : onMouse ? "Key, click or scroll (Esc cancels)" : "Press a key (Esc cancels)"));
+  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a key, mouse button or scroll…" : onMouse ? "Key, click or scroll (left click cancels)" : "Press a key (left click cancels)"));
 
   let pendingModifier = null;
   let lastModifier = null;
@@ -32,7 +32,6 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
     e.preventDefault();
     e.stopPropagation();
     if (e.repeat) return;
-    if (kind === "output" && e.code === "Escape") return cancel();
 
     const modifier = MODIFIER_CODES[e.code];
     if (modifier) {

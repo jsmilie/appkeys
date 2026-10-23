@@ -114,10 +114,7 @@ function keyButton(a) {
     const onMouse = a.type === "tap" ? (block) => { Object.assign(a, block); delete a.amount; scheduleSave(); render(); } : undefined;
     startCapture(btn, "output", (v) => { a.value = v; scheduleSave(); render(); }, () => render(), onMouse);
   });
-  // Esc cancels capture, so it is set here instead.
-  const esc = el("button", { class: "mod-toggle", type: "button", title: "Use the Esc key", "aria-label": "Use the Esc key" }, "Esc");
-  esc.addEventListener("click", () => { a.value = "Esc"; scheduleSave(); render(); });
-  return el("span", { class: "key-value" }, btn, esc);
+  return btn;
 }
 
 function pause(a) {

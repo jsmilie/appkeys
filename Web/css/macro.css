@@ -27,14 +27,8 @@
 .chip-x { display: grid; place-items: center; width: var(--sz-22); height: var(--sz-22); border: none; border-radius: var(--r-round); background: transparent; color: var(--muted); cursor: pointer; }
 .chip-x:hover { background: var(--danger-soft); color: var(--danger); }
 
-.wheel-value, .key-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); min-width: 0; }
+.wheel-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); min-width: 0; }
 .wheel-value select.chip-input { width: auto; min-width: var(--sz-120); }
-.mod-toggle {
-  min-height: var(--sz-30); padding: 0 var(--sp-8); background: var(--bg); color: var(--muted); font: inherit; font-size: var(--fs-11);
-  border: var(--bw) solid var(--line-strong); border-radius: var(--r-8); cursor: pointer;
-}
-.mod-toggle:hover { color: var(--text); border-color: var(--line-hover); }
-.mod-toggle:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
 
 .type-select {
   min-height: var(--sz-30); padding: 0 var(--sp-10); border-radius: var(--r-10); border: var(--bw) solid var(--line-strong);
