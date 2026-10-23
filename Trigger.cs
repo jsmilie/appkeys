@@ -1,0 +1,56 @@
+using System.Numerics;
+
+namespace AppKeys;
+
+[Flags]
+internal enum Mod { None = 0, Ctrl = 1, Shift = 2, Alt = 4, Win = 8 }
+
+/// <summary>A remap trigger: zero or more modifiers plus one key or mouse button. Left and right modifiers count the same.</summary>
+internal readonly record struct Trigger(Mod Mods, int Key);
+
+internal sealed record Combo(int[] Mods, int Key);
+
+/// <summary>One observed input event. Kind is "key", "mouse" or "injected"; Result is "remapped", "consumed" or "passed".</summary>
+internal sealed record InputTrace(string Kind, string Key, bool Down, string Mods, string Result, string Output);
+
+internal static class ModKeys
+{
+    public static string KeyName(int vk) => vk switch
+    {
+        0x10 or 0xA0 or 0xA1 => "Shift",
+        0x11 or 0xA2 or 0xA3 => "Ctrl",
+        0x12 or 0xA4 or 0xA5 => "Alt",
+        0x5B or 0x5C => "Win",
+        _ => ((Keys)vk).ToString(),
+    };
+
+    public static Mod ModOf(int vk) => vk switch
+    {
+        0x10 or 0xA0 or 0xA1 => Mod.Shift,
+        0x11 or 0xA2 or 0xA3 => Mod.Ctrl,
+        0x12 or 0xA4 or 0xA5 => Mod.Alt,
+        0x5B or 0x5C => Mod.Win,
+        _ => Mod.None,
+    };
+
+    /// <summary>Every subset of each mask, most modifiers first, so lookups try the most specific trigger first.</summary>
+    private static readonly Mod[][] SubsetsByMask = Enumerable.Range(0, 16)
+        .Select(mask => Enumerable.Range(0, 16)
+            .Where(sub => (sub & mask) == sub)
+            .OrderByDescending(sub => BitOperations.PopCount((uint)sub))
+            .Select(sub => (Mod)sub)
+            .ToArray())
+        .ToArray();
+
+    public static Mod[] Subsets(Mod mask) => SubsetsByMask[(int)mask];
+
+    public static string Format(Mod mask)
+    {
+        var parts = new List<string>(4);
+        if (mask.HasFlag(Mod.Ctrl)) parts.Add("Ctrl");
+        if (mask.HasFlag(Mod.Shift)) parts.Add("Shift");
+        if (mask.HasFlag(Mod.Alt)) parts.Add("Alt");
+        if (mask.HasFlag(Mod.Win)) parts.Add("Win");
+        return string.Join("+", parts);
+    }
+}

@@ -4,18 +4,15 @@ using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-internal sealed record Combo(int[] Mods, int Key);
-
-/// <summary>One observed input event. Kind is "key", "mouse" or "injected"; Result is "remapped", "consumed" or "passed".</summary>
-internal sealed record InputTrace(string Kind, string Key, bool Down, string Mods, string Result, string Output);
-
-/// <summary>Low-level keyboard/mouse hooks that swallow mapped inputs and inject replacements.</summary>
 internal sealed class InputEngine : IDisposable
 {
+    private sealed record Active(Combo Combo, bool Suppressed);
+
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
-    private readonly Dictionary<int, Combo> _held = [];
-    private Dictionary<int, Combo> _map = [];
+    private readonly Dictionary<int, Active> _held = [];
+    private readonly ModifierState _mods = new();
+    private Dictionary<Trigger, Combo> _map = [];
     private nint _kbHook;
     private nint _msHook;
 
@@ -33,9 +30,10 @@ internal sealed class InputEngine : IDisposable
         _msHook = SetWindowsHookEx(WH_MOUSE_LL, _msProc, module, 0);
     }
 
-    public void SetMap(Dictionary<int, Combo> map)
+    public void SetMap(Dictionary<Trigger, Combo> map)
     {
         ReleaseAll();
+        _mods.Reconcile();
         _map = map;
     }
 
@@ -106,67 +104,81 @@ internal sealed class InputEngine : IDisposable
 
     private bool Handle(int vk, bool down, string kind)
     {
+        try { return Process(vk, down, kind); }
+        finally { _mods.Update(vk, down); }
+    }
+
+    private bool Process(int vk, bool down, string kind)
+    {
         // Key-up and repeats for a trigger we already pressed must be consumed even after a profile switch.
         if (_held.TryGetValue(vk, out var held))
         {
             if (down)
             {
-                SendKey(held.Key, false);
-                Emit(kind, vk, down, "consumed", "repeat of ", held);
+                SendKey(held.Combo.Key, false);
+                Emit(kind, vk, down, "consumed", "repeat of ", held.Combo);
             }
             else
             {
-                Release(held);
+                ReleaseActive(vk, held);
                 _held.Remove(vk);
-                Emit(kind, vk, down, "consumed", "release of ", held);
+                Emit(kind, vk, down, "consumed", "release of ", held.Combo);
             }
             return true;
         }
 
-        if (!down || !Enabled || !_map.TryGetValue(vk, out var combo))
+        if (!down || !Enabled || !TryMatch(vk, out var mods, out var combo))
         {
             Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
             return false;
         }
 
+        // A combo trigger hides the modifiers that are part of it; plain triggers let modifiers through.
+        bool suppress = mods != Mod.None;
+        if (suppress) ReleaseModifiers([.. _mods.HeldKeys().Where(k => k != vk)]);
         foreach (var mod in combo.Mods) SendKey(mod, false);
         SendKey(combo.Key, false);
-        _held[vk] = combo;
+        _held[vk] = new Active(combo, suppress);
         Emit(kind, vk, down, "remapped", "", combo);
         return true;
+    }
+
+    /// <summary>Exact modifier mask first, then the most specific subset, so a plain F22 still fires with Ctrl held.</summary>
+    private bool TryMatch(int vk, out Mod matched, out Combo combo)
+    {
+        foreach (var sub in ModKeys.Subsets(_mods.Mask))
+        {
+            if (_map.TryGetValue(new Trigger(sub, vk), out combo!))
+            {
+                matched = sub;
+                return true;
+            }
+        }
+        matched = Mod.None;
+        combo = null!;
+        return false;
+    }
+
+    private void ReleaseActive(int vk, Active active)
+    {
+        Release(active.Combo);
+        if (!active.Suppressed) return;
+        foreach (var mod in _mods.HeldKeys().Where(k => k != vk)) SendKey(mod, false);
     }
 
     private void Emit(string kind, int vk, bool down, string result, string note, Combo? combo)
     {
         if (Trace is not { } trace) return;
-        trace(new InputTrace(kind, KeyName(vk), down, HeldModifiers(), result, combo is null ? note : note + Format(combo)));
+        trace(new InputTrace(kind, ModKeys.KeyName(vk), down, ModKeys.Format(_mods.Mask), result,
+            combo is null ? note : note + Format(combo)));
     }
 
     private static string Format(Combo combo) =>
-        string.Join("+", combo.Mods.Select(KeyName).Append(KeyName(combo.Key)));
-
-    private static string KeyName(int vk) => vk switch
-    {
-        0x10 or 0xA0 or 0xA1 => "Shift",
-        0x11 or 0xA2 or 0xA3 => "Ctrl",
-        0x12 or 0xA4 or 0xA5 => "Alt",
-        0x5B or 0x5C => "Win",
-        _ => ((Keys)vk).ToString(),
-    };
-
-    private static string HeldModifiers()
-    {
-        var held = new List<string>(4);
-        if ((GetAsyncKeyState(0x11) & 0x8000) != 0) held.Add("Ctrl");
-        if ((GetAsyncKeyState(0x10) & 0x8000) != 0) held.Add("Shift");
-        if ((GetAsyncKeyState(0x12) & 0x8000) != 0) held.Add("Alt");
-        if ((GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0) held.Add("Win");
-        return string.Join("+", held);
-    }
+        string.Join("+", combo.Mods.Select(ModKeys.KeyName).Append(ModKeys.KeyName(combo.Key)));
 
     private void ReleaseAll()
     {
-        foreach (var combo in _held.Values) Release(combo);
+        foreach (var (vk, active) in _held) ReleaseActive(vk, active);
         _held.Clear();
     }
 

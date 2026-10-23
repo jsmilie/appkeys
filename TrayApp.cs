@@ -151,7 +151,7 @@ internal sealed class TrayApp : ApplicationContext
                 p.Exe.Any(e => string.Equals(e, _currentExe, StringComparison.OrdinalIgnoreCase)));
 
         var warnings = new List<string>();
-        var map = new Dictionary<int, Combo>();
+        var map = new Dictionary<Trigger, Combo>();
         KeyParser.Compile(_config.Global, map, warnings);
         if (profile is not null) KeyParser.Compile(profile.Map, map, warnings);
         _engine.SetMap(map);

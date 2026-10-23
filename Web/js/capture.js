@@ -1,19 +1,29 @@
 import { el } from "./dom.js";
-import { MODIFIER_CODES, keyName } from "./keys.js";
+import { MODIFIER_CODES, canonicalTrigger, keyName } from "./keys.js";
 
 export function startCapture(button, kind, onDone, onCancel) {
   button.className = "capture capturing";
-  button.replaceChildren(el("span", {}, kind === "trigger" ? "Press a key or mouse button…" : "Press a key or combo…"));
+  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a key or mouse button…" : "Press a key or combo…"));
 
   let pendingModifier = null;
+  let lastModifier = null;
   const stop = () => {
     removeEventListener("keydown", onKeyDown, true);
     removeEventListener("keyup", onKeyUp, true);
     removeEventListener("mousedown", onMouseDown, true);
     removeEventListener("blur", cancel);
   };
-  const done = (value) => { stop(); onDone(value); };
+  const done = (value) => { stop(); onDone(kind === "trigger" ? canonicalTrigger(value) : value); };
   const cancel = () => { stop(); onCancel(); };
+
+  const heldMods = (e, exclude = "") => {
+    const mods = [];
+    if (e.ctrlKey && exclude !== "Ctrl") mods.push("Ctrl");
+    if (e.shiftKey && exclude !== "Shift") mods.push("Shift");
+    if (e.altKey && exclude !== "Alt") mods.push("Alt");
+    if (e.metaKey && exclude !== "Win") mods.push("Win");
+    return mods;
+  };
 
   function onKeyDown(e) {
     e.preventDefault();
@@ -22,26 +32,21 @@ export function startCapture(button, kind, onDone, onCancel) {
 
     const modifier = MODIFIER_CODES[e.code];
     if (modifier) {
-      if (kind === "trigger") return done(modifier[0]);
-      pendingModifier = modifier[1];
+      if (kind === "trigger") lastModifier = [...heldMods(e, modifier[1]), modifier[0]].join("+");
+      else pendingModifier = modifier[1];
       return;
     }
     const name = keyName(e.code);
     if (!name) return;
-    if (kind === "trigger") return done(name);
-
-    const mods = [];
-    if (e.ctrlKey) mods.push("Ctrl");
-    if (e.shiftKey) mods.push("Shift");
-    if (e.altKey) mods.push("Alt");
-    if (e.metaKey) mods.push("Win");
-    done([...mods, name].join("+"));
+    done([...heldMods(e), name].join("+"));
   }
 
   function onKeyUp(e) {
     e.preventDefault();
-    // A modifier pressed and released alone is the output itself.
-    if (kind === "output" && pendingModifier && MODIFIER_CODES[e.code]) done(pendingModifier);
+    if (!MODIFIER_CODES[e.code]) return;
+    // A modifier pressed and released alone is the trigger or output itself.
+    if (kind === "output" && pendingModifier) done(pendingModifier);
+    if (kind === "trigger" && lastModifier) done(lastModifier);
   }
 
   function onMouseDown(e) {
@@ -49,7 +54,7 @@ export function startCapture(button, kind, onDone, onCancel) {
     e.preventDefault();
     if (kind !== "trigger") return;
     const token = { 1: "MButton", 3: "XButton1", 4: "XButton2" }[e.button];
-    if (token) done(token);
+    if (token) done([...heldMods(e), token].join("+"));
   }
 
   addEventListener("keydown", onKeyDown, true);

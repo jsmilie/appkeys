@@ -47,12 +47,37 @@ internal static class KeyParser
         return true;
     }
 
-    public static void Compile(Dictionary<string, string> source, Dictionary<int, Combo> target, List<string> warnings)
+    /// <summary>Parses "Ctrl+Shift+F22" style triggers. Modifier order is free; the key may itself be a modifier.</summary>
+    public static bool TryTrigger(string text, out Mod mods, out int key)
+    {
+        mods = Mod.None;
+        key = 0;
+        var parts = text.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || !TryKey(parts[^1], out key)) return false;
+        for (int i = 0; i < parts.Length - 1; i++)
+        {
+            if (!TryKey(parts[i], out var mod) || !Modifiers.Contains(mod)) return false;
+            mods |= ModKeys.ModOf(mod);
+        }
+        return true;
+    }
+
+    /// <summary>Hooks report left/right modifier codes, so a generic modifier key expands to both.</summary>
+    private static int[] Expand(int key) => key switch
+    {
+        0x10 => [0xA0, 0xA1],
+        0x11 => [0xA2, 0xA3],
+        0x12 => [0xA4, 0xA5],
+        0x5B => [0x5B, 0x5C],
+        _ => [key],
+    };
+
+    public static void Compile(Dictionary<string, string> source, Dictionary<Trigger, Combo> target, List<string> warnings)
     {
         foreach (var (from, to) in source)
         {
-            if (TryKey(from, out var trigger) && TryCombo(to, out var combo))
-                target[trigger] = combo!;
+            if (TryTrigger(from, out var mods, out var key) && TryCombo(to, out var combo))
+                foreach (var vk in Expand(key)) target[new Trigger(mods, vk)] = combo!;
             else
                 warnings.Add($"Ignored '{from}' -> '{to}'");
         }

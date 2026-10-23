@@ -1,30 +1,31 @@
 import { scheduleSave } from "../bridge.js";
 import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
-import { KEY_LABELS, MOUSE_LABELS } from "../keys.js";
+import { KEY_LABELS, MOUSE_LABELS, canonicalTrigger } from "../keys.js";
 import { render } from "../render.js";
 import { currentMap } from "../state.js";
 
 function keycaps(token) {
   if (!token) return [el("span", { class: "placeholder" }, "Click to set")];
-  if (MOUSE_LABELS[token]) return [el("span", { class: "key mouse" }, MOUSE_LABELS[token])];
   const out = [];
   token.split("+").forEach((part, i) => {
     if (i) out.push(el("span", { class: "plus" }, "+"));
-    out.push(el("span", { class: "key" }, KEY_LABELS[part] ?? part));
+    const mouse = MOUSE_LABELS[part];
+    out.push(el("span", { class: mouse ? "key mouse" : "key" }, mouse ?? KEY_LABELS[part] ?? part));
   });
   return out;
 }
 
 export function remapsCard(map) {
   const counts = {};
-  map.forEach((m) => { if (m.from) counts[m.from] = (counts[m.from] ?? 0) + 1; });
+  const trigger = (m) => canonicalTrigger(m.from);
+  map.forEach((m) => { if (m.from) counts[trigger(m)] = (counts[trigger(m)] ?? 0) + 1; });
 
   const rows = map.map((m, i) => {
-    const trigger = captureButton(m.from, counts[m.from] > 1, "trigger", (v) => { m.from = v; }, i);
+    const from = captureButton(m.from, counts[trigger(m)] > 1, "trigger", (v) => { m.from = v; }, i);
     const output = captureButton(m.to, false, "output", (v) => { m.to = v; }, i);
     return el("div", { class: "row" },
-      trigger, el("span", { class: "arrow", html: ICONS.arrow }), output,
+      from, el("span", { class: "arrow", html: ICONS.arrow }), output,
       el("button", { class: "icon-btn", "aria-label": "Delete remap", html: ICONS.trash, onclick: () => { map.splice(i, 1); scheduleSave(); render(); } }));
   });
 

@@ -29,6 +29,18 @@ export const MODIFIER_CODES = {
   MetaLeft: ["LWin", "Win"], MetaRight: ["RWin", "Win"],
 };
 
+const MOD_ORDER = ["Ctrl", "Shift", "Alt", "Win"];
+const MOD_GENERIC = { Ctrl: "Ctrl", Control: "Ctrl", Shift: "Shift", Alt: "Alt", Win: "Win" };
+
+/** Orders trigger modifiers as Ctrl, Shift, Alt, Win so equal triggers compare equal as text. */
+export function canonicalTrigger(text) {
+  if (!text) return text;
+  const parts = text.split("+").map((p) => p.trim()).filter(Boolean);
+  const key = parts.pop();
+  const mods = new Set(parts.map((p) => MOD_GENERIC[p] ?? p));
+  return [...MOD_ORDER.filter((m) => mods.has(m)), ...[...mods].filter((m) => !MOD_ORDER.includes(m)), key].join("+");
+}
+
 export function keyName(code) {
   if (NAMED_CODES[code]) return NAMED_CODES[code];
   let m;
