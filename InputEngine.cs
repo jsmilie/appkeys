@@ -196,7 +196,9 @@ internal sealed class InputEngine : IDisposable
     private void Emit(string kind, int vk, bool down, string result, string note, Output? output)
     {
         if (Trace is not { } trace) return;
-        trace(new InputTrace(kind, ModKeys.KeyName(vk), down, ModKeys.Format(_mods.Mask), result,
+        // Mask may already include the key being reported (modifier up), which showed as Ctrl+Ctrl.
+        var mods = _mods.Mask & ~ModKeys.ModOf(vk);
+        trace(new InputTrace(kind, ModKeys.KeyName(vk), down, ModKeys.Format(mods), result,
             output is null ? note : note + output.Describe()));
     }
 

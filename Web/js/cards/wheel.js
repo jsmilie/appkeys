@@ -28,5 +28,6 @@ export function wheelValue(a) {
     return btn;
   });
 
-  return el("span", { class: "wheel-value" }, direction, el("span", { class: "chip-unit" }, amount, "notches"), ...toggles);
+  return el("span", { class: "wheel-value" }, direction, el("span", { class: "chip-unit" }, amount, "notches"),
+    el("span", { class: "chip-unit", title: "Keys held down while the scroll happens, like holding Ctrl while using the wheel to zoom" }, "while holding"), ...toggles);
 }
