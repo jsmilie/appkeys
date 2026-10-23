@@ -1,0 +1,70 @@
+import { scheduleSave } from "./bridge.js";
+import { appsCard } from "./cards/apps.js";
+import { remapsCard } from "./cards/remaps.js";
+import { setTest, testCard } from "./cards/test.js";
+import { ICONS, el, isConnected } from "./dom.js";
+import { currentMap, currentProfile, state, testProfile } from "./state.js";
+
+export function render() {
+  if (state.sel !== "global" && !state.config.profiles[state.sel]) state.sel = "global";
+  if (state.test.on && testProfile() !== state.test.profile) setTest(true);
+  renderSidebar();
+  renderMain();
+}
+
+export function renderSidebar() {
+  const nav = document.getElementById("profiles");
+  const item = (key, icon, name, sub, count) =>
+    el("button", { class: "profile" + (state.sel === key ? " active" : ""), onclick: () => { state.sel = key; render(); } },
+      el("span", { class: "ico", html: icon }),
+      el("span", { class: "meta" }, el("div", { class: "name" }, name), el("div", { class: "sub" }, sub)),
+      el("span", { class: "count" }, String(count)));
+
+  nav.replaceChildren(
+    item("global", ICONS.globe, "Global", "Every app", state.config.global.length),
+    ...state.config.profiles.map((p, i) =>
+      item(i, ICONS.app, p.name || "Untitled", p.exe.join(", ") || "No apps assigned", p.map.length)));
+}
+
+export function renderMain() {
+  const main = document.getElementById("main");
+  const profile = currentProfile();
+  const map = currentMap();
+
+  const header = el("div", { class: "header" },
+    profile
+      ? el("input", {
+          class: "title-input", value: profile.name, "aria-label": "Profile name", spellcheck: "false",
+          oninput: (e) => { profile.name = e.target.value; renderSidebar(); scheduleSave(); },
+        })
+      : el("div", { class: "title-static" }, "Global"),
+    el("span", { id: "status", class: "status" }, "All changes saved"),
+    profile ? deleteButton() : null);
+
+  const subtitle = el("p", { class: "subtitle" },
+    profile
+      ? "These remaps apply only while one of the assigned apps is in focus, and override Global."
+      : "These remaps apply in every app unless a profile overrides them.");
+
+  main.replaceChildren(...[header, subtitle, profile ? appsCard(profile) : null, remapsCard(map), testCard()].filter(Boolean));
+}
+
+function deleteButton() {
+  const armed = state.armedDelete === state.sel;
+  const btn = el("button", {
+    class: "btn danger" + (armed ? " armed" : ""),
+    onclick: () => {
+      if (!armed) {
+        state.armedDelete = state.sel;
+        setTimeout(() => { state.armedDelete = null; if (isConnected(btn)) renderMain(); }, 3000);
+        return renderMain();
+      }
+      state.config.profiles.splice(state.sel, 1);
+      state.sel = "global";
+      state.armedDelete = null;
+      scheduleSave();
+      render();
+    },
+  }, el("span", { html: ICONS.trash }), armed ? "Click again to delete" : "Delete");
+  return btn;
+}

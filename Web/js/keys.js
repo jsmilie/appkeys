@@ -1,0 +1,40 @@
+// Names written by the UI must parse with KeyParser in Config.cs; keep NAMED_CODES and its aliases in sync.
+export const MOUSE_LABELS = { MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward" };
+export const KEY_LABELS = {
+  Oem1: ";", Oemplus: "=", Oemcomma: ",", OemMinus: "-", OemPeriod: ".", Oem2: "/", Oem3: "`",
+  Oem4: "[", Oem5: "\\", Oem6: "]", Oem7: "'", Back: "Backspace", Escape: "Esc", Next: "PageDown",
+  Capital: "CapsLock", Return: "Enter", LCtrl: "Left Ctrl", RCtrl: "Right Ctrl", LShift: "Left Shift",
+  RShift: "Right Shift", LAlt: "Left Alt", RAlt: "Right Alt", LWin: "Win", RWin: "Right Win",
+};
+
+const NAMED_CODES = {
+  Enter: "Enter", Escape: "Escape", Space: "Space", Tab: "Tab", Backspace: "Back", Delete: "Delete",
+  Insert: "Insert", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown",
+  ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", CapsLock: "CapsLock",
+  ContextMenu: "Apps", PrintScreen: "PrintScreen", ScrollLock: "Scroll", Pause: "Pause", NumLock: "NumLock",
+  Semicolon: "Oem1", Equal: "Oemplus", Comma: "Oemcomma", Minus: "OemMinus", Period: "OemPeriod",
+  Slash: "Oem2", Backquote: "Oem3", BracketLeft: "Oem4", Backslash: "Oem5", BracketRight: "Oem6", Quote: "Oem7",
+  NumpadMultiply: "Multiply", NumpadAdd: "Add", NumpadSubtract: "Subtract", NumpadDivide: "Divide",
+  NumpadDecimal: "Decimal", NumpadEnter: "Enter",
+  AudioVolumeUp: "VolumeUp", AudioVolumeDown: "VolumeDown", AudioVolumeMute: "VolumeMute",
+  MediaPlayPause: "MediaPlayPause", MediaTrackNext: "MediaNextTrack", MediaTrackPrevious: "MediaPreviousTrack",
+  MediaStop: "MediaStop", BrowserBack: "BrowserBack", BrowserForward: "BrowserForward",
+  BrowserRefresh: "BrowserRefresh", BrowserHome: "BrowserHome", BrowserSearch: "BrowserSearch",
+};
+
+export const MODIFIER_CODES = {
+  ControlLeft: ["LCtrl", "Ctrl"], ControlRight: ["RCtrl", "Ctrl"],
+  ShiftLeft: ["LShift", "Shift"], ShiftRight: ["RShift", "Shift"],
+  AltLeft: ["LAlt", "Alt"], AltRight: ["RAlt", "Alt"],
+  MetaLeft: ["LWin", "Win"], MetaRight: ["RWin", "Win"],
+};
+
+export function keyName(code) {
+  if (NAMED_CODES[code]) return NAMED_CODES[code];
+  let m;
+  if ((m = /^Key([A-Z])$/.exec(code))) return m[1];
+  if ((m = /^Digit(\d)$/.exec(code))) return m[1];
+  if ((m = /^Numpad(\d)$/.exec(code))) return "NumPad" + m[1];
+  if (/^F\d{1,2}$/.test(code)) return code;
+  return null;
+}

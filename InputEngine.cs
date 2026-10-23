@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using static AppKeys.Injector;
 using static AppKeys.NativeMethods;
 
 namespace AppKeys;
@@ -11,12 +12,6 @@ internal sealed record InputTrace(string Kind, string Key, bool Down, string Mod
 /// <summary>Low-level keyboard/mouse hooks that swallow mapped inputs and inject replacements.</summary>
 internal sealed class InputEngine : IDisposable
 {
-    // Tags our own injected events so the hooks ignore them.
-    private const nuint Marker = 0x4150_4B53;
-
-    private static readonly HashSet<int> ExtendedKeys =
-        [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x5B, 0x5C, 0x6F, 0x90, 0xA3, 0xA5];
-
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
     private readonly Dictionary<int, Combo> _held = [];
@@ -169,38 +164,10 @@ internal sealed class InputEngine : IDisposable
         return string.Join("+", held);
     }
 
-    private static void Release(Combo combo)
-    {
-        SendKey(combo.Key, true);
-        for (int i = combo.Mods.Length - 1; i >= 0; i--) SendKey(combo.Mods[i], true);
-    }
-
     private void ReleaseAll()
     {
         foreach (var combo in _held.Values) Release(combo);
         _held.Clear();
-    }
-
-    private static void SendKey(int vk, bool keyUp)
-    {
-        uint flags = keyUp ? KEYEVENTF_KEYUP : 0;
-        if (ExtendedKeys.Contains(vk)) flags |= KEYEVENTF_EXTENDEDKEY;
-
-        var input = new INPUT
-        {
-            type = INPUT_KEYBOARD,
-            u = new InputUnion
-            {
-                ki = new KEYBDINPUT
-                {
-                    wVk = (ushort)vk,
-                    wScan = (ushort)MapVirtualKey((uint)vk, 0),
-                    dwFlags = flags,
-                    dwExtraInfo = Marker,
-                },
-            },
-        };
-        SendInput(1, [input], Marshal.SizeOf<INPUT>());
     }
 
     public void Dispose()

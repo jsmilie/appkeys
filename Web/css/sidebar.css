@@ -1,0 +1,35 @@
+.sidebar {
+  display: flex; flex-direction: column; gap: var(--sp-12);
+  padding: var(--sp-20) var(--sp-14) var(--sp-16);
+  background: var(--grad-sidebar);
+  border-right: var(--bw) solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: var(--sp-10); padding: 0 var(--sp-8) var(--sp-8); font-weight: var(--fw-650); font-size: var(--fs-16); letter-spacing: var(--ls-tight); }
+.logo {
+  width: var(--sz-26); height: var(--sz-26); border-radius: var(--r-8);
+  background: var(--grad-accent);
+  box-shadow: var(--shadow-logo);
+}
+.section-label { padding: 0 var(--sp-10); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-section); color: var(--muted); }
+.profiles { display: flex; flex-direction: column; gap: var(--sp-4); flex: 1; overflow-y: auto; margin: 0 var(--sp-neg-4); padding: 0 var(--sp-4); }
+
+.profile {
+  display: flex; align-items: center; gap: var(--sp-10);
+  width: 100%; padding: var(--sp-10) var(--sp-12); text-align: left;
+  background: transparent; border: var(--bw) solid transparent; border-radius: var(--r-10);
+  color: inherit; font: inherit; cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+.profile:hover { background: var(--overlay-1); }
+.profile.active { background: var(--accent-soft); border-color: var(--accent-line); }
+.profile .meta { min-width: 0; flex: 1; }
+.profile .name { font-weight: var(--fw-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile .sub { font-size: var(--fs-12); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile .count {
+  min-width: var(--sz-22); padding: var(--sp-1) var(--sp-7); border-radius: var(--r-pill); text-align: center;
+  font-size: var(--fs-12); color: var(--muted); background: var(--overlay-2);
+}
+.profile .ico {
+  display: grid; place-items: center; width: var(--sz-30); height: var(--sz-30); border-radius: var(--r-9);
+  background: var(--panel-2); border: var(--bw) solid var(--line); color: var(--accent-2);
+}

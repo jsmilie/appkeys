@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -10,12 +9,6 @@ internal sealed class EditorForm : Form
 {
     private static readonly Color Background = Color.FromArgb(0x0B, 0x0D, 0x12);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
-    // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
-    private sealed record MappingDto(string From, string To);
-    private sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map);
-    private sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles);
-    private sealed record ProcessDto(string Exe, string Display, string Label);
 
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Background };
 
@@ -99,17 +92,17 @@ internal sealed class EditorForm : Form
             {
                 case "load":
                     var config = ConfigStore.Load(out _);
-                    Post(new { type = "config", config = ToDto(config), processes = RunningProcesses() });
+                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses() });
                     break;
                 case "browseExe":
                     using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })
                     {
                         var result = dialog.ShowDialog(this);
-                        Post(new { type = "exeSelected", exe = result == DialogResult.OK ? NormalizeExe(dialog.FileName) : null });
+                        Post(new { type = "exeSelected", exe = result == DialogResult.OK ? ExeCatalog.NormalizeExe(dialog.FileName) : null });
                     }
                     break;
                 case "listProcesses":
-                    Post(new { type = "processes", processes = RunningProcesses() });
+                    Post(new { type = "processes",                     processes = ExeCatalog.RunningProcesses() });
                     break;
                 case "testMode":
                     var on = doc.RootElement.GetProperty("on").GetBoolean();
@@ -118,7 +111,7 @@ internal sealed class EditorForm : Form
                     break;
                 case "save":
                     var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
-                    if (dto is not null) ConfigStore.Save(FromDto(dto));
+                    if (dto is not null) ConfigStore.Save(ConfigMapper.FromDto(dto));
                     break;
             }
         }
@@ -130,68 +123,4 @@ internal sealed class EditorForm : Form
 
     private void Post(object message) =>
         _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
-
-    private static ConfigDto ToDto(Config c) => new(
-        [.. c.Global.Select(kv => new MappingDto(kv.Key, kv.Value))],
-        [.. c.Profiles.Select(p => new ProfileDto(p.Name, NormalizeExes(p.Exe), [.. p.Map.Select(kv => new MappingDto(kv.Key, kv.Value))]))]);
-
-    private static Config FromDto(ConfigDto d) => new()
-    {
-        Global = ToMap(d.Global),
-        Profiles = [.. d.Profiles.Select(p => new Profile { Name = p.Name, Exe = NormalizeExes(p.Exe), Map = ToMap(p.Map) })],
-    };
-
-    private static List<string> NormalizeExes(IEnumerable<string>? values)
-    {
-        var result = new List<string>();
-        foreach (var value in values ?? [])
-        {
-            var exe = NormalizeExe(value);
-            if (exe is not null && !result.Contains(exe, StringComparer.OrdinalIgnoreCase))
-                result.Add(exe);
-        }
-        return result;
-    }
-
-    private static string? NormalizeExe(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        string name;
-        try { name = System.IO.Path.GetFileName(value.Trim()); }
-        catch (ArgumentException) { return null; }
-        if (string.IsNullOrWhiteSpace(name)) return null;
-        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name += ".exe";
-        return name.ToLowerInvariant();
-    }
-
-    private static Dictionary<string, string> ToMap(IEnumerable<MappingDto> rows)
-    {
-        var map = new Dictionary<string, string>();
-        foreach (var row in rows)
-            if (!string.IsNullOrWhiteSpace(row.From) && !string.IsNullOrWhiteSpace(row.To)) map[row.From] = row.To;
-        return map;
-    }
-
-    private static List<ProcessDto> RunningProcesses()
-    {
-        var names = new SortedDictionary<string, ProcessDto>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in Process.GetProcesses())
-        {
-            using (p)
-            {
-                try
-                {
-                    if (p.MainWindowHandle == 0 || !IsWindowVisible(p.MainWindowHandle)) continue;
-                    var exe = NormalizeExe(p.ProcessName);
-                    if (exe is null) continue;
-                    var label = string.IsNullOrWhiteSpace(p.MainWindowTitle) ? p.ProcessName : p.MainWindowTitle.Trim();
-                    if (!names.ContainsKey(exe)) names[exe] = new ProcessDto(exe, p.ProcessName + ".exe", label);
-                }
-                catch (InvalidOperationException) { }
-                catch (System.ComponentModel.Win32Exception) { }
-                catch (UnauthorizedAccessException) { }
-            }
-        }
-        return [.. names.Values];
-    }
 }

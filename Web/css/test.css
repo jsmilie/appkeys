@@ -1,0 +1,14 @@
+.test-note { margin: 0 0 var(--sp-12); color: var(--muted); font-size: var(--fs-13); }
+.test-actions { display: flex; gap: var(--sp-10); margin-bottom: var(--sp-14); }
+.test-log {
+  height: var(--log-height); overflow-y: auto; padding: var(--sp-8); user-select: text;
+  background: var(--bg); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
+  font: var(--fs-12-5)/var(--lh-log) var(--font-mono);
+}
+.trace { display: grid; grid-template-columns: var(--trace-cols); gap: var(--sp-10); padding: var(--sp-1) var(--sp-4); border-radius: var(--r-6); }
+.trace .t-time, .trace .t-kind, .trace .t-dir { color: var(--muted); }
+.trace.remapped .t-result { color: var(--ok); }
+.trace.consumed .t-result { color: var(--accent-2); }
+.trace.passed .t-result { color: var(--muted); }
+.trace.injected { opacity: 0.6; font-style: italic; }
+.trace .t-out { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

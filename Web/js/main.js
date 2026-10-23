@@ -1,0 +1,58 @@
+import { bridge, scheduleSave, send } from "./bridge.js";
+import { addExe } from "./cards/apps.js";
+import { renderLog } from "./cards/test.js";
+import { render } from "./render.js";
+import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
+
+const SAMPLE = {
+  global: [{ from: "CapsLock", to: "Escape" }],
+  profiles: [
+    { name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [{ from: "XButton1", to: "Ctrl+Shift+Tab" }, { from: "XButton2", to: "Ctrl+Tab" }, { from: "MButton", to: "Ctrl+W" }] },
+    { name: "Visual Studio Code", exe: ["code.exe"], map: [{ from: "XButton1", to: "Alt+Left" }, { from: "XButton2", to: "Alt+Right" }] },
+    { name: "Spotify", exe: [], map: [] },
+  ],
+};
+
+if (bridge) {
+  bridge.addEventListener("message", (e) => {
+    if (e.data.type === "config") {
+      state.config = e.data.config;
+      state.processes = e.data.processes;
+      render();
+    } else if (e.data.type === "processes") {
+      state.processes = e.data.processes;
+      render();
+    } else if (e.data.type === "exeSelected") {
+      if (e.data.exe) addExe(currentProfile(), e.data.exe);
+    } else if (e.data.type === "trace") {
+      state.test.rows.push(...e.data.events);
+      if (state.test.rows.length > MAX_TEST_ROWS) state.test.rows.splice(0, state.test.rows.length - MAX_TEST_ROWS);
+      renderLog();
+    } else if (e.data.type === "error") {
+      alert(`${e.data.message}\n\nTry the action again.`);
+    }
+  });
+}
+
+document.getElementById("add-profile").addEventListener("click", () => {
+  state.config.profiles.push({ name: "New profile", exe: [], map: [] });
+  state.sel = state.config.profiles.length - 1;
+  scheduleSave();
+  render();
+  const input = document.querySelector(".title-input");
+  input?.focus();
+  input?.select();
+});
+
+function start() {
+  if (bridge) {
+    send({ type: "load" });
+  } else {
+    // Opened in a plain browser (design preview): use sample data.
+    state.config = structuredClone(SAMPLE);
+    state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"].map((exe) => ({ exe, label: exe }));
+    render();
+  }
+}
+
+start();

@@ -1,0 +1,42 @@
+using System.Runtime.InteropServices;
+using static AppKeys.NativeMethods;
+
+namespace AppKeys;
+
+/// <summary>Sends synthetic key events tagged with <see cref="Marker"/> so the hooks ignore them.</summary>
+internal static class Injector
+{
+    // Tags our own injected events so the hooks ignore them. Do not drop it: it prevents feedback loops.
+    internal const nuint Marker = 0x4150_4B53;
+
+    private static readonly HashSet<int> ExtendedKeys =
+        [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x5B, 0x5C, 0x6F, 0x90, 0xA3, 0xA5];
+
+    internal static void Release(Combo combo)
+    {
+        SendKey(combo.Key, true);
+        for (int i = combo.Mods.Length - 1; i >= 0; i--) SendKey(combo.Mods[i], true);
+    }
+
+    internal static void SendKey(int vk, bool keyUp)
+    {
+        uint flags = keyUp ? KEYEVENTF_KEYUP : 0;
+        if (ExtendedKeys.Contains(vk)) flags |= KEYEVENTF_EXTENDEDKEY;
+
+        var input = new INPUT
+        {
+            type = INPUT_KEYBOARD,
+            u = new InputUnion
+            {
+                ki = new KEYBDINPUT
+                {
+                    wVk = (ushort)vk,
+                    wScan = (ushort)MapVirtualKey((uint)vk, 0),
+                    dwFlags = flags,
+                    dwExtraInfo = Marker,
+                },
+            },
+        };
+        SendInput(1, [input], Marshal.SizeOf<INPUT>());
+    }
+}
