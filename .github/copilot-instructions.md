@@ -45,7 +45,8 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 
 ## Editor bridge
 
-- JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
+- JS to host: `{type:"load"}`, `{type:"save", config}`, `{type:"captureKeys", on}`. Host to JS: `{type:"config", config, processes}`, `{type:"mediaKey", name}`.
+- WebView2 never delivers browser and media keys (VK 0xA6 to 0xB3) to the page. While a capture is active the hook swallows them and posts `mediaKey` with the `Keys` name.
 - Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
 - Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
 - Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches; hold a modifier with `down`/`up` blocks around it). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`.

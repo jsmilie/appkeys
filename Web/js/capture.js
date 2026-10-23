@@ -1,4 +1,5 @@
 import { el } from "./dom.js";
+import { bridge, send } from "./bridge.js";
 import { MODIFIER_CODES, canonicalTrigger, keyName } from "./keys.js";
 
 export function startCapture(button, kind, onDone, onCancel, onMouse) {
@@ -7,6 +8,7 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
 
   let pendingModifier = null;
   let lastModifier = null;
+  let liveMods = [];
   const stop = () => {
     removeEventListener("keydown", onKeyDown, true);
     removeEventListener("keyup", onKeyUp, true);
@@ -14,10 +16,17 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
     removeEventListener("wheel", onWheel, true);
     removeEventListener("contextmenu", noMenu, true);
     removeEventListener("blur", cancel);
+    bridge?.removeEventListener("message", onHostMessage);
+    send({ type: "captureKeys", on: false });
   };
   const done = (value) => { stop(); onDone(kind === "trigger" ? canonicalTrigger(value) : value); };
   const cancel = () => { stop(); onCancel(); };
   const noMenu = (e) => e.preventDefault();
+
+  // The page never receives browser and media keys, so the host reports them.
+  const onHostMessage = (e) => {
+    if (e.data.type === "mediaKey") done([...(kind === "trigger" ? liveMods : []), e.data.name].join("+"));
+  };
 
   const heldMods = (e, exclude = "") => {
     const mods = [];
@@ -31,6 +40,7 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
   function onKeyDown(e) {
     e.preventDefault();
     e.stopPropagation();
+    liveMods = heldMods(e);
     if (e.repeat) return;
 
     const modifier = MODIFIER_CODES[e.code];
@@ -46,6 +56,7 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
 
   function onKeyUp(e) {
     e.preventDefault();
+    liveMods = heldMods(e);
     if (!MODIFIER_CODES[e.code]) return;
     // A modifier pressed and released alone is the trigger or output itself.
     if (kind === "output" && pendingModifier) done(pendingModifier);
@@ -82,4 +93,6 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
   addEventListener("wheel", onWheel, { capture: true, passive: false });
   addEventListener("contextmenu", noMenu, true);
   addEventListener("blur", cancel);
+  bridge?.addEventListener("message", onHostMessage);
+  send({ type: "captureKeys", on: true });
 }

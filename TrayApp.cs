@@ -92,6 +92,11 @@ internal sealed class TrayApp : ApplicationContext
 
         _editor = new EditorForm();
         _editor.TestModeRequested += SetTestMode;
+        _editor.KeyCaptureRequested += on =>
+        {
+            if (!on) _engine.MediaCapture = null;
+            else _engine.MediaCapture = name => _editor?.PostMediaKey(name);
+        };
         // Remaps are suspended while the editor has focus so key capture sees raw input.
         _editor.Activated += (_, _) =>
         {
@@ -101,12 +106,14 @@ internal sealed class TrayApp : ApplicationContext
         _editor.Deactivate += (_, _) =>
         {
             _editorActive = false;
+            _engine.MediaCapture = null;
             _watcher.Raise();
         };
         _editor.FormClosed += (_, _) =>
         {
             _editor = null;
             _editorActive = false;
+            _engine.MediaCapture = null;
             SetTestMode(false, -1);
             _watcher.Raise();
         };

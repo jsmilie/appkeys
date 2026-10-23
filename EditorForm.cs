@@ -21,6 +21,11 @@ internal sealed partial class EditorForm : Form
     /// <summary>Raised when the Test panel starts or stops. Profile is the selected profile index, or -1 for Global.</summary>
     public event Action<bool, int>? TestModeRequested;
 
+    /// <summary>Raised when the editor starts or stops capturing a key.</summary>
+    public event Action<bool>? KeyCaptureRequested;
+
+    public void PostMediaKey(string name) => Post(new { type = "mediaKey", name });
+
     public EditorForm()
     {
         Text = "AppKeys";
@@ -113,6 +118,9 @@ internal sealed partial class EditorForm : Form
                     var on = doc.RootElement.GetProperty("on").GetBoolean();
                     if (!on) _traceBuffer.Clear();
                     TestModeRequested?.Invoke(on, doc.RootElement.GetProperty("profile").GetInt32());
+                    break;
+                case "captureKeys":
+                    KeyCaptureRequested?.Invoke(doc.RootElement.GetProperty("on").GetBoolean());
                     break;
                 case "save":
                     var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);

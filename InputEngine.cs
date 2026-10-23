@@ -30,6 +30,9 @@ internal sealed class InputEngine : IDisposable
     /// <summary>Set only while the live tester is on; must stay cheap and never throw.</summary>
     public Action<InputTrace>? Trace { get; set; }
 
+    /// <summary>Set while the editor is capturing a key. WebView2 never sees browser and media keys, so the hook reports and swallows them.</summary>
+    public Action<string>? MediaCapture { get; set; }
+
     public InputEngine()
     {
         _kbProc = KeyboardProc;
@@ -67,6 +70,11 @@ internal sealed class InputEngine : IDisposable
                 bool up = msg is 0x101 or 0x105;
                 if (s.dwExtraInfo != Marker)
                 {
+                    if (MediaCapture is { } capture && s.vkCode is >= 0xA6 and <= 0xB3)
+                    {
+                        if (down) capture(ModKeys.KeyName((int)s.vkCode));
+                        return 1;
+                    }
                     if ((down || up) && Handle((int)s.vkCode, down, "key")) return 1;
                 }
                 else if ((down || up) && s.vkCode != 0xE7)
