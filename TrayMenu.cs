@@ -1,16 +1,13 @@
-using System.Drawing.Drawing2D;
 using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-/// <summary>The tray context menu: items, branded look and the AppKeys tray icon.</summary>
+/// <summary>The tray context menu: items and branded look.</summary>
 internal sealed class TrayMenu
 {
     private const int DwmCornerPreference = 33;
     private const int DwmBorderColor = 34;
     private const int DwmRound = 2;
-    private static readonly Color LogoStart = Color.FromArgb(0x7C, 0x6C, 0xFF);
-    private static readonly Color LogoEnd = Color.FromArgb(0x38, 0xBD, 0xF8);
 
     private readonly AppMenuRenderer _renderer = new();
 
@@ -67,29 +64,5 @@ internal sealed class TrayMenu
         int border = palette.Border.R | (palette.Border.G << 8) | (palette.Border.B << 16);
         DwmSetWindowAttribute(Strip.Handle, DwmCornerPreference, ref round, sizeof(int));
         DwmSetWindowAttribute(Strip.Handle, DwmBorderColor, ref border, sizeof(int));
-    }
-
-    /// <summary>The editor's gradient logo, drawn at the system's small icon size so it stays sharp at any DPI.</summary>
-    public static Icon CreateIcon()
-    {
-        var size = SystemInformation.SmallIconSize.Width;
-        using var bmp = new Bitmap(size, size);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new RectangleF(0.5f, 0.5f, size - 1, size - 1);
-            var radius = size * 0.3f;
-            using var path = new GraphicsPath();
-            path.AddArc(rect.Left, rect.Top, radius * 2, radius * 2, 180, 90);
-            path.AddArc(rect.Right - radius * 2, rect.Top, radius * 2, radius * 2, 270, 90);
-            path.AddArc(rect.Right - radius * 2, rect.Bottom - radius * 2, radius * 2, radius * 2, 0, 90);
-            path.AddArc(rect.Left, rect.Bottom - radius * 2, radius * 2, radius * 2, 90, 90);
-            path.CloseFigure();
-            using var brush = new LinearGradientBrush(rect, LogoStart, LogoEnd, 45f);
-            g.FillPath(brush, path);
-        }
-        var handle = bmp.GetHicon();
-        try { return (Icon)Icon.FromHandle(handle).Clone(); }
-        finally { DestroyIcon(handle); }
     }
 }

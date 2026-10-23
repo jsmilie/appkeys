@@ -30,7 +30,7 @@ internal sealed class TrayApp : ApplicationContext
 
         _tray = new NotifyIcon
         {
-            Icon = TrayMenu.CreateIcon(),
+            Icon = AppIcon.Small(),
             Text = "AppKeys",
             ContextMenuStrip = _menu.Strip,
             Visible = true,

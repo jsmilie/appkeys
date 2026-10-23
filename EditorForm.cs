@@ -29,7 +29,7 @@ internal sealed partial class EditorForm : Form
     public EditorForm()
     {
         Text = "AppKeys";
-        Icon = SystemIcons.Application;
+        Icon = AppIcon.Large();
         BackColor = Background;
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1500, 900);

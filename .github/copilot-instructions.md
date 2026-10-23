@@ -15,7 +15,8 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 |---|---|
 | `Program.cs` | Entry point, single-instance mutex |
 | `TrayApp.cs` | Tray icon, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
-| `TrayMenu.cs` | Tray context menu items, DWM rounded corners, and the generated tray icon (editor logo gradient) |
+| `TrayMenu.cs` | Tray context menu items and DWM rounded corners |
+| `AppIcon.cs` | Loads the embedded `assets\AppKeys.ico` at the system icon size (tray and editor window) |
 | `AppMenuRenderer.cs` | `ToolStripProfessionalRenderer` that paints the menu from a `MenuPalette` |
 | `MenuPalette.cs` | Dark and light menu colors (mirror `tokens.css`) and the Windows app-theme read, done on every menu open |
 | `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
@@ -44,6 +45,7 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `EditorForm.cs` | WinForms host for WebView2; maps `Web/` to `https://appkeys.local/`; JSON message bridge |
 | `Web/` | Editor UI, copied to the output folder: `index.html`, `js/` (ES modules, entry `main.js`, cards in `js/cards/`), `css/` (`tokens.css` plus one file per area) |
 | `NativeMethods.cs` | All P/Invoke declarations |
+| `assets/` | `AppKeys.ico` (exe, tray, window, installer icon) and `make_icon.py`, which regenerates it from the editor logo gradient |
 
 Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges `global` map then the profile map, and calls `InputEngine.SetMap`.
 

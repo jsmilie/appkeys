@@ -19,6 +19,7 @@ OutputBaseFilename=AppKeys-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\AppKeys.exe
+SetupIconFile=..\assets\AppKeys.ico
 WizardStyle=modern
 
 [Tasks]
