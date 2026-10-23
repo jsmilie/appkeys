@@ -25,7 +25,21 @@ export function appValue(a, rerender) {
   });
   path.value = a.value;
   path.addEventListener("input", () => { a.value = path.value; scheduleSave(); });
-  path.addEventListener("focus", () => send({ type: "listProcesses" }));
+
+  const running = el("select", { class: "chip-input", "aria-label": "Pick a running app" },
+    el("option", { value: "" }, "Running apps..."),
+    ...state.processes.filter((p) => p.path)
+      .sort((x, y) => x.exe.localeCompare(y.exe, undefined, { sensitivity: "base" }))
+      .map((p) => {
+        const name = p.display ?? p.exe;
+        return el("option", { value: p.path }, p.label && p.label !== name ? `${name} (${p.label})` : name);
+      }));
+  running.addEventListener("change", () => {
+    if (!running.value) return;
+    a.value = running.value; scheduleSave(); rerender();
+  });
+  const refresh = el("button", { class: "btn", "aria-label": "Refresh running apps" }, "Refresh");
+  refresh.addEventListener("click", () => send({ type: "listProcesses" }));
 
   const browse = el("button", { class: "btn", "aria-label": "Browse for an app" }, "Browse");
   browse.addEventListener("click", () => {
@@ -44,5 +58,6 @@ export function appValue(a, rerender) {
   });
 
   return el("span", { class: "app-value" },
-    el("span", { class: "app-path" }, path, browse), args, el("datalist", { id: listId }, ...options));
+    el("span", { class: "app-path" }, path, browse), el("span", { class: "app-path" }, running, refresh), args,
+    el("datalist", { id: listId }, ...options));
 }

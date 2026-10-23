@@ -4,10 +4,11 @@ using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-/// <summary>Focuses the app when it is running (restoring a minimized window), otherwise starts it.</summary>
+/// <summary>Minimizes the app when its window is already focused, focuses it otherwise (restoring a minimized window), and starts it when not running.</summary>
 internal sealed class AppStep(string path, string args, int after) : Step(after)
 {
     private const int SwRestore = 9;
+    private const int SwMinimize = 6;
     private const int UnassignedVk = 0xE8;
 
     /// <summary>Set by the host to show a start failure to the user.</summary>
@@ -33,6 +34,11 @@ internal sealed class AppStep(string path, string args, int after) : Step(after)
                 {
                     var hwnd = p.MainWindowHandle;
                     if (hwnd == 0) continue;
+                    if (!IsIconic(hwnd) && GetForegroundWindow() == hwnd)
+                    {
+                        ShowWindow(hwnd, SwMinimize);
+                        return true;
+                    }
                     if (IsIconic(hwnd)) ShowWindow(hwnd, SwRestore);
                     // Windows only lets the process that got the last input take the foreground; an injected key counts as input.
                     Injector.SendKey(UnassignedVk, false);
