@@ -23,6 +23,8 @@ internal sealed class TrayMenu
         EnabledItem = new ToolStripMenuItem("Enabled", null, (_, _) => toggleEnabled()) { Checked = true };
         StartupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => toggleStartup()) { Checked = startupOn };
 
+        Strip.Items.Add(new ToolStripMenuItem($"AppKeys {AppVersion.Text}") { Enabled = false });
+        Strip.Items.Add(new ToolStripSeparator());
         Strip.Items.Add(EnabledItem);
         Strip.Items.Add("Edit profiles", null, (_, _) => edit());
         Strip.Items.Add("Open profiles file", null, (_, _) => openFile());

@@ -27,6 +27,7 @@ if (bridge) {
       clearTimeout(state.saveTimer);
       state.config = e.data.config;
       state.processes = e.data.processes;
+      if (e.data.version) document.getElementById("version").textContent = e.data.version;
       render();
     } else if (e.data.type === "stamps") {
       applyStamps(e.data);

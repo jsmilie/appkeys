@@ -10,6 +10,7 @@
   background: var(--grad-accent);
   box-shadow: var(--shadow-logo);
 }
+.version { padding: 0 var(--sp-10); font-size: var(--fs-11); color: var(--muted); overflow-wrap: anywhere; }
 .section-label { padding: 0 var(--sp-10); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-section); color: var(--muted); }
 .profiles { display: flex; flex-direction: column; gap: var(--sp-4); flex: 1; overflow-y: auto; margin: 0 var(--sp-neg-4); padding: 0 var(--sp-4); }
 

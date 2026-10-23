@@ -97,7 +97,7 @@ internal sealed partial class EditorForm : Form
             {
                 case "load":
                     var config = ConfigStore.Load(out _);
-                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses() });
+                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text });
                     break;
                 case "browseExe":
                     using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })
