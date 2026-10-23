@@ -17,9 +17,14 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `TrayApp.cs` | Tray icon and menu, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
 | `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
-| `Config.cs` | `Config`/`Profile` models, `KeyParser` (names to VK codes, combo parsing), `ConfigStore` (JSON at `%AppData%\AppKeys\profiles.json`) |
+| `Injector.cs` | `SendInput` helpers and the `Marker` constant |
+| `Config.cs` | `Config`/`Profile` models |
+| `KeyParser.cs` | Key names to VK codes, combo parsing |
+| `ConfigStore.cs` | JSON at `%AppData%\AppKeys\profiles.json` |
+| `ConfigMapper.cs` | Config <-> bridge DTOs |
+| `ExeCatalog.cs` | Exe name normalization, running process list |
 | `EditorForm.cs` | WinForms host for WebView2; maps `Web/` to `https://appkeys.local/`; JSON message bridge |
-| `Web/` | Editor UI (`index.html`, `app.css`, `app.js`), copied to the output folder |
+| `Web/` | Editor UI, copied to the output folder: `index.html`, `js/` (ES modules, entry `main.js`, cards in `js/cards/`), `css/` (`tokens.css` plus one file per area) |
 | `NativeMethods.cs` | All P/Invoke declarations |
 
 Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges `global` map then the profile map, and calls `InputEngine.SetMap`.
@@ -29,7 +34,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
 - Mappings cross the bridge as arrays of `{from, to}` pairs, not objects, because JS reorders integer-like keys such as `"1"`.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
-- Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `app.js` and the aliases in `Config.cs` together.
+- Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 
 ## Gotchas
 
@@ -38,14 +43,35 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - `_held` in `InputEngine` makes key-up and repeats of a pressed trigger consumed even after a profile switch; keep that logic when changing `Handle`.
 - Remaps are suspended while the editor window is active (`TrayApp._editorActive`) so key capture sees raw input.
 - Everything runs on the UI thread (hooks, WinEvent, timers); `FileSystemWatcher` callbacks must marshal back.
-- JS `const` declarations are not hoisted: call `start()` only at the end of `app.js`.
+- JS modules need HTTP(S), not `file://`. `start()` is called only at the end of `Web/js/main.js`.
 - Not supported: remapping in elevated windows (app must run elevated), mouse buttons as outputs, hardware features (DPI, RGB, onboard memory).
 
 ## Conventions
 
 - Keep the engine free of UI dependencies; UI changes go in `Web/` and `EditorForm.cs`.
-- No frameworks in `Web/`; plain DOM helpers (`el()`), dark theme variables in `app.css`.
+- No frameworks in `Web/`; plain DOM helpers (`el()`), no raw colors, sizes or radii outside `Web/css/tokens.css`; use its variables.
+- File size: aim for 200 lines or fewer per source file. At 300 lines, stop and split before adding more.
 - Comments only for non-obvious constraints.
+
+## Feature workflow
+
+Use the `appkeys-feature-board` canvas and `docs/feature-board.json` to manage feature work. The board is the source of truth for feature scope and status. Use chat to discuss and refine ideas, then write agreed decisions back to the card.
+
+- New ideas start in Backlog.
+- Read and update cards through the canvas actions when available.
+- When asked to flesh out or refine a feature, inspect the relevant code first, then discuss the feature with the user in chat. Do not silently choose behavior, scope, defaults, or acceptance criteria.
+- Present a concise proposed direction, identify assumptions, give a recommendation, and ask focused questions about decisions that affect the result. Wait for the user's response before treating those decisions as agreed.
+- Continue the conversation until the user confirms the proposed behavior and scope. Record only agreed decisions in the card's Spec.
+- Add Plan steps after the Spec is agreed. Present the resulting Spec and Plan to the user for a final readiness check.
+- End refinement by explicitly asking whether the feature is ready to begin work. Do not treat approval of the Spec as authorization to implement.
+- Do not implement a Backlog card.
+- The user authorizes work by telling the agent to build a card (or by moving it to In Progress themselves). Never start a card the user has not asked for.
+- When starting work, the agent moves the card from Backlog to In Progress right away, before changing application code, using `update_feature` with `status: "in-progress"`.
+- Before implementation, confirm which branch should contain the work. Multiple related cards may share a branch.
+- Update Plan checkboxes and the Branch field while implementing.
+- When the agent believes implementation is done, it moves the card from In Progress to Review with `status: "review"` and reports what was tested and what is still unverified.
+- The agent never moves cards in any other direction. Only the user moves a card to Complete or back out of Review.
+- Only the user moves a card to Complete.
 
 ## Roadmap
 
