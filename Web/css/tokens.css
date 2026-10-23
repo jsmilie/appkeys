@@ -51,6 +51,8 @@
   --ring-pulse: 0 0 0 5px var(--accent-ring-faint);
   --glow-ok: 0 0 10px var(--ok);
   --glow-warn: 0 0 10px var(--warn);
+  --shadow-modal: 0 24px 60px var(--scrim);
+  --scrim: rgba(0, 0, 0, 0.6);
 
   /* Typography */
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -127,6 +129,9 @@
   --input-min: 220px;
   --select-max: 300px;
   --log-height: 240px;
+  --dialog-w: 640px;
+  --dialog-max-h: 80vh;
+  --select-w: 150px;
 
   /* Test log columns */
   --trace-cols: 96px 56px 150px 48px 84px 1fr;

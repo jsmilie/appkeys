@@ -1,6 +1,7 @@
 import { bridge, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { renderLog } from "./cards/test.js";
+import { applyStamps, exportScope, showImportDialog, startImport, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
 import { render, renderSidebar } from "./render.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
@@ -8,23 +9,33 @@ import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
 const tap = (from, value) => ({ from, macro: { mode: "once", actions: [{ type: "tap", value }] } });
 
 const SAMPLE = {
+  globalModified: "2026-01-05T14:30:00Z",
   global: [tap("CapsLock", "Escape")],
   profiles: [
-    { name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
+    { id: "p1", modified: "2026-02-01T09:00:00Z", name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
     {
-      name: "Notepad", exe: ["notepad.exe"],
+      id: "p2", modified: "2026-03-10T17:45:00Z", name: "Notepad", exe: ["notepad.exe"],
       map: [{ from: "Ctrl+Shift+P", macro: { mode: "once", actions: [{ type: "text", value: "hello my dude" }, { type: "tap", value: "Enter" }, { type: "click", value: "Left" }] } }],
     },
-    { name: "Spotify", exe: [], map: [] },
+    { id: "p3", modified: "2026-03-11T08:15:00Z", name: "Spotify", exe: [], map: [] },
   ],
 };
 
 if (bridge) {
   bridge.addEventListener("message", (e) => {
     if (e.data.type === "config") {
+      clearTimeout(state.saveTimer);
       state.config = e.data.config;
       state.processes = e.data.processes;
       render();
+    } else if (e.data.type === "stamps") {
+      applyStamps(e.data);
+    } else if (e.data.type === "importPreview") {
+      showImportDialog(e.data);
+    } else if (e.data.type === "exchangeDone") {
+      toast(e.data.message);
+    } else if (e.data.type === "exchangeError") {
+      toast(e.data.message, true);
     } else if (e.data.type === "processes") {
       state.processes = e.data.processes;
       render();
@@ -42,6 +53,9 @@ if (bridge) {
     }
   });
 }
+
+document.getElementById("import-profiles").addEventListener("click", startImport);
+document.getElementById("export-all").addEventListener("click", () => exportScope("all"));
 
 document.getElementById("add-profile").addEventListener("click", () => {
   state.config.profiles.push({ name: "New profile", exe: [], map: [] });

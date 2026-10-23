@@ -28,6 +28,10 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `KeyParser.cs` | Key names to VK codes, combo parsing |
 | `ConfigStore.cs` | JSON at `%AppData%\AppKeys\profiles.json` |
 | `ConfigMapper.cs` | Config <-> bridge DTOs |
+| `ConfigStamp.cs` | Profile ids and host-side `Modified` times (bumped only when content changes) |
+| `ExchangeFormat.cs` | `.appkeys.json` export/import file: envelope, version check, env-var path tokens |
+| `ImportPlan.cs` | Compares an import file to current config by profile id; applies per-profile choices |
+| `EditorForm.Exchange.cs` | Export/import file dialogs and bridge messages |
 | `ExeCatalog.cs` | Exe name normalization, running process list |
 | `EditorForm.cs` | WinForms host for WebView2; maps `Web/` to `https://appkeys.local/`; JSON message bridge |
 | `Web/` | Editor UI, copied to the output folder: `index.html`, `js/` (ES modules, entry `main.js`, cards in `js/cards/`), `css/` (`tokens.css` plus one file per area) |
@@ -38,6 +42,8 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 ## Editor bridge
 
 - JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
+- Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
+- Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
 - Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`. A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.

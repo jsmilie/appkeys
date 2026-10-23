@@ -3,6 +3,7 @@ import { appsCard } from "./cards/apps.js";
 import { remapsCard } from "./cards/remaps.js";
 import { setTest, testCard } from "./cards/test.js";
 import { ICONS, el, isConnected } from "./dom.js";
+import { exportCurrent, modifiedText } from "./exchange.js";
 import { profileIcons, requestMissingIcons } from "./icons.js";
 import { currentMap, currentProfile, state, testProfile } from "./state.js";
 
@@ -48,14 +49,18 @@ export function renderMain() {
         })
       : el("div", { class: "title-static" }, "Global"),
     el("span", { id: "status", class: "status" }, "All changes saved"),
-    profile ? deleteButton() : null);
+    el("div", { class: "header-actions" },
+      el("button", { class: "btn", onclick: () => exportCurrent(profile) }, "Export…"),
+      profile ? deleteButton() : null));
 
   const subtitle = el("p", { class: "subtitle" },
     profile
       ? "These remaps apply only while one of the assigned apps is in focus, and override Global."
-      : "These remaps apply in every app unless a profile overrides them.");
+      : "These remaps apply in every app unless a profile overrides them.",
+    el("span", { class: "modified" }, modifiedText(profile)));
 
-  main.replaceChildren(...[header, subtitle, profile ? appsCard(profile) : null, remapsCard(map), testCard()].filter(Boolean));
+  main.replaceChildren(...[header, subtitle,
+    profile ? appsCard(profile) : null, remapsCard(map), testCard()].filter(Boolean));
 }
 
 function deleteButton() {
