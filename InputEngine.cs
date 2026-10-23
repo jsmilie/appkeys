@@ -6,13 +6,13 @@ namespace AppKeys;
 
 internal sealed class InputEngine : IDisposable
 {
-    private sealed record Active(Combo Combo, bool Suppressed);
+    private sealed record Active(Output Output, bool Suppressed);
 
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
     private readonly Dictionary<int, Active> _held = [];
     private readonly ModifierState _mods = new();
-    private Dictionary<Trigger, Combo> _map = [];
+    private Dictionary<Trigger, Output> _map = [];
     private nint _kbHook;
     private nint _msHook;
 
@@ -30,7 +30,7 @@ internal sealed class InputEngine : IDisposable
         _msHook = SetWindowsHookEx(WH_MOUSE_LL, _msProc, module, 0);
     }
 
-    public void SetMap(Dictionary<Trigger, Combo> map)
+    public void SetMap(Dictionary<Trigger, Output> map)
     {
         ReleaseAll();
         _mods.Reconcile();
@@ -51,7 +51,7 @@ internal sealed class InputEngine : IDisposable
                 {
                     if ((down || up) && Handle((int)s.vkCode, down, "key")) return 1;
                 }
-                else if (down || up)
+                else if ((down || up) && s.vkCode != 0xE7)
                 {
                     Emit("injected", (int)s.vkCode, down, "passed", "", null);
                 }
@@ -115,70 +115,76 @@ internal sealed class InputEngine : IDisposable
         {
             if (down)
             {
-                SendKey(held.Combo.Key, false);
-                Emit(kind, vk, down, "consumed", "repeat of ", held.Combo);
+                held.Output.Repeat();
+                Emit(kind, vk, down, "consumed", "repeat of ", held.Output);
             }
             else
             {
-                ReleaseActive(vk, held);
+                Finish(vk, held, fire: true);
                 _held.Remove(vk);
-                Emit(kind, vk, down, "consumed", "release of ", held.Combo);
+                Emit(kind, vk, down, "consumed", "release of ", held.Output);
             }
             return true;
         }
 
-        if (!down || !Enabled || !TryMatch(vk, out var mods, out var combo))
+        if (!down || !Enabled || !TryMatch(vk, out var mods, out var output))
         {
             Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
             return false;
         }
 
-        // A combo trigger hides the modifiers that are part of it; plain triggers let modifiers through.
-        bool suppress = mods != Mod.None;
+        // Combo triggers hide the modifiers that are part of them; text outputs hide all modifiers so they never become shortcuts.
+        bool suppress = mods != Mod.None || output.HidesModifiers;
         if (suppress) ReleaseModifiers([.. _mods.HeldKeys().Where(k => k != vk)]);
-        foreach (var mod in combo.Mods) SendKey(mod, false);
-        SendKey(combo.Key, false);
-        _held[vk] = new Active(combo, suppress);
-        Emit(kind, vk, down, "remapped", "", combo);
+        output.Down();
+        _held[vk] = new Active(output, suppress);
+        Emit(kind, vk, down, "remapped", "", output);
         return true;
     }
 
     /// <summary>Exact modifier mask first, then the most specific subset, so a plain F22 still fires with Ctrl held.</summary>
-    private bool TryMatch(int vk, out Mod matched, out Combo combo)
+    private bool TryMatch(int vk, out Mod matched, out Output output)
     {
         foreach (var sub in ModKeys.Subsets(_mods.Mask))
         {
-            if (_map.TryGetValue(new Trigger(sub, vk), out combo!))
+            if (_map.TryGetValue(new Trigger(sub, vk), out output!))
             {
                 matched = sub;
                 return true;
             }
         }
         matched = Mod.None;
-        combo = null!;
+        output = null!;
         return false;
     }
 
-    private void ReleaseActive(int vk, Active active)
+    private void Finish(int vk, Active active, bool fire)
     {
-        Release(active.Combo);
-        if (!active.Suppressed) return;
-        foreach (var mod in _mods.HeldKeys().Where(k => k != vk)) SendKey(mod, false);
+        void Restore()
+        {
+            if (!active.Suppressed) return;
+            foreach (var mod in _mods.HeldKeys().Where(k => k != vk)) SendKey(mod, false);
+        }
+
+        if (fire)
+        {
+            active.Output.Up(Restore);
+            return;
+        }
+        active.Output.Cancel();
+        Restore();
     }
 
-    private void Emit(string kind, int vk, bool down, string result, string note, Combo? combo)
+    private void Emit(string kind, int vk, bool down, string result, string note, Output? output)
     {
         if (Trace is not { } trace) return;
         trace(new InputTrace(kind, ModKeys.KeyName(vk), down, ModKeys.Format(_mods.Mask), result,
-            combo is null ? note : note + Format(combo)));
+            output is null ? note : note + output.Describe()));
     }
-
-    private static string Format(Combo combo) =>
-        string.Join("+", combo.Mods.Select(ModKeys.KeyName).Append(ModKeys.KeyName(combo.Key)));
 
     private void ReleaseAll()
     {
-        foreach (var (vk, active) in _held) ReleaseActive(vk, active);
+        foreach (var (vk, active) in _held) Finish(vk, active, fire: false);
         _held.Clear();
     }
 

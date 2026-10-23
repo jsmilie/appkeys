@@ -17,6 +17,7 @@ internal static class NativeMethods
     public const uint INPUT_KEYBOARD = 1;
     public const uint KEYEVENTF_EXTENDEDKEY = 1;
     public const uint KEYEVENTF_KEYUP = 2;
+    public const uint KEYEVENTF_UNICODE = 4;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct KBDLLHOOKSTRUCT

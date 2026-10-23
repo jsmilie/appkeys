@@ -33,25 +33,39 @@ internal static class Injector
         foreach (var vk in vks) SendKey(vk, true);
     }
 
-    internal static void SendKey(int vk, bool keyUp)
+    internal static void SendKey(int vk, bool keyUp) => Send([KeyInput(vk, keyUp)]);
+
+    /// <summary>Types text as Unicode packets in one batch. Newlines become Enter.</summary>
+    internal static void SendText(string text)
+    {
+        var inputs = new List<INPUT>(text.Length * 2);
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '\r' || c == '\n')
+            {
+                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                inputs.Add(KeyInput(0x0D, false));
+                inputs.Add(KeyInput(0x0D, true));
+                continue;
+            }
+            inputs.Add(UnicodeInput(c, false));
+            inputs.Add(UnicodeInput(c, true));
+        }
+        if (inputs.Count > 0) Send([.. inputs]);
+    }
+
+    private static void Send(INPUT[] inputs) => SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+
+    private static INPUT KeyInput(int vk, bool keyUp)
     {
         uint flags = keyUp ? KEYEVENTF_KEYUP : 0;
         if (ExtendedKeys.Contains(vk)) flags |= KEYEVENTF_EXTENDEDKEY;
-
-        var input = new INPUT
-        {
-            type = INPUT_KEYBOARD,
-            u = new InputUnion
-            {
-                ki = new KEYBDINPUT
-                {
-                    wVk = (ushort)vk,
-                    wScan = (ushort)MapVirtualKey((uint)vk, 0),
-                    dwFlags = flags,
-                    dwExtraInfo = Marker,
-                },
-            },
-        };
-        SendInput(1, [input], Marshal.SizeOf<INPUT>());
+        return Make(new KEYBDINPUT { wVk = (ushort)vk, wScan = (ushort)MapVirtualKey((uint)vk, 0), dwFlags = flags, dwExtraInfo = Marker });
     }
+
+    private static INPUT UnicodeInput(char c, bool keyUp) =>
+        Make(new KEYBDINPUT { wScan = c, dwFlags = KEYEVENTF_UNICODE | (keyUp ? KEYEVENTF_KEYUP : 0), dwExtraInfo = Marker });
+
+    private static INPUT Make(KEYBDINPUT ki) => new() { type = INPUT_KEYBOARD, u = new InputUnion { ki = ki } };
 }

@@ -72,14 +72,20 @@ internal static class KeyParser
         _ => [key],
     };
 
-    public static void Compile(Dictionary<string, string> source, Dictionary<Trigger, Combo> target, List<string> warnings)
+    public const string TextType = "text";
+
+    public static void Compile(Dictionary<string, string> source, Dictionary<string, string> types,
+        Dictionary<Trigger, Output> target, List<string> warnings)
     {
         foreach (var (from, to) in source)
         {
-            if (TryTrigger(from, out var mods, out var key) && TryCombo(to, out var combo))
-                foreach (var vk in Expand(key)) target[new Trigger(mods, vk)] = combo!;
+            Output? output = types.TryGetValue(from, out var type) && type == TextType
+                ? new TextOutput(to.Length > TextOutput.MaxLength ? to[..TextOutput.MaxLength] : to)
+                : TryCombo(to, out var combo) ? new KeyOutput(combo!) : null;
+            if (output is not null && TryTrigger(from, out var mods, out var key))
+                foreach (var vk in Expand(key)) target[new Trigger(mods, vk)] = output;
             else
-                warnings.Add($"Ignored '{from}' -> '{to}'");
+                warnings.Add($"Ignored '{from}'");
         }
     }
 }
