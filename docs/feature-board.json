@@ -1,0 +1,762 @@
+{
+  "format": "appkeys-feature-board",
+  "version": 3,
+  "features": [
+    {
+      "id": "d5e1ed48-262a-4961-8b21-c5c94820767a",
+      "title": "Per-profile app icons",
+      "status": "complete",
+      "spec": "Goal:\nShow each profile's real app icon in the sidebar instead of the generic glyph.\n\nDecisions:\n- Source: extract the icon from the exe. Manual override is a later follow-up, not v1.\n- Path capture: store the full exe path when an exe is added via Browse or via the running-apps dropdown (path from the process; may be unavailable for elevated processes). Typed names and existing profiles have no path and show the generic glyph. Lookup by name (running processes, App Paths registry) is a possible follow-up.\n- Storage: optional Profile.ExePaths map (exe name to full path). Profile.Exe stays a list of names, so matching and the editor bridge are unchanged. Bridge DTO and ConfigMapper carry ExePaths.\n- Cache: persist PNGs to %AppData%\\AppKeys\\icons, keyed by path plus exe last-write time, so an updated exe refreshes its icon.\n- Multi-exe profiles: stacked, overlapping 16px icons for up to 3 exes; adjust after a visual check against the name and count badge.\n- Where shown: sidebar profile list only.\n- Fallback: generic glyph when no path, file missing, or extraction fails.\n- Scope: icons only. Import/export stays its own card; icons are not exported.\n\nOut of scope:\n- Icons in apps card chips and the exe picker.\n- User-uploaded images and manual override.\n- Lookup by name for typed or existing exes.\n- Import/export.\n\nAcceptance criteria:\n- Adding an exe via Browse or the running dropdown shows its icon in the sidebar.\n- Typed or path-less exes show the generic glyph, no errors.\n- Icon files appear in %AppData%\\AppKeys\\icons and are reused on restart.\n- Changing an exe's last-write time produces a fresh icon.\n- Hook path and engine are untouched; icon work never runs inside a hook callback.\n- Existing profiles.json loads without ExePaths.",
+      "plan": [
+        {
+          "text": "Add Profile.ExePaths to Config.cs, ConfigMapper, and the bridge DTO; keep old files loading",
+          "done": true
+        },
+        {
+          "text": "Capture the path in the host for Browse and for the running-apps list (extend ProcessDto)",
+          "done": true
+        },
+        {
+          "text": "Add IconCache: extract icon via System.Drawing, write PNG keyed by path plus last-write time, return a data URL",
+          "done": true
+        },
+        {
+          "text": "Bridge message to request icons for a profile and a response that returns data URLs; never call from hooks",
+          "done": true
+        },
+        {
+          "text": "Sidebar: render stacked icons with generic glyph fallback; add CSS using tokens only",
+          "done": true
+        },
+        {
+          "text": "Build, verify in the preview with sample data and in the host; check the stacked layout visually (build and preview done; host check pending)",
+          "done": false
+        }
+      ],
+      "branch": "feat/profile-icons"
+    },
+    {
+      "id": "c907935d-2eae-45e6-aca6-8b1baba98c44",
+      "title": "Import/export of profiles",
+      "status": "complete",
+      "spec": "Goal:\nLet the user export profiles and Global to files and import them on another machine or after a reset, comparing against existing profiles by identity and asking before anything is replaced.\n\nData:\n- Profile gets Id (GUID) and Modified (UTC timestamp). Global gets Modified only; it is a single fixed profile and always matches on import.\n- Existing profiles with no Id get a new Id on load and Modified = now; both are written on the next save.\n- Modified is set by the host: on save, each profile is compared with the last saved version (by Id) and Modified is bumped only if its content changed. Autosave must not stamp unchanged profiles.\n- The bridge carries Id and Modified so the editor can show them.\n\nExport:\n- Three kinds of file: one profile, Global, or a bundle of everything (all profiles plus Global).\n- Every file has an envelope: format name, version, exportedAt, and the payload with Ids and Modified.\n- Extension .appkeys.json; the dialog filter is 'AppKeys profile (*.appkeys.json)'.\n- Exe paths: paths under the user folder are written with env-var tokens (%USERPROFILE%, %LOCALAPPDATA%, %APPDATA%) so no username is stored. Paths elsewhere (for example Program Files) stay absolute.\n\nImport:\n- The host shows an open dialog and validates the file: bad JSON, wrong format, or an unknown version is rejected with a clear message and nothing changes.\n- Env-var tokens are expanded for the importing user. A path that does not exist after expansion is dropped; the icon then resolves from the exe name as usual.\n- Macros go through the existing ConfigMapper validation, so rows with bad keys or no actions drop out the same way they do today.\n- Each incoming profile is matched to an existing profile by Id:\n  - No match: added as a new profile.\n  - Match and identical content: skipped.\n  - Match and different content: the user is shown both versions with their Modified times, marks which is newer, and chooses per profile: keep existing, use imported, or skip. There is no keep-both option.\n- Global follows the same prompt (use imported or keep existing), compared by Modified.\n- Before any import applies, profiles.json is copied to profiles.backup.json (one rolling backup).\n- A bundle shows the per-profile choices together and applies them in one step.\n\nEditor:\n- Export and Import buttons in the editor, plus 'Modified <date>' in the profile header. No tray menu entries.\n\nOut of scope:\n- Per-mapping (row-level) merge; a possible later card.\n- Keep-both or rename-on-import.\n- Tray menu items, cloud sync, and sharing links.\n\nAcceptance criteria:\n- Exporting a profile, then importing it on a config where it does not exist, adds it with the same Id.\n- Re-importing an identical file changes nothing and reports that it was skipped.\n- Editing a profile and importing the older file prompts with both Modified times and applies only the chosen side.\n- Autosave without edits never changes a profile's Modified.\n- Exported files contain no username, and import works on another user account.\n- A malformed or wrong-version file is rejected and the config is unchanged.\n- profiles.backup.json exists after any applied import.\n- Existing profiles load unchanged and gain an Id and Modified on the next save.",
+      "plan": [
+        {
+          "text": "Data model: Id and Modified on Profile, Modified on Config for Global; assign Id and Modified on load for legacy profiles",
+          "done": true
+        },
+        {
+          "text": "Host-side Modified: compare each saved profile to the last saved version by Id and bump Modified only on content change",
+          "done": true
+        },
+        {
+          "text": "Bridge: carry Id and Modified in ConfigDto and ProfileDto; keep ids stable through editor edits, add and delete",
+          "done": true
+        },
+        {
+          "text": "Export file format: envelope with format, version, exportedAt; profile, Global and bundle payloads; path tokenization",
+          "done": true
+        },
+        {
+          "text": "Import: parse and validate, expand tokens, drop missing paths, run macros through ConfigMapper validation",
+          "done": true
+        },
+        {
+          "text": "Import compare: match by Id, classify as new, identical or different, and build the per-profile choice list with Modified times",
+          "done": true
+        },
+        {
+          "text": "Backup profiles.json to profiles.backup.json, then apply the chosen results and save",
+          "done": true
+        },
+        {
+          "text": "Host dialogs and bridge messages: export (save dialog) and import (open dialog, preview, apply)",
+          "done": true
+        },
+        {
+          "text": "Editor: Export and Import buttons, Modified date in the profile header, and the import choice dialog",
+          "done": true
+        },
+        {
+          "text": "Update copilot-instructions.md for the new files and the bridge shape",
+          "done": true
+        },
+        {
+          "text": "Manual verification: round trip, identical skip, conflict prompt, autosave leaves Modified alone, no username in the file, malformed file rejected",
+          "done": false
+        }
+      ],
+      "branch": "feat/profile-import-export"
+    },
+    {
+      "id": "51f37d13-73f9-4bd2-a672-943e02d81632",
+      "title": "Wheel remaps",
+      "status": "complete",
+      "spec": "Goal:\nLet a remap output mouse wheel scrolling, and let the wheel trigger remaps.\n\nDriver: eight hotkeys in the current AutoHotkey script turn the Volume keys into WheelUp/WheelDown, plain or with Ctrl or Shift (Chrome scroll, Zoom zoom, Figma zoom and pan).\n\nApproach:\n- A macro block type 'wheel' in the macro engine, modeled on the click block. It is not a separate output kind on the remap row.\n- The block has direction and amount in notches only. Modifiers are not part of it: hold a key with Hold and Release blocks around the wheel block (Hold Ctrl, Wheel, Release Ctrl), the same as any other held key.\n- The macro action model gains an optional Amount field instead of packing it into Value.\n- Per-profile amount comes for free: macros live in profiles, so Figma can use 10 while a browser uses 1.\n- Sent with SendInput (MOUSEEVENTF_WHEEL / MOUSEEVENTF_HWHEEL, 120 per notch) and Marker so the hooks ignore it.\n- Wheel as a trigger: the mouse hook maps notches to WheelUp, WheelDown, WheelLeft and WheelRight (stand-in virtual-key codes 0x97 to 0x9A), with held modifiers. A notch has no release, so a matched trigger is pressed and released at once. Unmapped scrolls pass through.\n\nCapture rules:\n- Do capture on a Tap block records a key, a mouse click (middle, right, back, forward) or a scroll, and converts the block to a Click or Wheel block. Hold and Release blocks accept keys only.\n- Trigger capture records keys, middle, back and forward buttons, and scrolls.\n- Left click cancels any capture. Left and right clicks are never triggers.\n- Esc has no special rules. It can be captured as a trigger or an output like any other key.\n\nDecisions:\n- Direction values: up, down, left and right. Horizontal wheel is in scope.\n- Amount: whole notches, 1 to 100, clamped.\n- Wheel output appears in the live tester trace.\n- Tester key-up rows no longer show the key's own modifier (fixed Ctrl+Ctrl).\n- Verification profiles (Chrome, Figma) are set up by the user after testing.\n\nOut of scope:\n- Smooth scrolling.\n- Left and right click as triggers.\n\nAcceptance criteria:\n- Volume Up scrolls the page one notch in a browser profile.\n- Hold Ctrl, Wheel, Release Ctrl zooms in a profile that uses those blocks.\n- Horizontal scroll works in an app that supports it.\n- Amount and direction are configurable and persisted, and survive export and import.\n- Wheel output shows in the tester trace.\n- A scroll up, down, left or right can fire a macro as a trigger, alone or with modifiers.\n- Esc can be captured as a trigger and as an output.",
+      "plan": [
+        {
+          "text": "Add wheel to MacroTypes and extend the macro action model and mapper with optional amount, keeping old files loading",
+          "done": true
+        },
+        {
+          "text": "Add wheel injection to Injector and NativeMethods (vertical and horizontal, 120 per notch, Marker set)",
+          "done": true
+        },
+        {
+          "text": "Add WheelStep to MacroSteps and the compiler: clamp amount 1-100",
+          "done": true
+        },
+        {
+          "text": "Show wheel output in the live tester trace as an injected row",
+          "done": true
+        },
+        {
+          "text": "Add the wheel block to the editor: direction and notches, matching the existing block styling and tokens",
+          "done": true
+        },
+        {
+          "text": "Update the browser preview sample data, copilot-instructions.md file map and bridge docs",
+          "done": true
+        },
+        {
+          "text": "Rework: remove wheel modifiers; modifiers come from Hold and Release blocks",
+          "done": true
+        },
+        {
+          "text": "Capture clicks and scrolls in the Do box of a Tap block; Esc is a normal key, left click cancels",
+          "done": true
+        },
+        {
+          "text": "Wheel triggers (WheelUp, WheelDown, WheelLeft, WheelRight) in the mouse hook, parser and trigger capture",
+          "done": true
+        },
+        {
+          "text": "Manual verification: browser scroll, Hold Ctrl + wheel + Release Ctrl zoom, horizontal scroll, scroll triggers (plain and with a modifier), Do and trigger capture in the real editor, tester trace, export and import round trip",
+          "done": false
+        }
+      ],
+      "branch": "feat/wheel-output"
+    },
+    {
+      "id": "733a1b53-1eb6-4a7a-88eb-f93117259e5f",
+      "title": "Pick an exe or running process for a profile's Applies to field",
+      "status": "complete",
+      "spec": "Goal:\nMake profile targeting easier by letting users choose an executable from disk or select a currently running process instead of typing an exe name manually.\n\nUser experience:\n- In the profile editor, the Applies to field offers two choices: browse for an .exe file or choose from currently running processes.\n- Browsing opens a standard Windows file picker filtered to executable files. Canceling it leaves the profile unchanged.\n- The process picker shows unique executable names, with a readable process/window label when available, and has a Refresh control. Canceling it leaves the profile unchanged.\n- Selecting an item adds its executable name to the profile's Applies to list. Existing values remain editable and can still be removed.\n\nData and matching:\n- Store only the executable file name used by the existing foreground matching path, normalized to lowercase and without a directory path.\n- Do not persist process IDs, full paths, publisher information, or window titles as matching data.\n- Preserve manually entered exe names, normalizing comparisons case-insensitively so existing profiles continue to work.\n- Adding an executable that is already present, regardless of letter casing, is a no-op rather than a duplicate.\n\nHost/UI boundary:\n- The host owns the native file picker and process enumeration. The web UI requests these through the existing JSON bridge.\n- Bridge responses return data-only values: a selected file name for browse, and process entries containing an executable name plus an optional display label.\n- The host validates and normalizes every returned executable name before it reaches config persistence.\n- The UI treats a canceled picker as a normal result and displays actionable errors for failed host requests.\n\nOut of scope:\n- Matching by full executable path, publisher, package identity, process ID, window title, or wildcard exe patterns.\n- Elevated-process inspection beyond the permissions already available to AppKeys.\n- Changing profile matching precedence or the existing lowercase foreground-executable matching model.\n\nAcceptance criteria:\n- A user can browse to an .exe and add its file name to Applies to.\n- A user can open a process picker and add a running executable to Applies to.\n- Duplicate executable names are prevented, regardless of letter casing.\n- Stored values continue to work with the existing lowercase foreground-executable matching.\n- Canceling either picker leaves the profile unchanged.\n- Empty, inaccessible, or exited process entries do not cause the editor or host to fail.\n- The process list can be refreshed without closing the editor.\n- Existing manually entered values and saved profiles remain compatible.",
+      "plan": [
+        {
+          "text": "Confirm the Profile.AppliesTo data shape, lowercase matching, and current editor/bridge save flow",
+          "done": true
+        },
+        {
+          "text": "Add host-side executable normalization and validation shared by browse and process results",
+          "done": true
+        },
+        {
+          "text": "Add a host bridge request for the native executable picker and process enumeration",
+          "done": true
+        },
+        {
+          "text": "Add browse and running-process picker controls to the profile editor",
+          "done": true
+        },
+        {
+          "text": "Normalize selected executable names and prevent duplicate entries before autosave",
+          "done": true
+        },
+        {
+          "text": "Handle cancellation, stale processes, inaccessible entries, and host errors in the UI",
+          "done": true
+        },
+        {
+          "text": "Build the app and manually verify browse, process selection, refresh, cancel, and duplicate paths",
+          "done": false
+        }
+      ],
+      "branch": "feat/exe-profile-picker"
+    },
+    {
+      "id": "a806fc13-b8fe-4a33-906e-8ade5c550608",
+      "title": "Update Application Favicon, tray icon, and application icon.",
+      "status": "complete",
+      "spec": "Goal:\nUse the existing AppKeys mark everywhere instead of generic icons.\n\nDecisions:\n- Design: keep the current gradient rounded square (violet #7C6CFF to sky #38BDF8, 45 degrees). No glyph added.\n- Surfaces: exe file icon (Explorer, taskbar, Start Menu, Add/Remove Programs), editor window, tray, installer, and favicon.\n- Tray: loaded from the embedded .ico, static mark, no state variants.\n- Sidebar logo: unchanged.\n\nOut of scope: new logo design, glyph, tray state variants, dark/light variants, sidebar logo change.\n\nAcceptance:\n- The exe shows the mark in Explorer and on the taskbar.\n- The editor title bar, taskbar button and tray show the mark and stay sharp at 100%, 150% and 200% DPI.\n- The installer wizard and uninstall entry show the mark.\n- The HTTP preview shows the favicon.",
+      "plan": [
+        {
+          "text": "Render the mark to assets/AppKeys.ico (16, 24, 32, 48, 64, 256); favicon.svg lives in Web/ so the host serves it",
+          "done": true
+        },
+        {
+          "text": "Set ApplicationIcon in the csproj and embed the icon",
+          "done": true
+        },
+        {
+          "text": "Editor window uses the embedded icon instead of SystemIcons.Application",
+          "done": true
+        },
+        {
+          "text": "Tray loads the embedded icon; runtime drawing in TrayMenu.CreateIcon removed",
+          "done": true
+        },
+        {
+          "text": "Installer: SetupIconFile in AppKeys.iss",
+          "done": true
+        },
+        {
+          "text": "Link favicon.svg from Web/index.html",
+          "done": true
+        },
+        {
+          "text": "Check the icon at 100%, 150% and 200% DPI, the title bar, taskbar and Explorer (user)",
+          "done": false
+        },
+        {
+          "text": "Update the file map in .github/copilot-instructions.md",
+          "done": true
+        }
+      ],
+      "branch": "feat/app-icon"
+    },
+    {
+      "id": "b9ecb126-7bdd-462b-a759-a7463ec5fd7b",
+      "title": "Combo triggers (modifier + key)",
+      "status": "complete",
+      "spec": "Goal:\nLet a remap trigger be a key plus modifiers, such as Ctrl+F22 or Ctrl+Volume Down, so one physical key can carry several remaps.\n\nDriver: about 12 hotkeys in the current AutoHotkey script use a Ctrl-modified trigger.\n\nBehavior:\n- A trigger is zero or more modifiers (Ctrl, Shift, Alt, Win; left and right count the same) plus one key. Plain single-key triggers keep working unchanged.\n- Matching: look up the exact modifier set first, then fall back to the most specific subset. Ctrl+F22 fires instead of F22 when Ctrl is held. If no Ctrl+F22 exists, plain F22 still fires with Ctrl held, as today.\n- Output modifier handling: when a combo trigger (one with at least one modifier) fires, all physically held modifiers are released before the output is injected, then restored after the output is released if still physically held. The trigger key itself is excluded from this set. When a plain trigger fires, held modifiers pass through with the output exactly as today.\n- Alt and Win release: send a dummy key before injecting their release so Windows does not open the window menu or Start menu.\n- Modifier keys can be the trigger key, so modifier-plus-modifier triggers such as Ctrl+LShift are allowed.\n- Mouse buttons use the same rules as keys (for example Ctrl+Mouse back).\n- Editor trigger capture: press modifiers then a key to record the combo. A modifier pressed and released alone is the trigger itself, as today.\n- Duplicate-trigger detection compares canonical text: modifiers always in the order Ctrl, Shift, Alt, Win, then the key. Typed or loaded triggers are normalized to that order.\n\nData:\n- Stored as text such as 'Ctrl+F22', parsed by KeyParser. Existing profiles load unchanged.\n- The engine map and _held key change from a single VK to modifier mask plus VK, in InputEngine, KeyParser.Compile and TrayApp.Apply. Keep the _held logic so key-up and repeats stay consumed after a profile switch.\n- Physical modifier state is tracked from non-injected hook events, not GetAsyncKeyState, because our own injected modifier releases would corrupt it.\n\nVerification:\n- Manual check with the live tester only. A test project is its own card and does not block this one.\n\nOut of scope:\n- Chorded triggers of several non-modifier keys.\n- Left/right modifier distinction in matching.\n\nAcceptance criteria:\n- Ctrl+F22 and F22 can map to different outputs in the same profile.\n- With a combo trigger, the output does not carry the physical Ctrl (or any other held modifier).\n- With a plain trigger, behavior is identical to today, including modifiers passing through.\n- Releasing Ctrl before the key still consumes the key-up cleanly with no stuck keys.\n- Alt+ and Win+ combo triggers do not open menus or Start.\n- Existing saved profiles behave identically.",
+      "plan": [
+        {
+          "text": "Define a trigger key type (modifier mask plus VK) and canonical text format; extend KeyParser to parse, normalize and format combo triggers, including modifier-key triggers",
+          "done": true
+        },
+        {
+          "text": "Track physical modifier state from non-injected hook events in the engine; keep it cheap and non-throwing",
+          "done": true
+        },
+        {
+          "text": "Engine lookup: exact mask first, then most specific subset; key _held by mask plus VK; keep consumed repeats and key-ups across profile switches",
+          "done": true
+        },
+        {
+          "text": "Combo output: release all held modifiers (excluding the trigger key), dummy key before Alt or Win release, restore still-held modifiers after the output is released; plain triggers unchanged",
+          "done": true
+        },
+        {
+          "text": "Update KeyParser.Compile and TrayApp.Apply merge to the new key type",
+          "done": true
+        },
+        {
+          "text": "Editor: capture modifiers then key for triggers, canonical ordering, duplicate detection on canonical text, keycap display; update NAMED_CODES and aliases together if needed",
+          "done": true
+        },
+        {
+          "text": "Manual verification with the live tester: Ctrl+F22 vs F22, release order, profile switch, repeats, Alt and Win combos, mouse combos, existing profile unchanged",
+          "done": false
+        }
+      ],
+      "branch": "feat/combo-triggers"
+    },
+    {
+      "id": "985bb65b-d078-477a-be59-bc23cd957f79",
+      "title": "Macro outputs",
+      "status": "complete",
+      "spec": "Goal:\nLet a trigger run a macro: an ordered list of action blocks, like G HUB. This replaces the single-output Text output design and fixes the bug where typed text corrupts on the second use.\n\nDriver: User tested Text output in Notepad with Ctrl+Shift+P sending 'hello my dude'. First press typed correctly; second press typed 'hello eeeeeee'. The one-batch SendInput design is also too limited for the macro model G HUB offers (text, keys, delays, mouse clicks).\n\nData:\n- A mapping is {from, macro}. macro = {mode, actions[]}. Each action has a type and fields.\n- Action types: key tap (a key or combo), key down, key up, text, delay (ms), mouse click (left, right, middle, X1, X2).\n- Every action carries an optional delay (ms) applied after it. Default 50 ms between blocks.\n- mode: 'once' (default), 'hold' (repeat while the trigger is held) or 'toggle' (the same trigger starts and stops it).\n- A plain key remap is stored and migrated as a one-block macro (key tap). Existing profiles, including the older {from, to} rows and the new type field, load and behave identically.\n- The bridge keeps arrays of rows. Update ConfigMapper, Profile and Config maps, KeyParser.Compile, and the JS state together.\n- Text action limit is 225 characters per block.\n\nEngine:\n- Output abstraction stays (an Output per trigger); a MacroOutput runs the actions. New block types later (run app, script) add an action class, not engine changes.\n- A non-blocking macro runner on the UI thread steps through actions with timers, so the hook callback stays fast and never throws.\n- Text is typed with Unicode input sent in small chunks with the block delay, instead of one batched SendInput. This is the fix for the corruption bug; verify in Notepad.\n- Timing: the macro starts on trigger key-down. Key repeats and the key-up are swallowed (existing _held logic, kept across profile switches).\n- Modifiers: for combo triggers and macros that type text, held modifiers are released when the macro starts and restored when it ends if still physically held (existing mechanism; Alt/Win use the dummy-key trick). The runner tracks keys it holds down so it can release every one on cancel.\n- Modes: once runs the list a single time and ignores new presses while running; hold repeats the list while the trigger is held and stops on key-up; toggle starts on the first press and stops on the next press of the same trigger.\n- Cancel: profile switch, disable, editor focus and app exit stop the runner and release all held keys and buttons. No stuck keys.\n- Mouse click blocks use SendInput with Marker so the hooks ignore them. Mouse buttons as outputs were previously unsupported.\n- Live tester trace shows the macro start, each action, and stop.\n\nEditor:\n- Output cell becomes a G HUB-style chip row: one chip per action, click to edit inline, delete a chip, add-block button with a type menu, and a mode selector (once, hold, toggle).\n- Text chips edit inline with the 225-character limit. Delay shows as a small ms value between chips.\n- Key and key-combo chips reuse the existing capture flow.\n- Recording mode is out of scope.\n\nKnown limits (document):\n- Apps that ignore Unicode input and elevated windows will not receive the input.\n\nOut of scope:\n- Recording a macro from live input.\n- Templates, variables, date insertion, clipboard paste mode.\n- Run app and script blocks (their own cards; they plug into the action list).\n- Loops with counts, conditions, and nested macros.\n\nAcceptance criteria:\n- A trigger set to type text types it correctly every time in Notepad, including repeated presses and non-ASCII text.\n- A macro of mixed key, text, delay and mouse click blocks plays in order with the configured delays.\n- Once mode ignores presses while running; hold mode repeats while held and stops on release; toggle mode starts and stops on the same trigger.\n- No stuck keys or buttons after cancel, profile switch or toggling the editor.\n- Existing profiles load and behave identically, including plain key remaps and combo triggers.\n- Config round-trips through the editor unchanged.",
+      "plan": [
+        {
+          "text": "Reproduce the second-press corruption in Notepad with a small test of SendText and confirm the cause before changing it",
+          "done": true
+        },
+        {
+          "text": "Data model: macro {mode, actions[]} on each mapping; migrate key and text rows; update ConfigMapper, Profile, KeyParser.Compile and JS state",
+          "done": true
+        },
+        {
+          "text": "Action classes (key tap, key down, key up, text, delay, mouse click) and MacroOutput with a timer-based non-blocking runner",
+          "done": true
+        },
+        {
+          "text": "Chunked Unicode text send with block delays; replace the one-batch SendText",
+          "done": true
+        },
+        {
+          "text": "Engine: start on key-down; swallow repeats and key-up; modifier release and restore; cancel releases all held keys and buttons",
+          "done": true
+        },
+        {
+          "text": "Modes: once (ignore presses while running), hold (repeat while held), toggle (same trigger stops it)",
+          "done": true
+        },
+        {
+          "text": "Mouse click injection with Marker; add mouse button output support",
+          "done": true
+        },
+        {
+          "text": "Editor: chip row with inline editing, add block menu, delay values, mode selector, text limit",
+          "done": true
+        },
+        {
+          "text": "Live tester trace for macro start, actions and stop",
+          "done": false
+        },
+        {
+          "text": "Update copilot-instructions.md for the macro model, Output files and the bridge shape",
+          "done": true
+        },
+        {
+          "text": "Manual verification in Notepad: repeated text presses, mixed blocks, each mode, no stuck keys, profile switch, existing profile unchanged",
+          "done": false
+        }
+      ],
+      "branch": "feat/text-output"
+    },
+    {
+      "id": "2de742f3-2d76-4fbd-8b9d-7fb69c8c2f8e",
+      "title": "Add foreground app to a profile (hotkey or tray)",
+      "status": "backlog",
+      "spec": "Goal:\nLet the user add the app they are currently in to a profile without opening the editor.\n\nDriver: the AutoHotkey script has a hotkey that adds the active exe to a group via a prompt.\n\nBehavior:\n- A tray menu item and an optional hotkey capture the current foreground exe name.\n- A small prompt asks which profile to add it to, with an option to create a new profile.\n- Uses the same filename-only normalization and case-insensitive duplicate check as the exe picker.\n- If the app is already in a profile, say which one instead of adding it twice.\n\nOut of scope:\n- Changing matching precedence.\n- Removing apps from profiles (use the editor).\n\nAcceptance criteria:\n- From any app, the user can add its exe to a chosen profile in a couple of steps.\n- No duplicates, and the engine reloads after the file watcher fires.",
+      "plan": [
+        {
+          "text": "Expose the current foreground exe from ForegroundWatcher to TrayApp",
+          "done": false
+        },
+        {
+          "text": "Add the tray item and prompt to choose or create a profile",
+          "done": false
+        },
+        {
+          "text": "Reuse the exe normalization and duplicate check",
+          "done": false
+        },
+        {
+          "text": "Verify reload and that the editor, if open, picks up the change",
+          "done": false
+        }
+      ],
+      "branch": ""
+    },
+    {
+      "id": "b93c1209-8c14-4890-a52c-f7a92d06c4e8",
+      "title": "Live input tester panel",
+      "status": "complete",
+      "spec": "Goal:\nShow, inside the editor, exactly what the engine sees and does, so remaps can be debugged by hand without guessing.\n\nDriver: complex features (combo triggers, modifier release, sequences, wheel and mouse outputs) are hard to verify by feel. A live view of events makes stuck keys and wrong matches visible.\n\nBehavior:\n- A Test panel in the editor with a Start/Stop toggle. Off by default so nothing is captured unless the user turns it on.\n- While on, a scrolling log shows each input event received: key or mouse button, down or up, modifiers held, and timestamp.\n- Each row shows the result: matched trigger and profile (or Global), what was sent, or 'passed through' when no remap matched.\n- Injected events (carrying Marker) are shown separately and clearly labeled so loops are easy to spot.\n- Shows the active foreground exe and the profile currently applied.\n- Clear button and a cap on retained rows so the log cannot grow without bound.\n\nPrivacy:\n- Event logging is opt-in per session and never persisted to disk. Typed keys can include sensitive input, so the panel stops logging when the editor closes and when the user toggles it off, and shows a visible 'Logging' indicator while on.\n\nHost/UI boundary:\n- The engine stays free of UI dependencies. It exposes an optional event callback that is null unless the tester is on, so the hot path costs nothing when off.\n- Callback data is posted to the editor over the existing JSON bridge in batches (not per event) so the hook callback stays fast and never throws.\n- Remaps are currently suspended while the editor is active, so the tester needs a defined way to observe the real mapping. Decide in the plan: apply the active profile map while the Test panel is focused, or add a 'test mode' that keeps remaps live with the editor in front.\n\nOut of scope:\n- Recording and replaying macros.\n- Saving logs or exporting them.\n- Synthesizing input from the UI.\n\nAcceptance criteria:\n- Pressing a mapped key shows the matched profile, the trigger, and the output sent.\n- Pressing an unmapped key shows it as passed through.\n- Held modifiers and key-up events are visible so a stuck key can be spotted.\n- Turning the tester off stops logging and clears nothing sensitive to disk.\n- With the tester off, there is no measurable change to hook behavior.",
+      "plan": [
+        {
+          "text": "Decide how the tester observes real remaps while the editor is active (TrayApp._editorActive suspends them today). Decision: test mode keeps remaps live in the editor using Global plus the profile selected there",
+          "done": true
+        },
+        {
+          "text": "Add an optional event callback to InputEngine, null when off, with a result record (trigger, profile, output, passed through)",
+          "done": true
+        },
+        {
+          "text": "Batch events to the editor over the JSON bridge without blocking the hook callback",
+          "done": true
+        },
+        {
+          "text": "Add the Test panel to the editor: toggle, Logging indicator, scrolling log, clear, row cap",
+          "done": true
+        },
+        {
+          "text": "Label injected (Marker) events and show the active exe and profile",
+          "done": true
+        },
+        {
+          "text": "Verify no logging when off, no disk writes, and no hook slowdown",
+          "done": false
+        }
+      ],
+      "branch": "feat/live-input-tester"
+    },
+    {
+      "id": "361264a3-1454-4868-8103-4a76bc0bd2d2",
+      "title": "Split large files and set a file size limit",
+      "status": "complete",
+      "spec": "Goal:\nKeep files small and single-purpose so edits and reads stay cheap, and new features land in a clear place. Restructure before combo triggers and other roadmap work pile onto the current large files.\n\nBehavior:\n- Pure refactor. No user-visible change. The exe picker, remap editing, autosave, and live tester all work as before.\n\nFile size rule:\n- Soft limit 200 lines per file. Stop and split at 300.\n- Recorded in .github/copilot-instructions.md with a file map so it is read before editing.\n\nWeb/ (no framework, no bundler):\n- Split app.js into ES modules loaded with <script type=module>: bridge and state, key name tables, key capture, sidebar and main rendering, and one module per card (apps, remaps, test).\n- Must load in WebView2 (https://appkeys.local/) and in the python http.server preview.\n- Existing gotcha preserved: start() runs only after all modules load.\n\nCSS:\n- Design tokens and variables are the single source of truth: one tokens file (colors, spacing, type, radii).\n- Feature styles live in separate files per area (base, sidebar, apps, remaps, test) and use only tokens, no raw values.\n- Replace hardcoded colors and sizes in existing CSS with tokens.\n\nC#:\n- EditorForm.cs: move exe normalization and process listing to an ExeCatalog; move DTOs and mapping to their own file.\n- InputEngine.cs: move key injection (SendKey, Release, ReleaseAll) to an Injector.\n- Config.cs: KeyParser and ConfigStore in separate files.\n- TrayApp.cs and NativeMethods.cs unchanged unless a file passes the limit.\n- Engine stays free of UI dependencies. Keep the Marker, _held, and try/catch hook rules intact.\n\nOut of scope:\n- The board extension in .github/extensions.\n- A test project (separate card).\n- Any behavior change.\n\nAcceptance criteria:\n- No source file over 300 lines; target 200.\n- Build passes with 0 warnings and 0 errors.\n- Manual check: exe picker add and browse, key capture, add and delete mapping, autosave, and live tester behave as before.\n- Editor UI renders in the python preview server and in the host.\n- copilot-instructions.md has the size rule and updated file map.\n- CSS has a tokens file and no raw color or size values outside it.",
+      "plan": [
+        {
+          "text": "Check that ES modules load in WebView2 and the python preview server (preview verified; WebView2 host not yet checked)",
+          "done": false
+        },
+        {
+          "text": "Split app.js into ES modules (bridge/state, key tables, capture, rendering, one module per card)",
+          "done": true
+        },
+        {
+          "text": "Create the CSS tokens file and split styles per area using tokens only; replace raw values",
+          "done": true
+        },
+        {
+          "text": "Extract ExeCatalog and DTO/mapping files from EditorForm.cs",
+          "done": true
+        },
+        {
+          "text": "Extract Injector from InputEngine.cs; split KeyParser and ConfigStore from Config.cs",
+          "done": true
+        },
+        {
+          "text": "Add the size rule and updated file map to copilot-instructions.md",
+          "done": true
+        },
+        {
+          "text": "Build, then manually verify the acceptance checks in the host and the preview (build 0/0 and preview verified; host check pending)",
+          "done": false
+        }
+      ],
+      "branch": "refactor/split-large-files"
+    },
+    {
+      "id": "35874e43-2423-4bc3-b785-76dd3cc4f0d5",
+      "title": "Script output",
+      "status": "backlog",
+      "spec": "Goal:\nLet a remap run a script (for example PowerShell) when the trigger fires.\n\nDepends on: Text output card, which introduces the output type field, the output abstraction in the engine and the output type picker in the editor.\n\nOpen questions for refinement:\n- Which interpreters (PowerShell, cmd, others)?\n- Inline script text or a script file path?\n- Hidden window, working directory, timeout, and whether output is captured.\n- Trust model: running arbitrary code from profiles.json needs a decision such as a one-time confirmation per script or per profile.\n\nOut of scope until refined: scripting API, macros with delays.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "406e6954-8bf0-4b36-a81d-660e2481f56f",
+      "title": "Branded tray menu",
+      "status": "complete",
+      "spec": "Goal:\nMake the tray icon's context menu look like AppKeys instead of the standard Windows menu.\n\nApproach:\n- Keep the native ContextMenuStrip and restyle it with a custom ToolStripRenderer and color table. This keeps keyboard navigation, screen reader support, click-away dismissal and DPI handling, and opens instantly. No WebView2 popup.\n\nScope:\n- Restyle the existing 7 items only: Enabled, Edit profiles, Open profiles file, Reload profiles, Start with Windows, separator, Exit. No new menu items.\n- Text only, no per-item icons in v1.\n- Checkable items (Enabled, Start with Windows) show an accent-colored check mark.\n- Replace the generic SystemIcons.Application tray icon with the AppKeys logo.\n\nTheme:\n- Menu follows the Windows app theme (light or dark). The theme is re-read each time the menu opens; no change-event listener.\n- Dark palette matches the editor. A light palette is derived from the same accent and fonts (Segoe UI Variable).\n- Light tokens are also added to Web/css/tokens.css for a future editor light mode. The editor itself stays dark; it does not switch themes in this card.\n- C# palette values mirror the token values; keep them in one palette class.\n\nPlatform:\n- Rounded menu corners via DWM where supported (Windows 11). On Windows 10 the menu has square corners.\n\nOut of scope:\n- New menu items such as an active-profile header or pause entry.\n- WebView2-hosted menu.\n- Per-item icons.\n- Editor light mode.\n\nAcceptance criteria:\n- The menu uses AppKeys colors, font, spacing and accent in both Windows dark and light themes.\n- Hover and pressed states, disabled items, separators, and check marks are styled and readable in both themes.\n- Switching the Windows theme and reopening the menu shows the new theme without restarting the app.\n- Keyboard navigation (arrows, Enter, Esc, access keys) and click-away dismissal work as before.\n- All 7 existing actions behave exactly as before.\n- Tray shows the AppKeys logo at normal and high DPI.\n- Windows 10 shows a correctly styled menu with square corners.",
+      "plan": [
+        {
+          "text": "Create a MenuPalette class with dark and light color sets that mirror the tokens, and a helper that reads the Windows app theme",
+          "done": true
+        },
+        {
+          "text": "Add light tokens to Web/css/tokens.css under a light scheme block, without changing the editor's dark behavior",
+          "done": true
+        },
+        {
+          "text": "Create AppMenuRenderer (ToolStripProfessionalRenderer plus color table): background, hover, pressed, separator, border, disabled text, accent check mark, padding",
+          "done": true
+        },
+        {
+          "text": "Apply the renderer and Segoe UI Variable font to the tray menu in TrayApp, and re-read the theme on each menu open",
+          "done": true
+        },
+        {
+          "text": "Rounded corners via DWM on Windows 11; square fallback on older builds",
+          "done": true
+        },
+        {
+          "text": "Build the tray icon from the AppKeys logo at multiple sizes and replace SystemIcons.Application",
+          "done": true
+        },
+        {
+          "text": "Keep TrayApp.cs under the size limit by putting the menu construction in a new TrayMenu.cs",
+          "done": true
+        },
+        {
+          "text": "Update copilot-instructions.md file map",
+          "done": true
+        },
+        {
+          "text": "Manual verification: dark and light theme, hover and check states, keyboard navigation, all 7 actions, high DPI icon",
+          "done": false
+        }
+      ],
+      "branch": "feat/tray-menu"
+    },
+    {
+      "id": "f920a551-affb-423e-9bca-f8b3ac11d891",
+      "title": "Replace the AutoHotkey startup script",
+      "status": "complete",
+      "spec": "Goal:\nRetire the AHK v2 script in the Startup folder (startup v2.ahk) by covering everything it does in AppKeys profiles.\n\nWhat the script does:\n- Global: F13 Alt+Left, F15 Home, F19 Alt+Space, F22 Volume_Mute, Ctrl+F22 Win+Up, Ctrl+VolDown Win+Left, Ctrl+VolUp Win+Right.\n- Explorer only: Ctrl+F13 launch LG HUB if not running; F14 launch or focus Figma; F15 launch Notepad++; Ctrl+F15 reload script; F16 launch or focus Calculator; F17 launch Teams.\n- Zoom group (apps added at runtime with Ctrl+Shift+F19 via a MsgBox): VolDown/VolUp send Ctrl+WheelDown/WheelUp, F22 sends Ctrl+0.\n- Chrome and Edge: MediaNext Ctrl+Tab, MediaPrev Ctrl+Shift+Tab, F13 Alt+Left, F14 Ctrl+Shift+Tab, F15 Home, F17 Ctrl+Tab, F20 Ctrl+Shift+T, VolDown/VolUp send WheelUp/WheelDown. F16 is empty.\n- Figma and Figma Beta: F13 Esc x3 then v, F14 Esc, F15 Ctrl+\\, Ctrl+F15 Ctrl+Shift+?, F16 Esc x3 then t, F17 Ctrl+Alt+G, Ctrl+F17 Ctrl+Alt+K, F18 Ctrl+F, Ctrl+F18 Ctrl+Tab, F19 Ctrl+Click, F20 Ctrl+/, F21 Shift+1, Ctrl+F21 Shift+2, VolUp/VolDown send Ctrl+Wheel, Ctrl+VolUp/VolDown send Shift+Wheel.\n\nAgreed decisions:\n- Launchers (LG HUB, Figma, Notepad++, Teams, Calculator) are excluded from this migration for now. If added later they become Global, not Explorer-only.\n- Chrome and Edge bindings are copied as written (F14 Ctrl+Shift+Tab, F17 Ctrl+Tab, F16 unmapped), except F13 and F15, which are dropped because Global already covers them.\n- Figma wheel sends use 1 notch (what the script actually does today). The script's scrollAmount of 10 was never applied.\n- Reload hotkey (Ctrl+F15) and BlockInput calls are not migrated. AppKeys autoreloads. Runtime add-to-group is replaced by Add exe in the editor.\n- Profiles are generated as a .appkeys.json and imported. Every import backs up profiles.json first.\n- Verify the unverified engine items first (Win key output, Ctrl+Volume triggers around a wheel block, Media_Next and Media_Prev) with AHK closed, and fix engine problems before generating profiles.\n\nBranch: feat/ahk-migration, from feat/settings-test.\n\nCutover: close AHK, use AppKeys alone for 1 to 2 days, then remove the script from Startup. AHK also maps Volume_*, Media_* and F22, so test with it closed.\n\nAcceptance: every binding in scope works in its app with AHK closed; the existing Browser and Notepad profiles are intact after import; AHK is removed from Startup after the trial.",
+      "plan": [
+        {
+          "text": "Verify Win-key outputs (Win+Left, Win+Right, Win+Up) from macros, fix engine issues first",
+          "done": false
+        },
+        {
+          "text": "Verify Ctrl+Volume_Up/Down triggers with a held modifier around a wheel block",
+          "done": false
+        },
+        {
+          "text": "Verify Media_Next and Media_Prev triggers",
+          "done": false
+        },
+        {
+          "text": "Check Explorer matching (desktop and shell windows) for any Explorer-only binding that remains",
+          "done": false
+        },
+        {
+          "text": "Generate .appkeys.json from the script: Global, Chrome and Edge, Figma and Figma Beta, Zoom list",
+          "done": false
+        },
+        {
+          "text": "Check the import against existing Browser and Notepad profiles for collisions",
+          "done": false
+        },
+        {
+          "text": "Import and test per app with AHK closed",
+          "done": false
+        },
+        {
+          "text": "Use AppKeys alone for 1 to 2 days",
+          "done": false
+        },
+        {
+          "text": "Remove startup v2.ahk from the Startup folder",
+          "done": false
+        }
+      ],
+      "branch": "feat/ahk-migration"
+    },
+    {
+      "id": "afaaabf4-c8ff-4b1c-969f-6f21de275ee5",
+      "title": "Installer",
+      "status": "complete",
+      "spec": "Goal: a setup.exe so AppKeys can be installed and tested across reboots.\n\nDecisions (agreed): Inno Setup. Per-machine install to Program Files (admin prompt). Framework-dependent publish (needs the .NET 10 Desktop runtime; installer checks for it and says what is missing). Start with Windows checkbox, on by default, sets the same HKCU Run value the tray toggle uses.\n\nBehavior: installs AppKeys.exe and Web/, adds a Start menu shortcut, launches the app on finish (optional). Uninstall removes files, the Run value and closes a running AppKeys first. User config in %AppData%\\AppKeys is kept on uninstall.\n\nOut of scope: code signing, auto update, MSIX, self-contained build.\n\nAcceptance: setup.exe installs, app starts at sign-in after a reboot, tray toggle matches the installer checkbox, upgrade over a running install works, uninstall leaves profiles.json.",
+      "plan": [
+        {
+          "text": "Install Inno Setup compiler",
+          "done": true
+        },
+        {
+          "text": "Add installer/AppKeys.iss and a publish step",
+          "done": true
+        },
+        {
+          "text": "Build setup.exe from a framework-dependent publish",
+          "done": true
+        },
+        {
+          "text": "Install and verify files, shortcut and Run key",
+          "done": false
+        },
+        {
+          "text": "Rebuild the installer once the app-icon, AHK migration and debounce cards land (single release test pass)",
+          "done": false
+        },
+        {
+          "text": "Verify start after reboot (user)",
+          "done": false
+        },
+        {
+          "text": "Verify upgrade and uninstall keep profiles.json",
+          "done": false
+        }
+      ],
+      "branch": "feat/installer"
+    },
+    {
+      "id": "4a3a65d3-91bb-4c22-bd16-8e36e6c84c67",
+      "title": "Run or focus app output",
+      "status": "complete",
+      "spec": "Goal: one macro block, 'app', that focuses the app if it is running and starts it if not. Replaces AHK F14 Figma, F15 Notepad++, F17 Teams, Ctrl+F13 LGHub.\n\nAgreed:\n- One block type. If a process with the exe name is running, restore it if minimized and bring its main window to the front. Otherwise start it.\n- No start-only flag. Always focus when running.\n- Optional args field.\n- Path entry follows the 'Applies to' card: text field with running-process list, Browse button, Refresh. Path stored with env-var tokens like exports.\n- If the exe is missing or fails to start, show a tray balloon with the error.\n- Runs in the macro runner like other blocks; timing and cancel unchanged.\n\nOut of scope: Calculator/calc.exe and Store apps, elevated apps, window title matching.\n\nAcceptance: F-key launches Notepad++, second press focuses it; minimized window is restored; bad path shows a balloon; export/import keeps the path token.",
+      "plan": [
+        {
+          "text": "Add 'app' type, path and args fields to MacroAction and MacroTypes",
+          "done": true
+        },
+        {
+          "text": "AppStep: find process by exe, restore and focus, else start with args",
+          "done": true
+        },
+        {
+          "text": "Balloon on failure through TrayApp",
+          "done": true
+        },
+        {
+          "text": "Bridge and ConfigMapper carry path and args",
+          "done": true
+        },
+        {
+          "text": "Export/import path tokens",
+          "done": true
+        },
+        {
+          "text": "Editor: Add block entry and app block UI with Browse and running list",
+          "done": true
+        },
+        {
+          "text": "Update copilot-instructions.md bridge docs",
+          "done": true
+        },
+        {
+          "text": "Manual test: launch, focus, restore minimized, bad path",
+          "done": false
+        }
+      ],
+      "branch": "feat/run-or-focus"
+    },
+    {
+      "id": "ed8d9234-78e0-43a0-948f-a5e8f0c254a3",
+      "title": "Duplicate key burst debounce",
+      "status": "complete",
+      "spec": "Goal: a single physical volume/media key press must trigger a mapped output once. Real keys arrive as several down/up pairs per press.\n\nBehavior: in InputEngine, ignore a repeat down of the same mapped media key (VK 0xA6-0xB3) arriving within about 30 ms of the previous accepted down. Keys held down still repeat normally.\n\nOut of scope: other keys, user-configurable window.\n\nAcceptance: one scroll notch per press with real volume keys in Chrome, using the migrated Browser VolumeUp/VolumeDown wheel bindings; no visible lag; auto-repeat while held still scrolls.\n\nRelease: tested together with the shared release build (installer, app icon, AHK migration).",
+      "plan": [
+        {
+          "text": "Add debounce for mapped media keys in InputEngine.Process",
+          "done": true
+        },
+        {
+          "text": "Build and test with the real keyboard in Chrome using the migrated Browser volume-to-wheel bindings",
+          "done": false
+        }
+      ],
+      "branch": "feat/run-or-focus"
+    },
+    {
+      "id": "fa0835de-b648-4b99-8efc-4f52f3e6b934",
+      "title": "Version display",
+      "status": "complete",
+      "spec": "Goal: tell at a glance which build is running, installed or dev.\n\nBehavior:\n- Single version in AppKeys.csproj (installer already reads it).\n- Build adds the git short hash: 0.1.0+bd3dfe1.\n- App shows '(installed)' when running from under Program Files, otherwise '(dev)'.\n- Shown as a disabled line at the top of the tray menu and as a label in the editor sidebar footer.\n- Version bumped in the csproj when a card reaches Review.\n\nOut of scope: update checks, changelog.\n\nAcceptance: dev build shows 0.1.0+<hash> (dev) in both places; installed build shows (installed).",
+      "plan": [
+        {
+          "text": "Stamp git hash into InformationalVersion at build",
+          "done": true
+        },
+        {
+          "text": "Add AppVersion helper (version, hash, installed or dev)",
+          "done": true
+        },
+        {
+          "text": "Show version line in tray menu",
+          "done": true
+        },
+        {
+          "text": "Send version to editor and show in sidebar footer",
+          "done": true
+        },
+        {
+          "text": "Build and check both places",
+          "done": false
+        }
+      ],
+      "branch": "feat/run-or-focus"
+    },
+    {
+      "id": "8052813d-4191-46fe-af92-6046e4a5e9da",
+      "title": "Settings section with Test page and simulated app",
+      "status": "complete",
+      "spec": "Goal: move testing out of the profile pages into a settings-like section, and let the user choose which app to simulate.\n\nBehavior (agreed):\n- Entry point is a gear button at the bottom of the sidebar, in the same row as the version label. It opens a Settings section, kept apart from the profile list.\n- Settings holds the Test page and also Import and Export.\n- Test page has one dropdown listing existing profiles and currently running exe processes. The selected entry is the simulated foreground app.\n- Resolution matches the engine: first profile whose exe list matches, with Global merged underneath. A profile pick uses that profile; a running exe that matches no profile resolves to Global only.\n- AppKeys commands do not run while the editor window is in focus (unchanged). Simulation only applies while testing is on.\n- The Test card on profile pages is removed. That card is already complete, so this is new work.\n- Trace limits unchanged: in memory only, only while the editor has focus, cleared on close.\n\nBranch: feat/settings-test, from feat/run-or-focus.\n\nOut of scope: changing the tracing limits, hardware features.\n\nAcceptance: pick a profile or running exe, press mapped keys, and the log shows the expected remap for that simulated app; Import and Export work from Settings; profile pages no longer show a Test card; the gear is reachable at narrow widths.",
+      "plan": [
+        {
+          "text": "Add settings-like section and navigation entry",
+          "done": true
+        },
+        {
+          "text": "Move Import and Export into it",
+          "done": true
+        },
+        {
+          "text": "Build Test page with profile plus running-exe dropdown",
+          "done": true
+        },
+        {
+          "text": "Host: resolve test map from the simulated app (profile or exe) instead of the selected profile",
+          "done": true
+        },
+        {
+          "text": "Remove Test card from profile pages",
+          "done": true
+        },
+        {
+          "text": "Manual test with a profile pick and a running exe",
+          "done": false
+        }
+      ],
+      "branch": "feat/settings-test"
+    },
+    {
+      "id": "bee86f5e-8801-4298-b027-2b7186e26add",
+      "title": "Bug: tap output with a modifier combo (Alt+Left) fires twice on a normal key press",
+      "status": "complete",
+      "spec": "Problem:\nF13 mapped to a single tap of Alt+Left. One press (about 115 ms) logs two F13 down events 2 ms apart with no up between them. The first sends Alt down, Left down. The second is treated as a repeat and sends Left down again while Alt is held, which acts as a second Alt+Left. Then F13 up sends Left up, Alt up, and a second F13 up passes through to the app.\n\nCause (from code): InputEngine.Process treats any down of a held trigger as typematic repeat and calls Output.Repeat. A 2 ms gap is a duplicate event from the keyboard or driver, not auto-repeat (the fastest real repeat is about 33 ms). The existing burst debounce and stray-release handling only cover media keys (VK 0xA6-0xB3) and sit after the held check, so they never see this case.\n\nDecisions (agreed):\n- One burst mechanism for all mapped keys. It replaces the media-specific debounce and stray-release code.\n- Duplicate down: a down of a held trigger arriving under 30 ms after its last accepted down is consumed and does not call Repeat. Real auto-repeat (about 33 ms or slower) still repeats.\n- Duplicate up: an up arriving under 30 ms after a consumed release of the same trigger is consumed. Other ups of unmapped or unpressed keys are not consumed, to avoid stuck keys.\n- Same 30 ms window for downs and ups. Not user-configurable.\n- Split InputEngine.cs first (it is over 300 lines): move the burst logic into a small BurstFilter class, in its own commit before the fix.\n- Branch: fix/key-burst, from feat/run-or-focus because the media debounce lives there.\n\nOut of scope: configurable window, changing which keys are mappable, other InputEngine refactors beyond the split.\n\nRelated: Duplicate key burst debounce card (In Progress, media keys only). This card supersedes its mechanism once built.\n\nAcceptance:\n- One physical press of F13 mapped to Alt+Left navigates back once in Chrome and Explorer.\n- The Test log shows one Alt down, one Left down, one Left up, one Alt up for a short press, and the duplicate down and up are logged as consumed duplicates.\n- Holding a mapped key still auto-repeats.\n- Media keys still fire once per press, and no key is left stuck.",
+      "plan": [
+        {
+          "text": "Create fix/key-burst from feat/app-icon (contains all other feature branches)",
+          "done": true
+        },
+        {
+          "text": "Split InputEngine.cs: InputEngine.Hooks.cs and BurstFilter (no behavior change), commit",
+          "done": true
+        },
+        {
+          "text": "Rewrite BurstFilter: 30 ms duplicate down and duplicate up for all mapped keys, wheel pseudo-keys excluded; replaces the media-only mechanism (supersedes the Duplicate key burst debounce card)",
+          "done": true
+        },
+        {
+          "text": "Wire into Process before the held/repeat branch and after TryMatch",
+          "done": true
+        },
+        {
+          "text": "Injected test: 2 ms duplicate down/up yields one output, consumed duplicates logged",
+          "done": true
+        },
+        {
+          "text": "Injected test: held key at 40 ms still repeats; unmapped key unaffected",
+          "done": true
+        },
+        {
+          "text": "Update file map in copilot-instructions.md",
+          "done": true
+        },
+        {
+          "text": "Real keyboard: F13 to Alt+Left once in Chrome and Explorer (user)",
+          "done": false
+        },
+        {
+          "text": "Real keyboard: volume keys in Chrome fire once per press, nothing stuck (user)",
+          "done": false
+        }
+      ],
+      "branch": "fix/key-burst"
+    },
+    {
+      "id": "d95248e8-31b6-4cf0-957b-dc266fab7219",
+      "title": "Bug: editor looks wrong after DPI change (monitor switch)",
+      "status": "backlog",
+      "spec": "Bug:\nAfter moving between displays with different DPI or scaling (for example external monitors at the desk, then the laptop screen), the editor window and tray menu render at the wrong scale. Exiting and restarting AppKeys fixes it.\n\nCause:\nThe app ran in system-DPI-aware mode: DPI is fixed when the process starts, so after a DPI change Windows bitmap-stretches the window.\n\nFix:\nSet ApplicationHighDpiMode to PerMonitorV2 in AppKeys.csproj so WinForms and WebView2 rescale when the DPI changes. Applied in the working tree, uncommitted and not yet verified on real hardware.\n\nAcceptance criteria:\n- Drag the open editor from an external monitor to the laptop screen (and back): layout, fonts and the WebView2 content rescale correctly without a restart.\n- Change display scaling in Windows settings while the editor is open: the window rescales.\n- The tray menu renders correctly at the DPI of the screen it opens on.\n- The editor opens correctly after the machine docks or undocks while AppKeys is running.\n\nOut of scope:\n- Layout redesign of the editor.",
+      "plan": [
+        {
+          "text": "Set ApplicationHighDpiMode to PerMonitorV2 in AppKeys.csproj (done in working tree)",
+          "done": true
+        },
+        {
+          "text": "Test dragging the editor between monitors of different DPI",
+          "done": false
+        },
+        {
+          "text": "Test changing display scaling with the editor open",
+          "done": false
+        },
+        {
+          "text": "Check the tray menu and editor window size/min size at 100%, 150% and 200%",
+          "done": false
+        },
+        {
+          "text": "Fix any remaining scaling issues (fixed pixel sizes in EditorForm, tray menu padding)",
+          "done": false
+        }
+      ],
+      "branch": ""
+    },
+    {
+      "id": "5d511a94-f142-4e98-ae5b-5285b5975e20",
+      "title": "Automatic sort order for the remap list",
+      "status": "backlog",
+      "spec": "Goal:\nShow the remaps in a profile and in Global in a fixed, predictable order, with no manual ordering.\n\nBehavior (agreed):\n- No drag and drop, no sort control, no keyboard reordering. The order is predefined and applied automatically.\n- Display only. The order is not written to profiles.json.\n- Applies to Global and every profile.\n- Sort levels, in order:\n  1. Number of modifier keys in the trigger: none (A), one (Ctrl+A), two (Ctrl+Shift+A), three (Ctrl+Alt+Shift+A). Fewer first.\n  2. Key type: special keys before standard keys. Special means everything non-alphanumeric: F-keys, arrows, Esc, Tab, Enter, CapsLock, media and browser keys, mouse buttons. Standard means letters, digits and punctuation.\n  3. Alphabetical by the full trigger text (Alt+A before Ctrl+A; Ctrl+Alt+A before Ctrl+Shift+A). Numbered keys sort numerically (F2 before F10).\n- Example for one modifier: Ctrl+F1, Ctrl+Left, Ctrl+A, Ctrl+B.\n- A bare modifier or special key remap (for example CapsLock or a lone Ctrl) counts as a special key with zero modifiers, so it appears first in the none group.\n- A new, still-empty row stays in place while the user edits it. It sorts into position when focus leaves the row.\n\nContext from code:\n- Remaps cross the bridge as ordered arrays of {from, macro}, and profiles.json keeps them in a dictionary. Matching in the engine is by trigger, so order is presentation only.\n- Remap rows are rendered in Web/js/cards/remaps.js. Key names and categories live in Web/js/keys.js.\n\nOut of scope:\n- Manual reordering, changing matching precedence, reordering profiles.\n\nAcceptance criteria:\n- Opening any profile or Global shows remaps in the order above.\n- Editing a trigger does not move its row until focus leaves the row.\n- profiles.json order is unchanged by the display sort.\n- Remap behavior in the engine is unchanged.",
+      "plan": [
+        {
+          "text": "Add a trigger sort key function in Web/js/keys.js: modifier count, special vs standard, natural alphabetical compare",
+          "done": false
+        },
+        {
+          "text": "Apply the sort when rendering rows in Web/js/cards/remaps.js without reordering the stored array",
+          "done": false
+        },
+        {
+          "text": "Keep a row in place while it is being edited; re-sort on focus leaving the row",
+          "done": false
+        },
+        {
+          "text": "Verify with sample data in the browser preview (python http.server) across modifier counts, special and standard keys, F2 vs F10",
+          "done": false
+        },
+        {
+          "text": "Verify in the host that saving does not change profiles.json order and edit/delete still target the right row",
+          "done": false
+        }
+      ],
+      "branch": "sorting order"
+    }
+  ]
+}

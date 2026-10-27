@@ -12,6 +12,17 @@ internal sealed partial class EditorForm : Form
 
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Background };
 
+    // Native placeholder shown while WebView2 starts; hidden once the page has loaded.
+    private readonly Label _loading = new()
+    {
+        Dock = DockStyle.Fill,
+        Text = "Loading…",
+        TextAlign = ContentAlignment.MiddleCenter,
+        ForeColor = Color.FromArgb(0x9A, 0xA3, 0xB2),
+        BackColor = Background,
+        Font = new Font("Segoe UI", 12f),
+    };
+
     // Trace events arrive inside the input hooks, so they are only buffered here and posted from a timer.
     private const int MaxBufferedTraces = 500;
     private readonly List<TraceDto> _traceBuffer = [];
@@ -35,6 +46,8 @@ internal sealed partial class EditorForm : Form
         ClientSize = new Size(1500, 900);
         MinimumSize = new Size(860, 540);
         Controls.Add(_web);
+        Controls.Add(_loading);
+        _loading.BringToFront();
         _traceTimer.Tick += (_, _) => FlushTraces();
         _traceTimer.Start();
         Load += async (_, _) => await InitAsync();
@@ -85,6 +98,7 @@ internal sealed partial class EditorForm : Form
         core.SetVirtualHostNameToFolderMapping(
             "appkeys.local", Path.Combine(AppContext.BaseDirectory, "Web"), CoreWebView2HostResourceAccessKind.Allow);
         core.WebMessageReceived += OnMessage;
+        core.NavigationCompleted += (_, _) => _loading.Visible = false;
         core.Navigate("https://appkeys.local/index.html");
     }
 
