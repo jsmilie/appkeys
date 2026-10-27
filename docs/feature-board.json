@@ -703,7 +703,7 @@
     {
       "id": "d95248e8-31b6-4cf0-957b-dc266fab7219",
       "title": "Bug: editor looks wrong after DPI change (monitor switch)",
-      "status": "backlog",
+      "status": "review",
       "spec": "Bug:\nAfter moving between displays with different DPI or scaling (for example external monitors at the desk, then the laptop screen), the editor window and tray menu render at the wrong scale. Exiting and restarting AppKeys fixes it.\n\nCause:\nThe app ran in system-DPI-aware mode: DPI is fixed when the process starts, so after a DPI change Windows bitmap-stretches the window.\n\nFix:\nSet ApplicationHighDpiMode to PerMonitorV2 in AppKeys.csproj so WinForms and WebView2 rescale when the DPI changes. Applied in the working tree, uncommitted and not yet verified on real hardware.\n\nAcceptance criteria:\n- Drag the open editor from an external monitor to the laptop screen (and back): layout, fonts and the WebView2 content rescale correctly without a restart.\n- Change display scaling in Windows settings while the editor is open: the window rescales.\n- The tray menu renders correctly at the DPI of the screen it opens on.\n- The editor opens correctly after the machine docks or undocks while AppKeys is running.\n\nOut of scope:\n- Layout redesign of the editor.",
       "plan": [
         {
@@ -732,31 +732,56 @@
     {
       "id": "5d511a94-f142-4e98-ae5b-5285b5975e20",
       "title": "Automatic sort order for the remap list",
-      "status": "backlog",
+      "status": "review",
       "spec": "Goal:\nShow the remaps in a profile and in Global in a fixed, predictable order, with no manual ordering.\n\nBehavior (agreed):\n- No drag and drop, no sort control, no keyboard reordering. The order is predefined and applied automatically.\n- Display only. The order is not written to profiles.json.\n- Applies to Global and every profile.\n- Sort levels, in order:\n  1. Number of modifier keys in the trigger: none (A), one (Ctrl+A), two (Ctrl+Shift+A), three (Ctrl+Alt+Shift+A). Fewer first.\n  2. Key type: special keys before standard keys. Special means everything non-alphanumeric: F-keys, arrows, Esc, Tab, Enter, CapsLock, media and browser keys, mouse buttons. Standard means letters, digits and punctuation.\n  3. Alphabetical by the full trigger text (Alt+A before Ctrl+A; Ctrl+Alt+A before Ctrl+Shift+A). Numbered keys sort numerically (F2 before F10).\n- Example for one modifier: Ctrl+F1, Ctrl+Left, Ctrl+A, Ctrl+B.\n- A bare modifier or special key remap (for example CapsLock or a lone Ctrl) counts as a special key with zero modifiers, so it appears first in the none group.\n- A new, still-empty row stays in place while the user edits it. It sorts into position when focus leaves the row.\n\nContext from code:\n- Remaps cross the bridge as ordered arrays of {from, macro}, and profiles.json keeps them in a dictionary. Matching in the engine is by trigger, so order is presentation only.\n- Remap rows are rendered in Web/js/cards/remaps.js. Key names and categories live in Web/js/keys.js.\n\nOut of scope:\n- Manual reordering, changing matching precedence, reordering profiles.\n\nAcceptance criteria:\n- Opening any profile or Global shows remaps in the order above.\n- Editing a trigger does not move its row until focus leaves the row.\n- profiles.json order is unchanged by the display sort.\n- Remap behavior in the engine is unchanged.",
       "plan": [
         {
           "text": "Add a trigger sort key function in Web/js/keys.js: modifier count, special vs standard, natural alphabetical compare",
-          "done": false
+          "done": true
         },
         {
           "text": "Apply the sort when rendering rows in Web/js/cards/remaps.js without reordering the stored array",
-          "done": false
+          "done": true
         },
         {
           "text": "Keep a row in place while it is being edited; re-sort on focus leaving the row",
-          "done": false
+          "done": true
         },
         {
           "text": "Verify with sample data in the browser preview (python http.server) across modifier counts, special and standard keys, F2 vs F10",
-          "done": false
+          "done": true
         },
         {
           "text": "Verify in the host that saving does not change profiles.json order and edit/delete still target the right row",
+          "done": true
+        }
+      ],
+      "branch": "fix/key-burst"
+    },
+    {
+      "id": "6745c4db-c5d7-4463-a11b-d5fb7530e485",
+      "title": "Bug: Start with Windows may not launch the app at logon",
+      "status": "review",
+      "spec": "Bug:\nWith Start with Windows checked, AppKeys did not appear to start at logon.\n\nFindings so far:\n- The Run key entry (HKCU\\...\\Run\\AppKeys) is written correctly and Windows has not disabled it (no StartupApproved entry).\n- It pointed at the dev build output (bin\\Release\\net10.0-windows\\AppKeys.exe), which a rebuild can replace or remove.\n- crash.log does not record how each launch started, so a startup launch cannot be told apart from a manual one.\n\nFix (this card):\n- Log how each launch started so the next occurrence can be diagnosed. The Run key entry passes a --startup argument; the log line says startup or manual.\n- Ship a new installer package.\n\nOut of scope:\n- Changing the autostart mechanism (scheduled task, Startup folder) until the log shows what happens.\n\nAcceptance criteria:\n- crash.log shows 'started (startup)' when launched by the Run key and 'started' when launched by hand.\n- Toggling Start with Windows still adds and removes the Run key entry.\n- Turning the option on in an existing install keeps working (old entries without the argument still start the app).",
+      "plan": [
+        {
+          "text": "Write the Run key value with a --startup argument",
+          "done": true
+        },
+        {
+          "text": "Log the launch source in Program.cs",
+          "done": true
+        },
+        {
+          "text": "Bump version to 0.2.2 and build the installer package",
+          "done": true
+        },
+        {
+          "text": "Reboot test: confirm the log line after logon (user to verify)",
           "done": false
         }
       ],
-      "branch": "sorting order"
+      "branch": "fix/key-burst"
     }
   ]
 }

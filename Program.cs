@@ -3,7 +3,7 @@ namespace AppKeys;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         using var mutex = new Mutex(true, @"Local\AppKeys.SingleInstance", out var isFirst);
         if (!isFirst)
@@ -29,7 +29,7 @@ internal static class Program
         };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => app.Dispose();
 
-        CrashLog.Write("started");
+        CrashLog.Write(args.Contains("--startup") ? "started (startup)" : "started");
         Application.Run(app);
         CrashLog.Write("exited normally");
     }

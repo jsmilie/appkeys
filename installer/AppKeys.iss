@@ -1,6 +1,6 @@
 ; Build: see installer\build.ps1. Pass /DAppVersion=x.y.z to override the default.
 #ifndef AppVersion
-  #define AppVersion "0.2.1"
+  #define AppVersion "0.2.2"
 #endif
 
 [Setup]
@@ -33,7 +33,7 @@ Name: "{group}\AppKeys"; Filename: "{app}\AppKeys.exe"
 
 [Registry]
 ; Same value the tray menu toggle writes, so the two stay in sync.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "AppKeys"; ValueData: """{app}\AppKeys.exe"""; Tasks: startup; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "AppKeys"; ValueData: """{app}\AppKeys.exe"" --startup"; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\AppKeys.exe"; Description: "Start AppKeys now"; Flags: nowait postinstall skipifsilent

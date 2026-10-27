@@ -5,6 +5,7 @@ namespace AppKeys;
 internal sealed class TrayApp : ApplicationContext
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupArg = "--startup";
     private const string RunValue = "AppKeys";
 
     private readonly NotifyIcon _tray;
@@ -177,7 +178,7 @@ internal sealed class TrayApp : ApplicationContext
         if (IsStartupEnabled())
             key.DeleteValue(RunValue, throwOnMissingValue: false);
         else
-            key.SetValue(RunValue, $"\"{Environment.ProcessPath}\"");
+            key.SetValue(RunValue, $"\"{Environment.ProcessPath}\" {StartupArg}");
         _startupItem.Checked = IsStartupEnabled();
     }
 

@@ -51,6 +51,22 @@ export function canonicalTrigger(text) {
   return [...MOD_ORDER.filter((m) => mods.has(m)), ...[...mods].filter((m) => !MOD_ORDER.includes(m)), key].join("+");
 }
 
+const STANDARD_KEY = /^([A-Z0-9]|NumPad\d|Oem.+|Multiply|Add|Subtract|Divide|Decimal)$/;
+
+/** Display order for remaps: fewer modifiers first, special keys before letters, digits and punctuation, then natural text order. */
+export function compareTriggers(a, b) {
+  const rank = (text) => {
+    const parts = canonicalTrigger(text).split("+");
+    const key = parts.pop();
+    return [parts.length, STANDARD_KEY.test(key) ? 1 : 0];
+  };
+  const [ma, sa] = rank(a);
+  const [mb, sb] = rank(b);
+  if (ma !== mb) return ma - mb;
+  if (sa !== sb) return sa - sb;
+  return canonicalTrigger(a).localeCompare(canonicalTrigger(b), undefined, { numeric: true, sensitivity: "base" });
+}
+
 export function keyName(code) {
   if (NAMED_CODES[code]) return NAMED_CODES[code];
   let m;
