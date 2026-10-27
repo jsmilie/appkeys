@@ -1,6 +1,6 @@
 ; Build: see installer\build.ps1. Pass /DAppVersion=x.y.z to override the default.
 #ifndef AppVersion
-  #define AppVersion "0.2.2"
+  #define AppVersion "0.2.3"
 #endif
 
 [Setup]
@@ -22,21 +22,15 @@ UninstallDisplayIcon={app}\AppKeys.exe
 SetupIconFile=..\assets\AppKeys.ico
 WizardStyle=modern
 
-[Tasks]
-Name: "startup"; Description: "Start AppKeys when I sign in to Windows"; GroupDescription: "Startup:"
-
 [Files]
 Source: "..\publish\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\AppKeys"; Filename: "{app}\AppKeys.exe"
 
-[Registry]
-; Same value the tray menu toggle writes, so the two stay in sync.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "AppKeys"; ValueData: """{app}\AppKeys.exe"" --startup"; Tasks: startup; Flags: uninsdeletevalue
-
 [Run]
-Filename: "{app}\AppKeys.exe"; Description: "Start AppKeys now"; Flags: nowait postinstall skipifsilent
+; Setup runs elevated, possibly as a separate admin account; launch the app as the user who started Setup.
+Filename: "{app}\AppKeys.exe"; Description: "Start AppKeys now"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 function DesktopRuntimeInstalled: Boolean;

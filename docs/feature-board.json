@@ -782,6 +782,35 @@
         }
       ],
       "branch": "fix/key-burst"
+    },
+    {
+      "id": "0e1ab383-4d78-40a1-88c0-bfffad7e7d9a",
+      "title": "Installer: install with an admin (SO) account, run as the signed-in user",
+      "status": "review",
+      "spec": "Goal:\nInstall AppKeys with a separate admin (SO) account, while the app, its startup entry and its data belong to the user's normal account.\n\nProblem:\nThe installer runs in administrative install mode (PrivilegesRequired=admin). When UAC asks for the SO account's credentials, the installer runs as that account, so its HKCU Run entry (Start with Windows task) is written to the SO account's registry. The normal account gets no startup entry. This is the likely cause of the card \"Bug: Start with Windows may not launch the app at logon\".\n\nWhat Inno Setup says (from its docs):\n- In administrative install mode, user-level files and settings must be handled by the application itself, never by the installer. HKCU writes there land in the elevated account.\n- The [Run] flag runasoriginaluser starts a program as the user who started Setup instead of the elevating account. It cannot be combined with logoutput.\n\nAgreed:\n- Keep the admin install (PrivilegesRequired=admin) and the current install location.\n- Remove the installer's startup task and its HKCU Run registry entry. The installer no longer touches per-user startup.\n- The tray toggle (Start with Windows) is the only way to enable startup, and it writes the signed-in user's own Run key. No first-run prompt.\n- Add runasoriginaluser to the Start AppKeys now step so the app launches under the normal account, not the SO account.\n- Do not clean up stale AppKeys Run entries in the SO account's registry.\n\nOut of scope:\n- Per-user install, all-users dialog, machine-wide (HKLM or scheduled task) startup.\n- First-run startup prompt.\n- Cleaning up the SO account's old Run entry.\n- Elevated-window remapping, MSIX packaging.\n\nAcceptance criteria:\n- Installing via the SO account writes no AppKeys startup entry in the SO account's registry.\n- After install, the Start AppKeys now option launches the app under the normal account.\n- Start with Windows turned on from the normal account's tray writes that account's Run key and survives a reboot.\n- Uninstall removes the installed files.\n\nTo verify during build:\n- That runasoriginaluser behaves as described with an SO elevation prompt. Only a real install through the SO account can confirm it.",
+      "plan": [
+        {
+          "text": "Remove the startup task and the HKCU Run registry entry from installer/AppKeys.iss",
+          "done": true
+        },
+        {
+          "text": "Add runasoriginaluser to the Start AppKeys now [Run] entry",
+          "done": true
+        },
+        {
+          "text": "Check whether Inno's UsedUserAreasWarning clears once the HKCU entry is gone",
+          "done": true
+        },
+        {
+          "text": "Bump version and build the installer",
+          "done": true
+        },
+        {
+          "text": "Test: install through the SO account, confirm the post-install launch runs as the normal user and that the tray toggle writes the normal user's Run key (user to verify)",
+          "done": false
+        }
+      ],
+      "branch": "fix/key-burst"
     }
   ]
 }
