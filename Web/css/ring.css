@@ -22,6 +22,9 @@
 .node.small { width: var(--node); height: var(--node); }
 .node.full { width: var(--slot); height: var(--slot); }
 .node.draggable { cursor: grab; touch-action: none; }
+.node { user-select: none; touch-action: none; }
+.node.dragging { pointer-events: none; z-index: 2; opacity: 0.85; transition: none; }
+.node.drop { border-color: var(--accent); box-shadow: var(--ring); }
 .node.empty.full { border-style: dashed; background: transparent; color: var(--muted); }
 .node.blank { border-style: dashed; background: var(--danger-soft); color: var(--danger); }
 .node.inherited { opacity: 0.6; }
@@ -35,7 +38,7 @@
 .node.selected, .node.full.selected { border-color: var(--accent); box-shadow: var(--ring); }
 .node:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
 .slot-letter { font-weight: var(--fw-650); font-size: var(--fs-16); }
-.slot-img { width: var(--glyph); height: var(--glyph); }
+.slot-img { width: var(--glyph); height: var(--glyph); pointer-events: none; -webkit-user-drag: none; }
 .node-label {
   position: absolute; transform: translate(-50%, calc(var(--slot) / 2 + var(--sp-4)));
   padding: var(--sp-3) var(--sp-8); background: var(--panel); border: var(--bw) solid var(--line); border-radius: var(--r-6);
@@ -92,3 +95,8 @@
 .icon-cell.on { border-color: var(--accent); background: var(--accent-soft); }
 
 .ring-block { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); color: var(--muted); }
+
+.ring-crumb { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: var(--sp-6); font-size: var(--fs-13); color: var(--muted); }
+.ring-crumb .icon-btn { color: var(--text); }
+.ring-crumb strong { color: var(--text); font-weight: var(--fw-650); }
+.ring-crumb .count { margin-left: var(--sp-8); font-size: var(--fs-12); }

@@ -5,7 +5,8 @@ internal static class RingLayout
 {
     public const string Circle = "circle", Square = "square", Oval = "oval", Star = "star", Free = "free";
     public const int Count = 8;
-    public const double SlotSize = 52, MaxRadius = 160, MinGap = 60;
+    public const int MaxChildren = 5;
+    public const double SlotSize = 52, MaxRadius = 160, MinGap = 60, ArcR = 120, ArcStepDeg = 28;
     private const double CircleR = 110, OvalX = 150, OvalY = 90, SquareH = 105, StarOuter = 125, StarInner = 68;
 
     public static bool IsLayout(string? name) => name is Circle or Square or Oval or Star or Free;
@@ -54,13 +55,36 @@ internal static class RingLayout
         ring.Points = kept;
     }
 
-    public static List<RingSlot> CleanSlots(IEnumerable<RingSlot> slots, bool keepBlank)
+    /// <summary>Points for count nodes on an arc around origin, centered on direction dir (radians). Mirrored in layout.js.</summary>
+    public static List<RingPoint> Arc(RingPoint origin, int count, double dir) =>
+        [.. Enumerable.Range(0, count).Select(i =>
+        {
+            var a = dir + (i - (count - 1) / 2.0) * ArcStepDeg * Math.PI / 180;
+            return new RingPoint(origin.X + ArcR * Math.Cos(a), origin.Y + ArcR * Math.Sin(a));
+        })];
+
+    /// <summary>Direction from the ring center out through p; up when p is at the center.</summary>
+    public static double AwayFrom(RingPoint p) => Math.Sqrt(p.X * p.X + p.Y * p.Y) < 1 ? -Math.PI / 2 : Math.Atan2(p.Y, p.X);
+
+    public static List<RingSlot> CleanSlots(IEnumerable<RingSlot> slots, bool keepBlank, bool allowFolders = true)
     {
         var seen = new HashSet<int>();
         var result = new List<RingSlot>();
         foreach (var s in slots)
         {
             if (s.Pos is < 0 or >= Count || !seen.Add(s.Pos)) continue;
+            if (s.Folder && !s.Blank && allowFolders)
+            {
+                var kids = CleanSlots(s.Children ?? [], keepBlank: false, allowFolders: false).Take(MaxChildren).Select((c, i) => c with { Pos = i }).ToList();
+                result.Add(new RingSlot(s.Pos, Cut(s.Label, 40), Cut(s.Icon, 260), null, false, true, kids));
+                continue;
+            }
+            if (s.Widget is not null && !s.Blank && RingWidgets.IsKnown(s.Widget))
+            {
+                var icons = s.Icons?.Where(kv => kv.Key.Length <= 40 && kv.Value.Length is > 0 and <= 260).Take(4).ToDictionary(kv => kv.Key, kv => kv.Value);
+                result.Add(new RingSlot(s.Pos, Cut(s.Label, 40), "", null, Widget: s.Widget, Icons: icons is { Count: > 0 } ? icons : null));
+                continue;
+            }
             var macro = s.Macro is null ? null : ConfigMapper.CleanMacro(s.Macro);
             // A slot that reopened the ring would loop, so ring blocks are dropped from slot macros.
             if (macro is not null) macro = ConfigMapper.CleanMacro(new MacroDef(macro.Mode, macro.Actions.Where(a => a.Type != MacroTypes.Ring).ToList()));

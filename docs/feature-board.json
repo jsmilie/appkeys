@@ -949,14 +949,6 @@
       "branch": "feat/active-window-banner"
     },
     {
-      "id": "d34f806a-86aa-446d-8d7e-b54be2db07bf",
-      "title": "Fix double fire on single-key wheel remaps",
-      "status": "backlog",
-      "spec": "Bug, cause not confirmed. A Scroll left trigger with one Tap block (Ctrl+Shift+Tab) in Edge fires twice per tilt. Scroll right as a multi-block macro (Hold Ctrl, Tap Tab, Release Ctrl) fires once.\n\nLikely cause: the mouse sends more than one horizontal wheel event per tilt. BurstFilter skips wheel events on purpose (fast vertical spins are real). A single Tap compiles to KeyOutput, which has no re-entry guard. A multi-block Once macro ignores triggers while it is still running, which hides the duplicates.\n\nNext step: confirm with Settings > Test, tilt left once and count the wheel events in the log. Then agree the fix (for example a short debounce for horizontal wheel events only, or a re-entry guard for wheel-triggered outputs).\n\nWorkaround now: add a Wait block (100 ms) after the Tap so it becomes a macro.",
-      "plan": [],
-      "branch": ""
-    },
-    {
       "id": "acfab975-14a6-45cb-91c6-eb93c8fffd40",
       "title": "Auto-add a Release block with each Hold block",
       "status": "review",
@@ -1047,14 +1039,6 @@
       "title": "Per-profile app icons in the tray",
       "status": "backlog",
       "spec": "Idea only, not refined. Show the active profile's app icon in the tray (or alongside it) so the current profile is visible at a glance. Open questions: icon source (ExePaths), fallback for Global, how it combines with the macro-running tray icon.",
-      "plan": [],
-      "branch": ""
-    },
-    {
-      "id": "176d91d1-253a-48b5-b9a3-f0de7d62a34d",
-      "title": "Pause hotkey and per-profile enable",
-      "status": "backlog",
-      "spec": "Idea only, not refined. A hotkey that suspends all remapping and resumes it, for games or remote desktop sessions that fight the hooks. Open questions: which key, per-profile enable, visible state in the tray and indicator, how it relates to the existing Enabled tray item.",
       "plan": [],
       "branch": ""
     },
@@ -1411,6 +1395,278 @@
       "spec": "Goal:\nThe user can customize the haptic waveforms in the ring settings (Feel tab).\n\nAgreed so far:\n- Customization lives in the settings section.\n- Mockup ideas are being reviewed before the spec is written.\n\nTo refine (not agreed yet): what can be customized, UI approach, whether the device supports it, storage.\n\nDepends on: Ring settings dialog: Look and Feel tabs.",
       "plan": [],
       "branch": ""
+    },
+    {
+      "id": "42e7c782-db76-4aef-80c9-5976bec214ab",
+      "title": "Ring folders",
+      "status": "review",
+      "spec": "Goal:\nLet an Action Ring position hold a folder of child actions, to group actions and raise the number available.\n\nAgreed:\n- A folder is a ring position with a label and icon that opens a focused arc of child nodes instead of running a macro.\n- Clicking an empty position offers Add action or Add folder. Inside a folder only Add action is offered (one level only, no nesting).\n- Open a folder by clicking the node, or by hovering with a dwell (400 ms) and then clicking a child item.\n- Returning to the center closes the folder.\n- Children can be any action block.\n- A folder holds at most 5 children so the arc stays spaced out.\n- Arc model (as in Logi Options+): the folder node is the center of the arc. Children grow one node at a time, with an add node on each end. The arc looks the same whatever the parent ring layout (circle, square, oval, star, free).\n- In the live ring the arc points away from the ring center, so it never covers the other top-level nodes. The other top-level nodes dim while a folder is open.\n- The children animate open when a folder opens (and close the same way), spring out from the folder node like the ring's own opening. Follows the ring's Animate setting.\n- Editor: a focused folder view with a breadcrumb and back arrow. The right panel edits the selected child like a top-level node.\n- Folder nodes use a linear (line) icon from the existing icon set, not an emoji.\n- Profiles can override a global folder. A profile's folder has its own children, created in that profile (no merging with the global folder's children). Profiles cannot add nesting.\n- Not related to the widget idea.\n\nMockup: ring-folders-mockup-v2.html (session files). The mockup uses emoji as placeholders only.\n\nTo refine:\n- Arc radius and span, and the exact open and close animation timing.\n- Haptics on children, and the center node look while inside a folder.\n- Whether a profile may also blank a whole global folder (as it can blank any position today).",
+      "plan": [
+        {
+          "text": "Data model: folder slot kind with up to 5 child slots (C# RingSlot, ConfigMapper cleaning, JS model); profile override replaces the folder's children",
+          "done": true
+        },
+        {
+          "text": "Editor: empty position offers Add action or Add folder; folder badge on nodes using a linear icon",
+          "done": true
+        },
+        {
+          "text": "Editor: focused folder view (breadcrumb, back arrow, add nodes growing the arc, cap at 5, no Add folder inside)",
+          "done": true
+        },
+        {
+          "text": "Arc layout helper shared by editor and overlay (centered on the folder node, pointing away from the ring center)",
+          "done": true
+        },
+        {
+          "text": "Live ring: open a folder on click or 400 ms dwell, dim other nodes, children run on click, center closes the folder",
+          "done": true
+        },
+        {
+          "text": "Animate children open and close, respecting the Animate setting (open done; close is instant)",
+          "done": false
+        },
+        {
+          "text": "Hover haptics on child nodes",
+          "done": true
+        },
+        {
+          "text": "Check the editor in the browser preview, including narrow widths (wide done; the ring editor has no narrow layout at all)",
+          "done": false
+        },
+        {
+          "text": "Test on the live app with the MX Master 4",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "42e80965-ed7e-470e-837e-51377ab5d2ba",
+      "title": "Ring widgets",
+      "status": "backlog",
+      "spec": "Agreed (see mockup widgets-mockup.html in the session files):\n- One new slot type, Widget, next to Action and Folder. An empty node offers three choices: Action, Folder, Widget.\n- Choosing Widget shows one list of built-in kinds. The slot stores a kind plus that kind's own settings. No macro block per widget; adding a widget means adding one entry to a host-side list.\n- Each kind supplies: icon (can depend on state), click behavior, a small settings form, and an optional window.\n- The settings panel keeps one shape: Widget badge, a line saying what a click does, then that kind's fields.\n- Widgets draw their own state on the ring node (mic-off when muted, remaining time on a running timer).\n- Widgets can sit inside folders.\n- Timers: click starts, click again stops, a third click resets. On finish: haptic pulse plus tray balloon. Timers keep running while the ring is closed, so the host owns them, not the overlay.\n- Stopwatch and Countdown are two separate kinds.\n- Widgets that need typing or UI (Notepad) open their own small focusable window, because the live ring never takes focus. The ring closes on click, as actions do today.\n- Remap key is not a widget; it is already an Action (a tap block).\n- PowerShell runner is a widget kind (replaces the earlier idea of a macro block).\n- Mic mute is built first, on its own card \"Ring mic mute widget\", which also provides the stateful-icon plumbing.\n\nStill open:\n- Notepad storage: one notes file with timestamped entries (recommended) or one file per note.\n- Whether to split Notepad and PowerShell into their own cards when planning.\n- Countdown finish alert: confirm haptic plus tray balloon is enough.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "862d799c-fedc-4d05-8370-940e6303d18f",
+      "title": "Drag to rearrange ring nodes",
+      "status": "review",
+      "spec": "Agreed:\n- Drag a filled ring node (action or folder) onto another position in the ring editor. Empty target: the node moves. Filled target: the two swap, no prompt. Folders keep their children.\n- Fixed layouts (circle, square, oval, star): pointer drag with a ghost and a highlighted drop target.\n- Free layout: dropping on another node swaps them; dropping on empty space moves the node there.\n- Free layout: double-click the center node to reset all node positions to a circle.\n- Free layout: nodes cannot be placed over the center node.\n- Global only: drag-to-swap is disabled in profile views (inherited slots would silently become overrides). Show a hint explaining why.\n- Children inside a folder can be reordered by dragging. Dragging a child out of a folder onto a top-level position is not allowed.\n- A swap in Global must remap pos for global slots and for every profile ring override at those positions.\n- Keyboard: with a node selected, Alt+Left / Alt+Right moves it to the previous / next position (swaps if filled). Same for children inside a folder.\n\nRelated: fixed Free-layout bug where dragging an exe icon pulled only the image (native image drag) on the Ring folders branch.",
+      "plan": [
+        {
+          "text": "Add swap/move helper in model.js (global slots plus profile overrides)",
+          "done": true
+        },
+        {
+          "text": "Pointer drag with ghost and drop-target highlight in stage.js",
+          "done": true
+        },
+        {
+          "text": "Free layout: swap on drop, keep-out zone around center node, double-click center resets to circle",
+          "done": true
+        },
+        {
+          "text": "Disable swap in profile views with hint",
+          "done": true
+        },
+        {
+          "text": "Reorder children by drag in folder view",
+          "done": true
+        },
+        {
+          "text": "Alt+Left / Alt+Right moves the selected node or child",
+          "done": true
+        },
+        {
+          "text": "Check in browser preview",
+          "done": true
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "0a644152-ab50-486a-98e3-5f298a4c90c9",
+      "title": "Ring mic mute widget",
+      "status": "review",
+      "spec": "Agreed:\n- A ring widget (kind: Mic mute) that mutes and unmutes the default microphone through Windows, not by sending Win+Alt+K (which only reaches call apps and has no readable state).\n- Picked through the new Widget choice on an empty node (see the \"Ring widgets\" card): Action, Folder, Widget, then Mic mute from the widget list.\n- Default capture device only; no device picker.\n- The ring icon reflects the state: mic glyph when live, mic-off glyph when muted. Glyph change only, no color tint.\n- State is read each time the ring opens and updates while the ring is open (a change from a hotkey or another app shows right away).\n- This card builds the widget slot type, the host-side widget list, and the stateful icon (two icon names plus a state source), so later widgets reuse them.\n- Settings panel: Widget badge, a line saying a click toggles the default microphone, both icon states shown, and a label field.\n- Not in scope: tray icon or macro indicator state; timers, notepad, PowerShell (see \"Ring widgets\").",
+      "plan": [
+        {
+          "text": "Host: default capture device mute get/set (Core Audio, MicMute.cs)",
+          "done": true
+        },
+        {
+          "text": "Host: widget slot with state icon (RingWidgets.cs, RingSlot.ShownIcon) and live redraw while the ring is open (300 ms poll)",
+          "done": true
+        },
+        {
+          "text": "Editor: create the widget, show both states in the panel",
+          "done": true
+        },
+        {
+          "text": "Test on the live ring: toggle from the ring and from another app",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "30d343f4-0819-4b0d-8c35-def0572c3271",
+      "title": "Ring app nodes list their open windows",
+      "status": "review",
+      "spec": "Agreed:\n- Goal: an app node on the live ring lets you pick which of the app's open windows to focus (two Teams windows, several VS Code or Outlook windows).\n- Parent click is unchanged: focus the most recently active window, minimize if it is already focused, start the app if not running.\n- Automatic, no per-app setting. When the app has 2 or more visible top-level windows, hovering (dwell) or clicking opens an arc of window children, using the same arc, animation, dimming and away-from-center placement as ring folders.\n- Each child shows the app icon and the window title with the parent app name removed (for example \"Chat | Name | Microsoft Teams\" shows as \"Chat | Name\"). Labels truncate.\n- The focused window's child is highlighted. Clicking a child restores (if minimized) and focuses that window, then closes the ring.\n- A small window-count badge on the parent node when it has 2 or more windows.\n- Window list is read live from Windows each time the arc opens: top-level windows of every process with that exe name; skip invisible, tool, cloaked and untitled windows. Most recently active first, capped at 5.\n- Single-window apps behave exactly as today (no arc, no badge).\n- Works in Free layout too (same arc code as folders).\n- Live ring only. The editor, the macro app block and saved config do not change.\n- Out of scope: scrolling past 5 windows, closing windows from the ring, per-app on/off.",
+      "plan": [
+        {
+          "text": "Host: enumerate an exe's visible top-level windows (WindowList.cs: title, focus state, Z-order recency)",
+          "done": true
+        },
+        {
+          "text": "Host: strip the parent app name from titles",
+          "done": true
+        },
+        {
+          "text": "Host: focus a specific window by handle (AppStep.FocusWindow, shared with the app focus path)",
+          "done": true
+        },
+        {
+          "text": "Host: ring app nodes open a window arc on dwell and highlight the focused window (shares the folder arc code)",
+          "done": true
+        },
+        {
+          "text": "Host: window-count badge on the parent node",
+          "done": true
+        },
+        {
+          "text": "Test on the live ring with two Teams windows and several VS Code windows",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "5a1b9ab4-f5c1-4788-bcc4-7dfc2943188a",
+      "title": "Pin windows under a ring app node",
+      "status": "backlog",
+      "spec": "Depends on \"Ring app nodes list their open windows\" (ship that first).\n\nAgreed:\n- Right-click a window child in an app node's arc toggles its pin directly (no menu, no confirmation). Right-click a pinned child unpins it. Undo is just toggling again.\n- Pinned children show a small pin glyph.\n- Pinning captures the exe, the window title, and the owning process command line when it contains launch args (for example a VS Code repo path). If no args are found the pin is focus-only.\n- Click on a pin whose window is open: focus that window (no duplicate launch). Click on a pin whose window is not open: start the exe with the captured args as a new process, even if the app is already running (VS Code hands it to its own instance and opens a new window). A focus-only pin whose window is closed does nothing (or falls back to the parent app focus).\n- A pin is matched to an open window by its title containing the pin's label (the title with the app name removed).\n- Arc order: pins first (fixed order, by pin time), then open windows by recency. Capped at 5 children total. Pins that are open show as their window with an open dot; pins that are closed show without the dot.\n- Pins are stored per app node in profiles.json, written by the host (the UI never sets them). Same node in Global or a profile keeps its own pins.\n- No pin editing in the editor. To change a pin, unpin and pin again. The editor does not need to list them in this card.\n- Parent click is unchanged.\n- Out of scope: reading VS Code's recent-projects list, editing args, pin reorder, more than 5 children.\n- Known limit: pin-from-window is reliable for VS Code at best. Teams and Outlook windows have no launch args, so their pins are focus-only.",
+      "plan": [
+        {
+          "text": "Host: read the owning process command line for a window and decide focus-only or launch args",
+          "done": false
+        },
+        {
+          "text": "Host: pin storage per app slot (profiles.json) with host-owned writes and config reload",
+          "done": false
+        },
+        {
+          "text": "Host: right-click toggle on a window child and pin glyph drawing",
+          "done": false
+        },
+        {
+          "text": "Host: merge pins into the window arc (pins first, open dot, cap 5)",
+          "done": false
+        },
+        {
+          "text": "Host: pin click launches a new process when the window is closed, focuses when open",
+          "done": false
+        },
+        {
+          "text": "Test on the live ring with several VS Code windows and a Teams window",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "65e3d2ea-9a8b-45c6-a508-2dc84d1c3711",
+      "title": "Replace an inherited ring slot in a profile",
+      "status": "review",
+      "spec": "Goal: in a profile, remove an inherited Global slot (including a folder with its children) and optionally put something else in that position.\n\nBehavior:\n- An inherited slot gets a Remove here action in the profile ring editor.\n- Removing a folder removes it and all its children for that profile only. Global is unchanged.\n- The emptied position can then be filled with an action, a new folder, or a widget, as any empty position can.\n- A profile can restore the inherited Global slot at that position.\n- Applies to every slot type, not only folders.\n- Live ring: the position shows the profile's replacement, or is empty if none was added.\n\nOut of scope: editing Global from the profile view.\n\nStorage: reuses the existing Blank override in the profile ring (host already hid blank positions). A replacement is a normal override slot at the same position, so no host change was needed.",
+      "plan": [
+        {
+          "text": "Decide how a profile marks a hidden inherited position (existing Blank override)",
+          "done": true
+        },
+        {
+          "text": "Host: RingView.Resolve and CleanSlots honor the marker (already did)",
+          "done": true
+        },
+        {
+          "text": "Editor: Remove here and Restore on inherited slots",
+          "done": true
+        },
+        {
+          "text": "Editor: fill an emptied position with action, folder or widget",
+          "done": true
+        },
+        {
+          "text": "Test on the live ring",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "2009c463-8460-4137-8b68-53177bfd8022",
+      "title": "Trigger sensitivity for wheel and thumbwheel",
+      "status": "review",
+      "spec": "Goal: slow down or limit a wheel-type trigger so it does not overshoot, for example Ctrl+thumbwheel switching tabs one at a time.\n\nBehavior:\n- A Sensitivity control on a mapping row, shown only for wheel-type triggers: mouse wheel (all directions), thumbwheel and MX volume-type triggers. Mouse buttons do not get it.\n- Two settings: a cooldown (fire at most once per N ms; extra ticks in that window are dropped) and a divider (fire once per N ticks).\n- Defaults to off, so existing mappings behave as today.\n- Per mapping, so Ctrl+thumbwheel can be slow while plain thumbwheel stays fast.\n\nOut of scope: acceleration curves, per-app global sensitivity.\n\nOpen: exact ranges and labels for the controls; whether the held-state swallow in InputEngine needs changes (dropped ticks must still be consumed, not passed through).",
+      "plan": [
+        {
+          "text": "Add cooldown and divider fields to the macro model and bridge rows",
+          "done": true
+        },
+        {
+          "text": "InputEngine: apply them in HandleWheel and the MX thumbwheel path, still swallowing dropped ticks",
+          "done": true
+        },
+        {
+          "text": "Editor: Sensitivity control on wheel-type rows",
+          "done": true
+        },
+        {
+          "text": "Export/import carries the fields (they are part of MacroDef)",
+          "done": true
+        },
+        {
+          "text": "Test on the live wheel and thumbwheel",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "da362db1-863d-413b-ab95-d07de2fbc2ae",
+      "title": "Open the AppKeys editor from an action",
+      "status": "review",
+      "spec": "Goal: open the AppKeys editor from a trigger or ring node. Today an App block pointing at AppKeys.exe does nothing, because a second launch hits the single-instance mutex in Program.cs and exits silently.\n\nBehavior:\n- A second launch signals the running instance to show the editor, then exits. This covers the --settings argument and a plain launch with no argument (for example from the Start menu).\n- --settings opens the editor in the running instance.\n- New AppKeys widget on the ring that opens the editor to edit profiles, for users who want it on the ring. Follows the widget registry in RingWidgets.cs.\n- If no instance is running, a launch starts the tray app as today (a plain launch from the Start menu with nothing running behaves the same as now).\n\nOut of scope: other deep links (open a specific profile), a dedicated block type.\n\nOpen: signal mechanism (named event, window message or named pipe); whether --settings with no running instance also opens the editor after start.",
+      "plan": [
+        {
+          "text": "Program.cs: second launch signals the first instance, then exits",
+          "done": true
+        },
+        {
+          "text": "TrayApp: handle the signal by calling ShowEditor",
+          "done": true
+        },
+        {
+          "text": "Parse --settings for the first-instance case (opens the editor after start)",
+          "done": true
+        },
+        {
+          "text": "RingWidgets: AppKeys widget that opens the editor",
+          "done": true
+        },
+        {
+          "text": "Editor: add the widget to the picker",
+          "done": true
+        },
+        {
+          "text": "Test with an App block, the Start menu and the ring widget",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
     }
   ]
 }

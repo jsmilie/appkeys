@@ -105,6 +105,12 @@ internal sealed partial class InputEngine : IDisposable
             return false;
         }
 
+        if (output.Throttle is { } throttle && Throttle.IsWheelTrigger(vk) && !throttle.Allow())
+        {
+            Emit(kind, vk, down, "consumed", "sensitivity: ", output);
+            return true;
+        }
+
         // Combo triggers hide the modifiers that are part of them; text outputs hide all modifiers so they never become shortcuts.
         bool suppress = mods != Mod.None || output.HidesModifiers;
         int[] toRelease = suppress ? [.. _mods.HeldKeys().Where(k => k != vk)] : [];

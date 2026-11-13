@@ -3,7 +3,8 @@ namespace AppKeys;
 /// <summary>One block in a macro. Value is a key or combo, text, milliseconds, a mouse button, a wheel direction or an exe path (env vars allowed), depending on Type. Amount applies to wheel blocks only; Args to app blocks only.</summary>
 internal sealed record MacroAction(string Type, string Value, int? Delay = null, int? Amount = null, string? Args = null);
 
-internal sealed record MacroDef(string Mode, List<MacroAction> Actions);
+/// <summary>Cooldown (ms) and Every (ticks per fire) slow a wheel-type trigger; 0 and 1 leave it unchanged.</summary>
+internal sealed record MacroDef(string Mode, List<MacroAction> Actions, int Cooldown = 0, int Every = 1);
 
 internal static class MacroTypes
 {

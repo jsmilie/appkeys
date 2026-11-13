@@ -1,6 +1,9 @@
 .macro { display: flex; flex-direction: column; gap: var(--sp-8); min-width: 0; }
 .blocks { display: flex; flex-direction: column; gap: var(--sp-6); }
 .macro-foot { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.sens-row { display: flex; flex-wrap: wrap; gap: var(--sp-12); align-items: center; }
+.sens-field { display: flex; align-items: center; gap: var(--sp-6); }
+.sens-input { width: var(--sz-72); }
 
 /* One block per line so labels, values and pauses line up across blocks. */
 .block {

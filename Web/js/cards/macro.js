@@ -8,6 +8,7 @@ import { state } from "../state.js";
 import { appValue } from "./appblock.js";
 import { hapticValue } from "./hapticblock.js";
 import { keycaps } from "./keycaps.js";
+import { isWheelTrigger, sensitivityRow } from "./sensitivity.js";
 import { wheelValue } from "./wheel.js";
 
 const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["ring", "Show action ring"]];
@@ -55,7 +56,8 @@ export function macroCell(m, index, opts = {}) {
 
   return el("div", { class: "macro", "data-index": String(index) },
     el("div", { class: "blocks" }, ...chips),
-    el("div", { class: "macro-foot" }, add, opts.slot ? null : mode));
+    el("div", { class: "macro-foot" }, add, opts.slot ? null : mode),
+    !opts.slot && isWheelTrigger(m.from) ? sensitivityRow(macro) : null);
 }
 
 function newBlock(type) {

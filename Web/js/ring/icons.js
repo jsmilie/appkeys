@@ -1,6 +1,7 @@
 import { send } from "../bridge.js";
 import { el } from "../dom.js";
 import { state } from "../state.js";
+import { widgetIcon } from "./widgets.js";
 
 let names = null;
 let loading = false;
@@ -29,12 +30,12 @@ export function ensureExeIcon(path) {
 
 /** Content for a node or button: exe icon image, Lucide glyph, or the first letter of the label. */
 export function iconContent(slot) {
-  const icon = slot.icon ?? "";
-  if (icon.startsWith("exe:")) {
-    const path = icon.slice(4);
+  const icon = slot.widget ? widgetIcon(slot) : slot.icon ?? "";
+  if (icon.startsWith("exe:") || icon === "app") {
+    const path = icon === "app" ? icon : icon.slice(4);
     ensureExeIcon(path);
     const url = state.icons[path];
-    if (url) return el("img", { class: "slot-img", src: url, alt: "" });
+    if (url) return el("img", { class: "slot-img", src: url, alt: "", draggable: "false" });
   } else {
     const glyph = glyphOf(icon);
     if (glyph) return el("span", { class: "lucide", "aria-hidden": "true" }, glyph);

@@ -21,6 +21,8 @@ internal sealed class TrayApp : ApplicationContext
 
     private Config _config = new();
     private string _engineFingerprint = "";
+    // Compiled maps per profile (the _maps instance itself keys Global); cleared whenever _config is replaced.
+    private readonly Dictionary<object, Dictionary<Trigger, Output>> _maps = [];
     private string _currentExe = "";
     private EditorForm? _editor;
     private bool _editorActive;
@@ -97,13 +99,14 @@ internal sealed class TrayApp : ApplicationContext
         }
         var fingerprint = ConfigStamp.EngineFingerprint(config);
         _config = config;
+        _maps.Clear();
         _ring.Enabled = config.ActionsRing;
         if (fingerprint == _engineFingerprint) return;
         _engineFingerprint = fingerprint;
         _watcher.Raise();
     }
 
-    private void ShowEditor()
+    internal void ShowEditor()
     {
         if (_editor is { IsDisposed: false })
         {
@@ -117,6 +120,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             _reloadTimer.Stop();
             _config = config;
+            _maps.Clear();
             _ring.Enabled = config.ActionsRing;
             _engineFingerprint = ConfigStamp.EngineFingerprint(config);
             Apply();
@@ -201,18 +205,22 @@ internal sealed class TrayApp : ApplicationContext
             : _testProfile >= 0 ? _config.Profiles.ElementAtOrDefault(_testProfile)
             : MatchProfile(_testExe);
 
-        var warnings = new List<string>();
-        var map = new Dictionary<Trigger, Output>();
-        KeyParser.Compile(_config.GlobalMacros, map, warnings);
-        if (profile is not null) KeyParser.Compile(profile.Macros, map, warnings);
-        ChainResolver.Resolve(map);
+        var cacheKey = (object?)profile ?? _maps;
+        if (!_maps.TryGetValue(cacheKey, out var map))
+        {
+            var warnings = new List<string>();
+            map = new Dictionary<Trigger, Output>();
+            KeyParser.Compile(_config.GlobalMacros, map, warnings);
+            if (profile is not null) KeyParser.Compile(profile.Macros, map, warnings);
+            ChainResolver.Resolve(map);
+            _maps[cacheKey] = map;
+            if (warnings.Count > 0)
+                _tray.ShowBalloonTip(5000, "AppKeys", string.Join("\n", warnings.Take(5)), ToolTipIcon.Warning);
+        }
         _engine.SetMap(map);
         RingHost.View = RingView.Resolve(_config.Ring, profile);
 
         _indicator.BaseText = $"AppKeys: {profile?.Name ?? "Global"}";
-
-        if (warnings.Count > 0)
-            _tray.ShowBalloonTip(5000, "AppKeys", string.Join("\n", warnings.Take(5)), ToolTipIcon.Warning);
     }
 
     private void ToggleEnabled()

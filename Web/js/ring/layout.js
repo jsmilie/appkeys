@@ -31,6 +31,18 @@ export function nodeAt(layout, i, free = []) {
 
 export const circlePoints = () => Array.from({ length: RING_COUNT }, (_, i) => nodeAt("circle", i));
 
+export const MAX_CHILDREN = 5;
+const ARC_R = 120, ARC_STEP = (28 * Math.PI) / 180;
+
+/** `count` points on an arc around `origin`, centered on direction `dir` (radians). */
+export const arcPoints = (origin, count, dir) => Array.from({ length: count }, (_, i) => {
+  const a = dir + (i - (count - 1) / 2) * ARC_STEP;
+  return { x: origin.x + ARC_R * Math.cos(a), y: origin.y + ARC_R * Math.sin(a) };
+});
+
+export const CENTER_GAP = 50;
+export const coversCenter = (p) => Math.hypot(p.x, p.y) < CENTER_GAP;
+
 /** True when moving node i to p would put it closer than MIN_GAP to another node. */
 export function overlaps(points, i, p) {
   return points.some((o, j) => j !== i && Math.hypot(o.x - p.x, o.y - p.y) < MIN_GAP);

@@ -1,7 +1,10 @@
 namespace AppKeys;
 
-/// <summary>One ring position. In a profile, Blank hides the global slot at the same position.</summary>
-internal sealed record RingSlot(int Pos, string Label, string Icon, MacroDef? Macro, bool Blank = false);
+/// <summary>One ring position. In a profile, Blank hides the global slot at the same position. A Folder has Children (one level, no folders inside) instead of a Macro. A Widget slot (an id from RingWidgets) has neither and draws its own icon.</summary>
+internal sealed record RingSlot(int Pos, string Label, string Icon, MacroDef? Macro, bool Blank = false, bool Folder = false, List<RingSlot>? Children = null, string? Widget = null, Dictionary<string, string>? Icons = null)
+{
+    public string ShownIcon() => RingWidgets.IconOf(this);
+}
 
 /// <summary>Saved location of one node in the Free layout, in device-independent pixels from the ring center.</summary>
 internal sealed record RingPoint(double X, double Y);

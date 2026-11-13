@@ -109,6 +109,13 @@ internal static class MacroCompiler
     /// <summary>Builds the output for a macro, or null when any block is invalid. A single key tap stays a plain KeyOutput.</summary>
     public static Output? Build(MacroDef def)
     {
+        var output = BuildCore(def);
+        if (output is not null && (def.Cooldown > 0 || def.Every > 1)) output.Throttle = new Throttle(def.Cooldown, def.Every);
+        return output;
+    }
+
+    private static Output? BuildCore(MacroDef def)
+    {
         var steps = new List<Step>();
         Combo? only = null;
         foreach (var a in def.Actions)

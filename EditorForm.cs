@@ -145,7 +145,7 @@ internal sealed partial class EditorForm : Form
                     break;
                 case "getIcons":
                     var paths = doc.RootElement.GetProperty("paths").EnumerateArray().Select(x => x.GetString()).OfType<string>();
-                    Post(new { type = "icons", icons = paths.Distinct().ToDictionary(p => p, IconCache.GetDataUrl) });
+                    Post(new { type = "icons", icons = paths.Distinct().ToDictionary(p => p, p => IconCache.GetDataUrl(p == RingIcons.AppIcon ? Environment.ProcessPath ?? p : p)) });
                     break;
                 case "listProcesses":
                     Post(new { type = "processes",                     processes = ExeCatalog.RunningProcesses() });

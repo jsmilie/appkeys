@@ -1,6 +1,6 @@
 ; Build: see installer\build.ps1. Pass /DAppVersion=x.y.z to override the default.
 #ifndef AppVersion
-  #define AppVersion "0.4.0"
+  #define AppVersion "0.5.0"
 #endif
 
 [Setup]
@@ -15,7 +15,11 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\publish
+#ifdef SelfContained
+OutputBaseFilename=AppKeys-Setup-{#AppVersion}-selfcontained
+#else
 OutputBaseFilename=AppKeys-Setup-{#AppVersion}
+#endif
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\AppKeys.exe
@@ -23,7 +27,11 @@ SetupIconFile=..\assets\AppKeys.ico
 WizardStyle=modern
 
 [Files]
+#ifdef SelfContained
+Source: "..\publish\app-selfcontained\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#else
 Source: "..\publish\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{group}\AppKeys"; Filename: "{app}\AppKeys.exe"
@@ -55,10 +63,12 @@ end;
 function InitializeSetup: Boolean;
 begin
   Result := True;
+#ifndef SelfContained
   if not DesktopRuntimeInstalled then
     Result := MsgBox('AppKeys needs the .NET 10 Desktop Runtime (x64), which was not found.' + #13#10 +
       'Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run setup again.' + #13#10#13#10 +
       'Install AppKeys anyway?', mbConfirmation, MB_YESNO) = IDYES;
+#endif
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

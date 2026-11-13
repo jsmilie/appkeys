@@ -11,6 +11,7 @@ internal static class Program
             // A dead process can keep the mutex alive; only defer to an instance that is still running.
             if (OtherInstanceRunning())
             {
+                if (!args.Contains("--startup")) SingleInstance.SignalRunning();
                 CrashLog.Write("second launch ignored, another instance is running");
                 return;
             }
@@ -22,6 +23,9 @@ internal static class Program
         Application.ThreadException += (_, e) => CrashLog.Write($"thread exception: {e.Exception}");
 
         var app = new TrayApp();
+        RingWidgets.OpenEditor = app.ShowEditor;
+        using var listener = SingleInstance.Listen(app.ShowEditor);
+        if (args.Contains("--settings")) SingleInstance.SignalRunning();
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             CrashLog.Write($"unhandled exception: {e.ExceptionObject}");

@@ -7,7 +7,7 @@ internal sealed partial class RingOverlay : Form
     private const double EdgePad = 34, CenterSize = 30, IconSize = 26;
     private const int OpenMs = 220;
 
-    private sealed record Node(RingSlot Slot, PointF Center, float Radius);
+    private sealed record Node(RingSlot Slot, PointF Center, float Radius, nint Window = 0, bool Focused = false);
 
     private readonly Action<RingSlot> _pick;
     private readonly System.Windows.Forms.Timer _anim = new() { Interval = 15 };
@@ -28,6 +28,8 @@ internal sealed partial class RingOverlay : Form
         StartPosition = FormStartPosition.Manual;
         Font = new Font("Segoe UI", 9f);
         _anim.Tick += (_, _) => Tick();
+        InitFolders();
+        InitWidgets();
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -49,12 +51,16 @@ internal sealed partial class RingOverlay : Form
         _pointer = pointer;
         _hover = null;
         _hoverCenter = false;
+        ResetFolders();
+        LoadWindows();
         Location = pointer;
         _ = Handle;
         Fit();
         _progress = view.Motion ? 0 : 1;
         _opened = DateTime.UtcNow;
+        StartWidgets();
         if (view.Motion) _anim.Start(); else _anim.Stop();
+        Render(); // before Show: the layered window still holds the previous full frame, which flashed for a moment on each open
         if (!Visible) Show();
         Render();
     }
@@ -62,6 +68,8 @@ internal sealed partial class RingOverlay : Form
     public void HideRing()
     {
         _anim.Stop();
+        _poll.Stop();
+        ResetFolders();
         if (Visible) Hide();
     }
 
@@ -79,9 +87,10 @@ internal sealed partial class RingOverlay : Form
 
     private void Tick()
     {
-        var t = (float)((DateTime.UtcNow - _opened).TotalMilliseconds / OpenMs);
-        if (t >= 1) { t = 1; _anim.Stop(); }
-        _progress = t;
+        var now = DateTime.UtcNow;
+        _progress = Math.Min(1f, (float)((now - _opened).TotalMilliseconds / OpenMs));
+        _kidProgress = Math.Min(1f, (float)((now - _kidsOpened).TotalMilliseconds / OpenMs));
+        if (_progress >= 1 && _kidProgress >= 1) _anim.Stop();
         Render();
     }
 
@@ -90,7 +99,7 @@ internal sealed partial class RingOverlay : Form
         float s = DeviceDpi / 96f;
         var points = Enumerable.Range(0, RingLayout.Count).Where(i => _view.Slots[i] is not null)
             .Select(i => (i, p: RingLayout.At(_view.Layout, i, _view.Points))).ToList();
-        double extent = points.Count == 0 ? 0 : points.Max(t => Math.Max(Math.Abs(t.p.X), Math.Abs(t.p.Y)));
+        double extent = Math.Max(FolderExtent(), points.Count == 0 ? 0 : points.Max(t => Math.Max(Math.Abs(t.p.X), Math.Abs(t.p.Y))));
         int half = (int)Math.Ceiling((Math.Max(extent + RingLayout.SlotSize / 2, CenterSize) + EdgePad) * s);
         var area = Screen.FromPoint(_pointer).WorkingArea;
         var x = Math.Clamp(_pointer.X - half, area.Left, Math.Max(area.Left, area.Right - 2 * half));
@@ -102,7 +111,8 @@ internal sealed partial class RingOverlay : Form
     private PointF CenterPoint => new(Width / 2f, Height / 2f);
     private float CenterRadius => (float)CenterSize / 2 * DeviceDpi / 96f;
 
-    private Node? HitNode(Point p) => _nodes.FirstOrDefault(n => Dist(p, n.Center) <= n.Radius);
+    // While a folder is open the dimmed top-level nodes are inert; only the folder and its children respond.
+    private Node? HitNode(Point p) => (_open is null ? _nodes : _kids.Append(_open)).FirstOrDefault(n => Dist(p, n.Center) <= n.Radius);
     private bool HitCenter(Point p) => Dist(p, CenterPoint) <= CenterRadius;
     private static double Dist(Point p, PointF c) => Math.Sqrt((p.X - c.X) * (p.X - c.X) + (p.Y - c.Y) * (p.Y - c.Y));
 
@@ -115,6 +125,13 @@ internal sealed partial class RingOverlay : Form
         if (node is not null && _view.Haptics) MxMaster.Current?.Haptic(_view.HapticWave, _view.HapticLevel);
         _hover = node;
         _hoverCenter = center;
+        _dwell.Stop();
+        if (center && _open is not null)
+        {
+            CloseFolder();
+            return;
+        }
+        if (node is not null && OpensArc(node)) _dwell.Start();
         Render();
     }
 
@@ -122,8 +139,21 @@ internal sealed partial class RingOverlay : Form
     {
         base.OnMouseUp(e);
         if (e.Button != MouseButtons.Left) return;
-        if (HitNode(e.Location) is { } node) _pick(node.Slot);
-        else if (HitCenter(e.Location)) HideRing();
+        if (HitNode(e.Location) is { } node)
+        {
+            if (node.Window != 0)
+            {
+                HideRing();
+                AppStep.FocusWindow(node.Window);
+            }
+            else if (!node.Slot.Folder) _pick(node.Slot);
+            else if (node == _open) CloseFolder();
+            else OpenFolder(node);
+        }
+        else if (HitCenter(e.Location))
+        {
+            if (_open is not null) CloseFolder(); else HideRing();
+        }
     }
 
     // The window is layered: Render pushes the bitmap itself, so WinForms painting is skipped.

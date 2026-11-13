@@ -13,7 +13,7 @@ internal static class ChainResolver
         var original = new Dictionary<Trigger, Output>(map);
         foreach (var (trigger, output) in original)
             if (output is KeyOutput && Follow(trigger, output, original) is { } resolved)
-                map[trigger] = resolved;
+                map[trigger] = output.Throttle is { } throttle ? new GatedOutput(resolved, throttle) : resolved;
     }
 
     /// <summary>The end of the chain, or null when it cycles, runs too deep, or has no link to follow.</summary>

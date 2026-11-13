@@ -14,6 +14,8 @@ export function openRingEditor(sel) {
   state.ring.open = true;
   state.ring.sel = sel;
   state.ring.picker = false;
+  state.ring.folder = null;
+  state.ring.child = null;
   state.ring.expanded.clear();
   document.querySelector(".shell").hidden = true;
   document.getElementById("main").replaceChildren();
@@ -41,6 +43,8 @@ export function renderRing() {
   profile.addEventListener("change", () => {
     state.ring.sel = profile.value === "global" ? "global" : Number(profile.value);
     state.ring.picker = false;
+    state.ring.folder = null;
+    state.ring.child = null;
     state.ring.expanded.clear();
     renderRing();
   });
@@ -62,7 +66,7 @@ export function renderRing() {
         stage,
         el("p", { class: "note ring-note" }, global
           ? `${slotCount()} of 8 positions used. Click a dot to add or edit one.${ring.layout === "free" ? " Drag nodes to place them." : ""}`
-          : "Positions and layout come from Global. Override or blank a slot for this profile.")),
+          : "Positions and layout come from Global. Override or remove a slot for this profile.")),
       panel));
   refreshStage();
   renderPanel(panel, renderRing, refreshStage);

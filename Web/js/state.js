@@ -11,7 +11,7 @@ export const state = {
   page: "profiles",
   foreground: null,
   test: { on: false, target: "global", rows: [] },
-  ring: { open: false, sel: "global", slot: 0, expanded: new Set(), picker: false },
+  ring: { open: false, sel: "global", slot: 0, expanded: new Set(), picker: false, pickWidget: false, pickState: null, actionChild: null, folder: null, child: null },
 };
 
 export const isGlobal = () => state.sel === "global";

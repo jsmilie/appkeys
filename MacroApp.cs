@@ -39,17 +39,22 @@ internal sealed class AppStep(string path, string args, int after) : Step(after)
                         ShowWindow(hwnd, SwMinimize);
                         return true;
                     }
-                    if (IsIconic(hwnd)) ShowWindow(hwnd, SwRestore);
-                    // Windows only lets the process that got the last input take the foreground; an injected key counts as input.
-                    Injector.SendKey(UnassignedVk, false);
-                    Injector.SendKey(UnassignedVk, true);
-                    SetForegroundWindow(hwnd);
+                    FocusWindow(hwnd);
                     return true;
                 }
                 catch (InvalidOperationException) { }
             }
         }
         return false;
+    }
+
+    public static void FocusWindow(nint hwnd)
+    {
+        if (IsIconic(hwnd)) ShowWindow(hwnd, SwRestore);
+        // Windows only lets the process that got the last input take the foreground; an injected key counts as input.
+        Injector.SendKey(UnassignedVk, false);
+        Injector.SendKey(UnassignedVk, true);
+        SetForegroundWindow(hwnd);
     }
 
     private void Start(string full)

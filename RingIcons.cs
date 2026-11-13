@@ -6,6 +6,8 @@ namespace AppKeys;
 internal static class RingIcons
 {
     public const string ExePrefix = "exe:";
+    /// <summary>Icon name for AppKeys' own exe icon; the editor sends the same name in getIcons.</summary>
+    public const string AppIcon = "app";
     private static readonly string FontDir = Path.Combine(AppContext.BaseDirectory, "Web", "fonts");
     private static PrivateFontCollection? _fonts;
     private static Dictionary<string, int>? _codes;
@@ -36,9 +38,12 @@ internal static class RingIcons
     /// <summary>Draws the icon centered in a square. Falls back to the first letter of the label.</summary>
     public static void Draw(Graphics g, RectangleF box, string icon, string label, Color ink)
     {
+        if (icon == AppIcon && Environment.ProcessPath is { } self) icon = ExePrefix + self;
         if (icon.StartsWith(ExePrefix, StringComparison.Ordinal) && ExeBitmap(icon[ExePrefix.Length..]) is { } bmp)
         {
-            g.DrawImage(bmp, box);
+            using var attrs = new System.Drawing.Imaging.ImageAttributes();
+            attrs.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = ink.A / 255f });
+            g.DrawImage(bmp, Rectangle.Round(box), 0, 0, bmp.Width, bmp.Height, GraphicsUnit.Pixel, attrs);
             return;
         }
         var glyph = Glyph(icon);

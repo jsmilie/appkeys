@@ -39,8 +39,10 @@ internal sealed partial class RingOverlay
             var hot = n == _hover && _progress >= 1;
             var c = new PointF(origin.X + (n.Center.X - origin.X) * e, origin.Y + (n.Center.Y - origin.Y) * e);
             var r = n.Radius * Math.Max(e, 0.05f);
-            DrawNode(g, s, n, c, r, hot, alpha);
+            DrawNode(g, s, n, c, r, hot, _open is not null && n != _open ? alpha * DimAlpha : alpha);
+            DrawBadge(g, s, n, c, r, _open is not null ? alpha * DimAlpha : alpha);
         }
+        if (_open is not null) DrawKids(g, s);
         DrawCenter(g, s);
         if (_hover is { Slot.Label.Length: > 0 } h && _progress >= 1) DrawLabel(g, s, h);
     }
@@ -58,7 +60,8 @@ internal sealed partial class RingOverlay
             using var sheen = new LinearGradientBrush(rect, Fade(Color.FromArgb(sheenAlpha, 255, 255, 255), alpha), Fade(Color.FromArgb(0, 255, 255, 255), alpha), 90f);
             g.FillEllipse(sheen, RectangleF.Inflate(rect, -r * 0.12f, -r * 0.12f).WithHeight(r * 0.9f));
         }
-        using var pen = new Pen(Fade(hot ? look.Accent : look.Edge, alpha), (hot ? 2.5f : 1.25f) * s);
+        var lit = hot || n.Focused;
+        using var pen = new Pen(Fade(lit ? look.Accent : look.Edge, alpha), (lit ? 2.5f : 1.25f) * s);
         g.DrawEllipse(pen, rect);
         if (hot)
         {
@@ -66,7 +69,7 @@ internal sealed partial class RingOverlay
             g.DrawEllipse(glow, RectangleF.Inflate(rect, 3 * s, 3 * s));
         }
         var box = (float)IconSize * s * (r / n.Radius);
-        RingIcons.Draw(g, new RectangleF(c.X - box / 2, c.Y - box / 2, box, box), n.Slot.Icon, n.Slot.Label, Fade(look.Ink, alpha));
+        RingIcons.Draw(g, new RectangleF(c.X - box / 2, c.Y - box / 2, box, box), n.Slot.ShownIcon(), n.Slot.Label, Fade(look.Ink, alpha));
     }
 
     private void DrawLabel(Graphics g, float s, Node n)

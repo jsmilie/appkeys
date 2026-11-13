@@ -12,6 +12,8 @@ export const MOUSE_LABELS = {
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
 export const MAX_PATH = 260; // keep in sync with MacroTypes.MaxPath
 export const MAX_ARGS = 1000; // keep in sync with MacroTypes.MaxArgs
+export const MAX_COOLDOWN = 2000; // keep in sync with Throttle.MaxCooldown
+export const MAX_EVERY = 20; // keep in sync with Throttle.MaxEvery
 export const MAX_WAVEFORM = 14; // keep in sync with MacroTypes.MaxWaveform
 export const DEFAULT_HAPTIC_LEVEL = 50; // keep in sync with MacroTypes.DefaultHapticLevel
 // Logitech's names for the haptic feature waveforms; the index is the waveform id.

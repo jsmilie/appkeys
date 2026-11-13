@@ -59,7 +59,7 @@ internal static class ConfigMapper
     internal static MacroDef? CleanMacro(MacroDef macro)
     {
         var actions = macro.Actions?.Where(a => !string.IsNullOrWhiteSpace(a.Value)).ToList();
-        return actions is { Count: > 0 } ? new MacroDef(macro.Mode ?? MacroTypes.Once, actions) : null;
+        return actions is { Count: > 0 } ? new MacroDef(macro.Mode ?? MacroTypes.Once, actions, Math.Clamp(macro.Cooldown, 0, Throttle.MaxCooldown), Math.Clamp(macro.Every, 1, Throttle.MaxEvery)) : null;
     }
 
     private static RingConfig CleanRing(RingConfig? ring)
