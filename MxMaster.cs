@@ -4,7 +4,7 @@ namespace AppKeys;
 /// Reads MX Master 4 controls that never produce mouse input: the Actions Ring and three extra buttons (HID++ ReprogControlsV4)
 /// and the thumb wheel (ThumbWheel 0x2150). AppKeys diverts them and receives notifications; the diverts are cleared again on stop.
 /// </summary>
-internal sealed class MxMaster : IDisposable
+internal sealed partial class MxMaster : IDisposable
 {
     private static readonly Dictionary<ushort, int> ButtonTriggers = new()
     {
@@ -26,10 +26,17 @@ internal sealed class MxMaster : IDisposable
     private CancellationTokenSource? _cts;
     private Task? _run;
     private HidppChannel? _channel;
-    private byte _device, _buttons, _wheel;
+    private byte _device, _buttons, _wheel, _haptic;
 
     /// <param name="changed">Called on the creating (UI) thread with a trigger code and true for press, false for release.</param>
-    public MxMaster(Action<int, bool> changed) => _changed = changed;
+    public MxMaster(Action<int, bool> changed)
+    {
+        _changed = changed;
+        Current = this;
+    }
+
+    /// <summary>The running instance, so macros and the ring can pulse the mouse without a reference to the tray.</summary>
+    public static MxMaster? Current { get; private set; }
 
     public bool Enabled
     {
@@ -58,7 +65,11 @@ internal sealed class MxMaster : IDisposable
         _run = null;
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Stop();
+        if (Current == this) Current = null;
+    }
 
     private async Task Run(CancellationToken ct)
     {
@@ -111,6 +122,7 @@ internal sealed class MxMaster : IDisposable
                 if (await FindRingFeature(channel, index).ConfigureAwait(false) is not { } feature) continue;
                 (_device, _buttons) = (index, feature);
                 _wheel = await FeatureIndex(channel, index, ThumbWheel).ConfigureAwait(false) ?? 0;
+                _haptic = await FeatureIndex(channel, index, HapticFeature).ConfigureAwait(false) ?? 0;
                 return channel;
             }
             channel.Dispose();

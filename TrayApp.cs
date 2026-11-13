@@ -122,6 +122,7 @@ internal sealed class TrayApp : ApplicationContext
             Apply();
         };
         _editor.TestModeRequested += SetTestMode;
+        _editor.HapticRequested += (waveform, level) => _ring.Haptic(waveform, level);
         _editor.KeyCaptureRequested += on =>
         {
             if (!on)
@@ -204,7 +205,9 @@ internal sealed class TrayApp : ApplicationContext
         var map = new Dictionary<Trigger, Output>();
         KeyParser.Compile(_config.GlobalMacros, map, warnings);
         if (profile is not null) KeyParser.Compile(profile.Macros, map, warnings);
+        ChainResolver.Resolve(map);
         _engine.SetMap(map);
+        RingHost.View = RingView.Resolve(_config.Ring, profile);
 
         _indicator.BaseText = $"AppKeys: {profile?.Name ?? "Global"}";
 

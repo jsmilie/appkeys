@@ -2,6 +2,7 @@ import { send } from "./bridge.js";
 import { renderLog, setTest, testCard } from "./cards/test.js";
 import { el } from "./dom.js";
 import { exportScope, startImport } from "./exchange.js";
+import { hapticCard } from "./cards/haptic.js";
 import { indicatorCard } from "./cards/indicators.js";
 import { probeCard, stopProbe } from "./cards/probe.js";
 import { ringCard } from "./cards/ring.js";
@@ -39,6 +40,7 @@ export function renderSettings(main) {
     testCard(rerender),
     indicatorCard(),
     ringCard(),
+    hapticCard(),
     probeCard(),
     exchangeCard());
   renderLog();

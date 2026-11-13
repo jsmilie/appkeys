@@ -19,7 +19,7 @@ internal sealed partial class InputEngine
                 bool up = msg is 0x101 or 0x105;
                 if (s.dwExtraInfo != Marker)
                 {
-                    if (MediaCapture is { } capture && s.vkCode is >= 0xA6 and <= 0xB3)
+                    if (MediaCapture is { } capture && s.vkCode is (>= 0xA6 and <= 0xB3) or 0x2C)
                     {
                         if (down) capture(ModKeys.KeyName((int)s.vkCode));
                         return 1;
@@ -56,6 +56,9 @@ internal sealed partial class InputEngine
             if (code >= 0)
             {
                 var s = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+                // A click outside the ring dismisses it and still reaches the app. Middle and X buttons can be triggers, so they are left to their own mapping.
+                if ((int)wParam is 0x201 or 0x204 && s.dwExtraInfo != Marker && RingHost.IsOpen && !RingHost.Contains(new Point(s.x, s.y)))
+                    Defer(RingHost.Close);
                 int vk = 0;
                 bool down = false;
                 switch ((int)wParam)

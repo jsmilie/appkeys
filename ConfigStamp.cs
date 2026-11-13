@@ -6,15 +6,16 @@ namespace AppKeys;
 internal static class ConfigStamp
 {
     public static string Fingerprint(Profile p) =>
-        JsonSerializer.Serialize(new { p.Name, p.Exe, p.ExePaths, p.Macros });
+        JsonSerializer.Serialize(new { p.Name, p.Exe, p.ExePaths, p.Macros, p.Ring });
 
-    public static string GlobalFingerprint(Config c) => JsonSerializer.Serialize(c.GlobalMacros);
+    public static string GlobalFingerprint(Config c) => JsonSerializer.Serialize(new { c.GlobalMacros, c.Ring });
 
     public static string EngineFingerprint(Config c) =>
         JsonSerializer.Serialize(new
         {
             c.GlobalMacros,
-            Profiles = c.Profiles.Select(p => new { p.Name, p.Exe, p.Macros }),
+            c.Ring,
+            Profiles = c.Profiles.Select(p => new { p.Name, p.Exe, p.Macros, p.Ring }),
         });
 
     /// <summary>Fills missing ids and times on a freshly loaded config. Returns true if anything changed.</summary>

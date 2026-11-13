@@ -1,4 +1,4 @@
-.modal-scrim { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--scrim); }
+.modal-scrim { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--scrim); }
 .modal {
   display: flex; flex-direction: column; width: var(--dialog-w); max-width: calc(100% - var(--sp-40)); max-height: var(--dialog-max-h);
   background: var(--panel); border: var(--bw) solid var(--line-strong); border-radius: var(--r-12); box-shadow: var(--shadow-modal);

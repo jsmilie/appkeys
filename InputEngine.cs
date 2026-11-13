@@ -77,6 +77,12 @@ internal sealed partial class InputEngine : IDisposable
         }
 
         // Key-up and repeats for a trigger we already pressed must be consumed even after a profile switch.
+        if (vk == 0x1B && RingHost.IsOpen && !_held.ContainsKey(vk))
+        {
+            if (down) Defer(RingHost.Close);
+            return down;
+        }
+
         if (_held.TryGetValue(vk, out var held))
         {
             if (down)

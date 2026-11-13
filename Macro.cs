@@ -7,13 +7,15 @@ internal sealed record MacroDef(string Mode, List<MacroAction> Actions);
 
 internal static class MacroTypes
 {
-    public const string Tap = "tap", Down = "down", Up = "up", Text = "text", Delay = "delay", Click = "click", Wheel = "wheel", App = "app";
+    public const string Tap = "tap", Down = "down", Up = "up", Text = "text", Delay = "delay", Click = "click", Wheel = "wheel", App = "app", Ring = "ring", Haptic = "haptic";
     public const string Once = "once", Hold = "hold", Toggle = "toggle";
     public const int DefaultDelay = 50;
     public const int MaxText = 225;
     public const int MaxWheel = 100;
     public const int MaxPath = 260;
     public const int MaxArgs = 1000;
+    public const int MaxWaveform = 14;
+    public const int DefaultHapticLevel = 50;
 }
 
 /// <summary>Turns the pre-macro Map and Types fields into macros so existing profiles keep working.</summary>

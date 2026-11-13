@@ -1069,55 +1069,71 @@
     {
       "id": "6351d35e-3200-4a9d-9362-d9ea63d7fe09",
       "title": "Radial action ring",
-      "status": "backlog",
-      "spec": "Goal: a radial overlay at the pointer, like the Logi Options+ Actions Ring (icon circles around a center close button, label on hover). Each slot runs a macro.\n\nAgreed:\n- Opens from a new macro block type 'ring', shown in the editor as \"Show Action Ring\", so any trigger (key, mouse button, MX Red, Actions Ring button) can open it. Opens at the pointer, kept on screen.\n- Native WinForms window with GDI+ painting, like MacroOverlay. It never takes focus, so macros hit the app you were in.\n- Closes on a slot click, Esc, a click outside, or pressing the trigger again. Center is a close button. Hover shows the slot label.\n- Up to 8 positions. Only the global ring creates the number and positions of slots.\n- Dashed placeholders for empty positions appear only in the editor UI, never in the live ring (the live ring shows filled slots only).\n- Layout is global only; profiles inherit it. Options: circle, square, oval, star, free placement. Nodes sit at equal distances around the shape. Square = 4 corners plus 4 edge midpoints. Star = 4 outer points alternating with 4 inner points. Oval = circle stretched wider than tall. In the editor, every position shows as a small node; clicking an empty node expands it into a full-size dashed placeholder circle.\n- Switching layout keeps each slot in order and moves it to the new position. Free placement starts from the circle coordinates; nodes can be dragged to another location, saved per node. Nodes may not overlap and must stay within a limited area around the center (no snapping).\n- Each slot has a label, an icon and a macro. Icons: Lucide, bundled as one TTF (GDI+ draws it through PrivateFontCollection, the editor picker loads it with @font-face); an exe icon is also allowed.\n- Per-profile override works by position: a profile slot replaces the global slot at the same position; positions the profile leaves empty show the global slot (peek-through). A profile slot can be an explicit blank that hides the global slot. A profile cannot add or remove positions.\n\nEditor (agreed): a dedicated full-screen Ring editor, reachable only from the Options button on the Show Action Ring block (no sidebar, Settings or card entry). There is one ring, so every Show Action Ring block opens the same screen. It opens on the tab of the profile that owns the block (Global if the block is global).\n- Back arrow returns to the page you came from.\n- Top bar: profile switcher listing Global plus existing profiles. No add-profile control on this screen. Layout picker beside it; editable only on the Global tab, read-only on profile tabs.\n- Center: ring preview with nodes, dashed placeholders and drag in Free layout. On a profile tab, slots show as inherited, overridden or blank, with Reset to global.\n- Side panel: slot editor for the selected node (label, icon, macro) reusing the existing macro editor.\n- Built from the real Web/ tokens and classes (new ring.css, tokens only).\n\nOut of scope for v1: G HUB-style categorized action palette, widgets, scroll-over-slot behavior, keyboard navigation.\n\nNot decided: exact visual style (colors, sizes follow tokens and MacroOverlay palette), node sizes, and the exact free-placement bound radius. I will propose these at build time.",
+      "status": "review",
+      "spec": "Goal: a radial overlay at the pointer, like the Logi Options+ Actions Ring (icon circles around a center close button, label on hover). Each slot runs a macro.\n\nAgreed:\n- Opens from a new macro block type 'ring', shown in the editor as \"Show Action Ring\", so any trigger (key, mouse button, MX Red, Actions Ring button) can open it. Opens at the pointer, kept on screen.\n- Native WinForms window with GDI+ painting, like MacroOverlay. It never takes focus, so macros hit the app you were in.\n- Closes on a slot click, Esc, a click outside, or pressing the trigger again. Center is a close button. Hover shows the slot label.\n- Up to 8 positions. Only the global ring creates the number and positions of slots.\n- Dashed placeholders for empty positions appear only in the editor UI, never in the live ring (the live ring shows filled slots only).\n- Layout is global only; profiles inherit it. Options: circle, square, oval, star, free placement. Nodes sit at equal distances around the shape. Square = 4 corners plus 4 edge midpoints. Star = 4 outer points alternating with 4 inner points. Oval = circle stretched wider than tall. In the editor, every position shows as a small node; clicking an empty node expands it into a full-size dashed placeholder circle.\n- Switching layout keeps each slot in order and moves it to the new position. Free placement starts from the circle coordinates; nodes can be dragged to another location, saved per node. Nodes may not overlap and must stay within a limited area around the center (no snapping).\n- Each slot has a label, an icon and a macro. Icons: Lucide, bundled as one TTF (GDI+ draws it through PrivateFontCollection, the editor picker loads it with @font-face); an exe icon is also allowed.\n- Per-profile override works by position: a profile slot replaces the global slot at the same position; positions the profile leaves empty show the global slot (peek-through). A profile slot can be an explicit blank that hides the global slot. A profile cannot add or remove positions.\n- New remaps and new ring slots start with no blocks; the user adds one with Add block.\n\nLook (agreed):\n- Global only, profiles inherit it. Chosen from presets in the ring editor beside Layout (editable on the Global tab, read-only on profile tabs). No free-form colors in v1.\n- Presets: Glass (default, translucent dark with a light sheen), Solid (opaque dark), Light (translucent white, dark icons), Violet (glass with a purple-tinted body).\n- Slots are translucent glass with a gradient fill, edge highlight and a hover gradient plus glow. The live ring is a per-pixel-alpha layered window.\n- Open animation: slots spring out from the center. An Animate toggle (global) turns it off; the preset does not control it.\n- The editor preview uses the same preset colors so the editor and live ring match.\n\nEditor (agreed): a dedicated full-screen Ring editor, reachable only from the Options button on the Show Action Ring block (no sidebar, Settings or card entry). There is one ring, so every Show Action Ring block opens the same screen. It opens on the tab of the profile that owns the block (Global if the block is global).\n- Back arrow returns to the page you came from.\n- Top bar: profile switcher listing Global plus existing profiles. No add-profile control on this screen. Layout and Look pickers beside it; editable only on the Global tab, read-only on profile tabs.\n- Center: ring preview with nodes, dashed placeholders and drag in Free layout. On a profile tab, slots show as inherited, overridden or blank, with Reset to global.\n- Side panel: slot editor for the selected node (label, icon, macro) reusing the existing macro editor.\n- Built from the real Web/ tokens and classes (new ring.css, tokens only).\n\nOut of scope for v1: G HUB-style categorized action palette, widgets, scroll-over-slot behavior, keyboard navigation, free-form colors.\n\nNot decided: free-placement bound radius beyond the current 160 px limit.",
       "plan": [
         {
           "text": "Config model: global Ring (layout, up to 8 slots with label, icon, macro, position) plus per-profile slot overrides with a blank flag; peek-through resolver; ConfigMapper DTOs and JSON compatibility",
-          "done": false
+          "done": true
         },
         {
           "text": "Macro block 'ring' (\"Show Action Ring\"): MacroTypes constant, step class, compiler, keys.js constant kept in sync",
-          "done": false
+          "done": true
         },
         {
           "text": "Layout geometry: circle, square, oval, star, free; equal spacing around the shape; free placement bounds and no-overlap rule; shared by host and editor",
-          "done": false
+          "done": true
         },
         {
           "text": "RingOverlay window: native painting of filled slots only, hover label, center close, no-activate, kept on screen",
-          "done": false
+          "done": true
         },
         {
           "text": "Input handling: slot click runs the macro; Esc, outside click and trigger press close; engine state while the ring is open",
-          "done": false
+          "done": true
         },
         {
           "text": "Bundle Lucide TTF: license file, PrivateFontCollection loading, icon name to glyph map",
-          "done": false
+          "done": true
         },
         {
           "text": "Ring editor screen: route from the block's Options button, back arrow, profile switcher (no add), layout picker (Global only), new ring.css and tokens",
-          "done": false
+          "done": true
         },
         {
           "text": "Ring editor preview: nodes that expand into dashed placeholders, drag in Free layout, inherited/overridden/blank states, Reset to global",
-          "done": false
+          "done": true
         },
         {
           "text": "Ring editor slot panel: label, icon picker, macro editor reuse, blank toggle on profiles",
-          "done": false
+          "done": true
         },
         {
           "text": "Exe icon as slot icon via the existing icon extraction",
-          "done": false
+          "done": true
         },
         {
-          "text": "Build and test: open from key and MX button, pick a slot, close paths, layouts, override and blank, multi-monitor and DPI",
+          "text": "Glass look: per-pixel-alpha layered overlay, gradient slots, hover glow, spring-open animation",
+          "done": true
+        },
+        {
+          "text": "Look presets: RingLook.cs presets, style and motion on the ring config, overlay uses the preset",
+          "done": true
+        },
+        {
+          "text": "Look picker and Animate toggle in the ring editor (Global only); editor preview uses preset tokens",
+          "done": true
+        },
+        {
+          "text": "New remaps and ring slots start with no blocks",
+          "done": true
+        },
+        {
+          "text": "Build and test on the live app: open from key and MX button, pick a slot, close paths, layouts, presets, animation, override and blank, multi-monitor and DPI",
           "done": false
         }
       ],
-      "branch": ""
+      "branch": "feat/active-window-banner"
     },
     {
       "id": "539d852a-cac6-40a4-a398-48f50812c227",
@@ -1236,15 +1252,164 @@
     },
     {
       "id": "8369c11d-a85b-4e50-b7bf-e61728d1d816",
-      "title": "MX Master 4 haptic feedback",
-      "status": "backlog",
-      "spec": "Idea, not refined. The MX Master 4 reports HID++ feature 0x19B0 (index 11 on the tested device, Bolt). Not probed yet, so function numbers and the waveform list are unknown. First step: a haptic test in Settings (probe the feature, list what it supports, trigger a pulse from a button). Later candidates, only if the user agrees: pulse when a mapping fires or on profile switch, haptic intensity setting. Options+ may also control this feature. Needs refinement before build.",
+      "title": "MX Master 4 haptic test bench",
+      "status": "review",
+      "spec": "Goal:\nA test bench in Settings to feel and tune the MX Master 4 haptic motor in isolation. It is not where haptic behavior is configured; the ring hover haptic and the haptic action block own their own waveform and intensity.\n\nSpike result (verified by the user): HID++ feature 0x19B0 works. Function 4 with a waveform id (0-14) plays a distinct pulse per id. Function 1 reads the config.\n\nAgreed behavior:\n- New Haptic section in Settings, replacing the spike's Haptic test button on the Logitech probe card.\n- An intensity slider the user moves up and down. AppKeys writes the intensity to the mouse (Solaar format: function 2, [enable, level 0-100]; untested here, verify on the device).\n- One button per waveform, labeled with its number 0 to 14, to trigger it.\n- Intensity and waveform act on the connected MX Master 4 only. With no mouse connected they do nothing and show no error.\n- The bench settings do not persist and do not feed the ring or the action block (supersedes the earlier decision to persist).\n- The haptic class built here is reused by the ring hover and the haptic action block.\n\nOut of scope:\n- Ring hover haptics (card: Ring enhancements: hover haptics).\n- The haptic action block (card: Haptic action block).\n- Waveform names.\n- Restoring the Options+ intensity when AppKeys exits.",
       "plan": [
         {
-          "text": "Add a haptic test to Settings: probe feature 0x19B0, log its functions, and trigger a pulse from a button",
+          "text": "Reusable haptic class on the MxMaster channel: write intensity (function 2), play waveform (function 4), silent when no mouse",
+          "done": true
+        },
+        {
+          "text": "Add a Haptic section to Settings: intensity slider and buttons 0-14",
+          "done": true
+        },
+        {
+          "text": "Remove the spike's HapticTest.cs and the Haptic test button from the probe card",
+          "done": true
+        },
+        {
+          "text": "Test on the MX Master 4: slider changes strength, each button plays (user to verify)",
           "done": false
         }
       ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "f9d25dae-5d58-45d5-b001-8bccec5aab23",
+      "title": "Bug: Print Screen cannot be captured as a key in the editor",
+      "status": "review",
+      "spec": "Bug:\nPressing Print Screen while a key capture is active (Tap or key block, trigger) does nothing. Windows never delivers the Print Screen key-down to the page, so the editor never sees it, and it may open the Snipping Tool instead.\n\nFix:\nWhile a capture is active the keyboard hook swallows Print Screen (VK 0x2C) the same way it swallows browser and media keys, and posts mediaKey with the name PrintScreen. ModKeys.KeyName returns PrintScreen for it.\n\nAcceptance criteria:\n- Capturing a Tap block, a Hold or Release block and a trigger accepts Print Screen, with or without modifiers held.\n- The Snipping Tool does not open during capture.\n- A saved PrintScreen mapping parses and runs.\n\nOut of scope:\n- Other keys the page cannot see.",
+      "plan": [
+        {
+          "text": "Swallow VK 0x2C in the capture branch of the keyboard hook and report it as mediaKey",
+          "done": true
+        },
+        {
+          "text": "ModKeys.KeyName returns PrintScreen for 0x2C",
+          "done": true
+        },
+        {
+          "text": "Test capture as tap output and as trigger on the live app",
+          "done": false
+        },
+        {
+          "text": "Test that a PrintScreen remap runs",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "850eb734-5a4e-4f57-9957-e4dc3683134e",
+      "title": "Chain remaps (MX Red to F13 to Alt+Left)",
+      "status": "review",
+      "spec": "Goal:\nWhen one remap outputs a key that is itself a trigger in another remap, the first remap runs the second one's macro. Today the injected key carries Marker, so the hooks ignore it and the chain never fires (MX Red mapped to F13, F13 mapped to Alt+Left sends a plain F13).\n\nAgreed behavior:\n- Resolved when TrayApp.Apply() builds the merged map, not at keypress time. The loop guard (Marker) is unchanged.\n- Applies to plain remaps only: a macro that is a single Tap of one key (or key with modifiers). If that key, with its modifiers, matches another trigger in the same merged map, the first mapping takes the second one's macro. Modifiers are included: MX Red to Ctrl+F13 chains to a Ctrl+F13 mapping.\n- Follows chains up to a fixed depth. A cycle (A to B, B to A) stops and stays a plain remap.\n- Works across Global and the profile map. A profile mapping wins over Global, as it does now.\n- Macros that tap a key inside a longer macro do not chain.\n- A chained key is not sent to Windows, so apps that listen for the intermediate key (for example F13) do not see it.\n\nAcceptance criteria:\n- MX Red to F13 and F13 to Alt+Left: pressing MX Red sends Alt+Left.\n- MX Red to Ctrl+F13 chains to a Ctrl+F13 mapping.\n- A three-step chain resolves to the last macro.\n- A cycle does not hang or loop and keeps the plain remap.\n- A chain through Global and a profile resolves using the profile's mapping for the shared key.\n- A mapping with no matching trigger is unchanged.\n\nOut of scope:\n- Re-running injected keys through the engine.\n- Chaining through steps inside longer macros.",
+      "plan": [
+        {
+          "text": "Chain resolver in a new file: follow single-tap remaps through the merged map, depth limit, cycle stop",
+          "done": true
+        },
+        {
+          "text": "Call the resolver from TrayApp.Apply() before InputEngine.SetMap",
+          "done": true
+        },
+        {
+          "text": "Test: two-step, three-step, cycle, Global plus profile, no match, modifiers",
+          "done": true
+        },
+        {
+          "text": "Check the Test page and indicator still show the original trigger",
+          "done": true
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "b341a4e3-8eeb-432c-b96f-7f823aa712ab",
+      "title": "Ring enhancements: hover haptics",
+      "status": "review",
+      "spec": "Goal:\nThe MX Master 4 gives a haptic pulse when the cursor moves onto an item in the Actions Ring.\n\nAgreed behavior:\n- Pulse on hover only. No pulse on click or on ring open.\n- The center node does not pulse.\n- Managed in the ring configuration, global, next to Animate: a Haptics toggle (default on), a waveform (0 to 14) and an intensity.\n- The intensity lives with the ring, not in the Settings haptic test bench (supersedes the earlier decision).\n- With no MX Master 4 connected, nothing happens and no error shows.\n\nDepends on: MX Master 4 haptic test bench (shared haptic class).\n\nOut of scope:\n- Click or open haptics.\n- The haptic action block (separate card).",
+      "plan": [
+        {
+          "text": "Add Haptics (default on), waveform (0-14) and intensity to RingConfig, RingView, ConfigMapper (validate) and the bridge DTO",
+          "done": true
+        },
+        {
+          "text": "Ring editor: Haptics toggle, waveform select and intensity slider next to Animate, disabled on profile tabs like the other global options",
+          "done": true
+        },
+        {
+          "text": "Pulse from RingOverlay when the hovered item changes, skipping the center",
+          "done": true
+        },
+        {
+          "text": "Test on the live ring with the MX Master 4",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "2db1d40c-e51e-4447-a0b0-92a53a2f8750",
+      "title": "Haptic action block",
+      "status": "review",
+      "spec": "Goal:\nA new macro block type that fires an MX Master 4 haptic pulse, so any remap or ring slot can include haptic feedback.\n\nAgreed behavior:\n- New block type \"haptic\" in the macro editor with a waveform option (0 to 14) and an intensity option (0 to 100, default 50).\n- On the bridge: type haptic, value is the waveform, amount is the intensity.\n- Allowed in remaps and in ring slot macros.\n- With no mouse connected the block does nothing and the macro continues. The delay after the block applies like other blocks.\n- Managed in the macro editor like other blocks; no global setting.\n- Defaults follow the recommendations on the card, accepted when the user asked to build it.\n\nDepends on: MX Master 4 haptic test bench (shared haptic class).\n\nOut of scope:\n- Ring hover haptics (separate card).",
+      "plan": [
+        {
+          "text": "Add MacroTypes.Haptic and a HapticStep in MacroSteps, validated in MacroCompiler and ConfigMapper",
+          "done": true
+        },
+        {
+          "text": "Editor block with waveform and intensity controls; keep limits in keys.js in sync with MacroTypes",
+          "done": true
+        },
+        {
+          "text": "Test on the MX Master 4 from a remap and from a ring slot",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "d3589b21-9f7c-4a8b-b7bd-12fde2829e42",
+      "title": "Ring settings dialog: Look and Feel tabs",
+      "status": "review",
+      "spec": "Goal:\nMove the ring's appearance and haptic options out of the crowded Action Ring top bar into a settings dialog opened from a gear button (mockup option C).\n\nAgreed:\n- A gear button in the ring editor top bar opens a dialog with two tabs.\n- Look tab: ring style as visual swatch buttons (Glass, Solid, Light, Violet, each showing a normal and a hovered node), the shape buttons (Circle, Square, Oval, Star, Free) and the Animate toggle switch. No live preview; the editor stage behind the dialog shows the result. Shape moved here from the top bar (changed after the first build).\n- Feel tab: the hover haptic as a toggle switch, a named waveform select, an intensity slider with a value readout, and a Try button.\n- Icons for each node are still chosen when configuring that position, not in this dialog.\n- On profile tabs the dialog opens read-only with a note that the values come from Global.\n- All 15 waveforms (0 to 14) stay, in the dialog, the Settings test bench and the haptic block.\n- Each waveform shows Logitech's name, with no number: Sharp state change, Damp state change, Sharp collision, Damp collision, Subtle collision, Happy alert, Angry alert, Completed, Square, Wave, Firework, Mad, Knock, Jingle, Ringing (ids 0 to 14).\n- The dialog saves on every change like the rest of the editor. Try plays the current values.\n- Layouts wrap on narrow widths (dialog, top bar and test bench buttons).\n\nOut of scope:\n- Custom waveforms (separate card).",
+      "plan": [
+        {
+          "text": "Waveform names list in keys.js (ids 0 to 14); use it in the haptic block picker and the Settings test bench",
+          "done": true
+        },
+        {
+          "text": "Ring settings dialog (gear in the top bar) with Look and Feel tabs; remove Look, Animate and haptic fields from the top bar",
+          "done": true
+        },
+        {
+          "text": "Feel tab: toggle, named waveform select, intensity, Try button; read-only with a Global note on profile tabs",
+          "done": true
+        },
+        {
+          "text": "Dialog styles in tokens/CSS, keyboard and focus handling (Esc closes, focus returns to gear)",
+          "done": true
+        },
+        {
+          "text": "Check the editor in the browser preview",
+          "done": true
+        },
+        {
+          "text": "Test on the live app with the MX Master 4",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "ed996151-8cc3-4374-ace7-9a694fe07be2",
+      "title": "Custom haptic waveforms",
+      "status": "backlog",
+      "spec": "Goal:\nThe user can customize the haptic waveforms in the ring settings (Feel tab).\n\nAgreed so far:\n- Customization lives in the settings section.\n- Mockup ideas are being reviewed before the spec is written.\n\nTo refine (not agreed yet): what can be customized, UI approach, whether the device supports it, storage.\n\nDepends on: Ring settings dialog: Look and Feel tabs.",
+      "plan": [],
       "branch": ""
     }
   ]

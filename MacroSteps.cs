@@ -146,6 +146,13 @@ internal static class MacroCompiler
                     if (a.Value.Length > MacroTypes.MaxPath || a.Value.Any(char.IsControl)) return null;
                     step = new AppStep(a.Value.Trim(), (a.Args ?? "")[..Math.Min((a.Args ?? "").Length, MacroTypes.MaxArgs)], after);
                     break;
+                case MacroTypes.Haptic:
+                    if (!int.TryParse(a.Value, out var waveform) || waveform is < 0 or > MacroTypes.MaxWaveform) return null;
+                    step = new HapticStep(waveform, Math.Clamp(a.Amount ?? MacroTypes.DefaultHapticLevel, 0, 100), after);
+                    break;
+                case MacroTypes.Ring:
+                    step = new RingStep(after);
+                    break;
                 default:
                     return null;
             }
@@ -155,6 +162,8 @@ internal static class MacroCompiler
         if (steps.Count == 0) return null;
         if (steps.Count == 1 && only is not null && def.Mode != MacroTypes.Hold && def.Mode != MacroTypes.Toggle)
             return new KeyOutput(only);
-        return new MacroOutput(steps, def.Mode);
+        // The ring opens once per press; a looping mode would toggle it open and closed on every pass.
+        var mode = steps.Any(s => s is RingStep) ? MacroTypes.Once : def.Mode;
+        return new MacroOutput(steps, mode);
     }
 }

@@ -1,6 +1,6 @@
 ; Build: see installer\build.ps1. Pass /DAppVersion=x.y.z to override the default.
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.4.0"
 #endif
 
 [Setup]

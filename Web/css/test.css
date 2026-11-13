@@ -1,5 +1,6 @@
 .test-note { margin: 0 0 var(--sp-12); color: var(--muted); font-size: var(--fs-13); }
-.test-actions { display: flex; gap: var(--sp-10); margin-bottom: var(--sp-14); }
+.test-actions { display: flex; flex-wrap: wrap; gap: var(--sp-10); margin-bottom: var(--sp-14); }
+.check-row + .test-actions { margin-top: var(--sp-12); }
 .test-log {
   height: var(--log-height); overflow-y: auto; padding: var(--sp-8); user-select: text;
   background: var(--bg); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);

@@ -27,6 +27,8 @@ internal abstract class Output
 
 internal sealed class KeyOutput(Combo combo) : Output
 {
+    public Combo Combo => combo;
+
     public override string Describe() =>
         string.Join("+", combo.Mods.Select(ModKeys.KeyName).Append(ModKeys.KeyName(combo.Key)));
 

@@ -11,6 +11,8 @@ internal sealed class Profile
     /// <summary>Optional full path per exe name (lowercase), used only to extract icons.</summary>
     public Dictionary<string, string> ExePaths { get; set; } = [];
     public Dictionary<string, MacroDef> Macros { get; set; } = [];
+    /// <summary>Overrides of the global Action Ring by position. Positions not listed show the global slot.</summary>
+    public List<RingSlot> Ring { get; set; } = [];
     /// <summary>Legacy fields, read only to migrate old files into Macros on load.</summary>
     public Dictionary<string, string> Map { get; set; } = [];
     public Dictionary<string, string> Types { get; set; } = [];
@@ -25,6 +27,7 @@ internal sealed class Config
     public bool ShowMacroOverlay { get; set; } = true;
     /// <summary>Divert the MX Master 4 Actions Ring, extra buttons and thumb wheel so they work as triggers.</summary>
     public bool ActionsRing { get; set; } = true;
+    public RingConfig Ring { get; set; } = new();
     public Dictionary<string, string> Global { get; set; } = [];
     public Dictionary<string, string> GlobalTypes { get; set; } = [];
     public List<Profile> Profiles { get; set; } = [];

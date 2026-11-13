@@ -5,6 +5,7 @@ import { receiveProbe } from "./cards/probe.js";
 import { renderLog } from "./cards/test.js";
 import { applyStamps, showImportDialog, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
+import { renderRing } from "./ring/editor.js";
 import { render, renderForegroundStatus, renderSidebar } from "./render.js";
 import { leaveSettings, openSettings } from "./settings.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
@@ -15,9 +16,17 @@ const SAMPLE = {
   globalModified: "2026-01-05T14:30:00Z",
   showMacroOverlay: true,
   actionsRing: true,
-  global: [tap("CapsLock", "Escape")],
+  global: [tap("CapsLock", "Escape"), { from: "MxRed", macro: { mode: "once", actions: [{ type: "ring", value: "ring" }] } }],
+  ring: {
+    layout: "circle", points: [],
+    slots: [
+      { pos: 0, label: "Play/Pause", icon: "play", macro: { mode: "once", actions: [{ type: "tap", value: "MediaPlayPause" }] } },
+      { pos: 1, label: "Screenshot", icon: "camera", macro: { mode: "once", actions: [{ type: "tap", value: "Win+Shift+S" }] } },
+      { pos: 3, label: "Volume up", icon: "volume-2", macro: { mode: "once", actions: [{ type: "tap", value: "VolumeUp" }] } },
+    ],
+  },
   profiles: [
-    { id: "p1", modified: "2026-02-01T09:00:00Z", name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
+    { id: "p1", modified: "2026-02-01T09:00:00Z", name: "Browser", exe: ["chrome.exe", "msedge.exe"], ring: [{ pos: 1, label: "New tab", icon: "plus", macro: { mode: "once", actions: [{ type: "tap", value: "Ctrl+T" }] } }, { pos: 3, blank: true, label: "", icon: "", macro: null }], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
     {
       id: "p2", modified: "2026-03-10T17:45:00Z", name: "Notepad", exe: ["notepad.exe"],
       map: [{ from: "Ctrl+Shift+P", macro: { mode: "once", actions: [{ type: "text", value: "hello my dude" }, { type: "tap", value: "Enter" }, { type: "click", value: "Left" }, { type: "wheel", value: "down", amount: 3 }] } }],
@@ -53,6 +62,7 @@ if (bridge) {
     } else if (e.data.type === "icons") {
       receiveIcons(e.data.icons);
       renderSidebar();
+      if (state.ring.open) renderRing();
     } else if (e.data.type === "trace") {
       state.test.rows.push(...e.data.events);
       if (state.test.rows.length > MAX_TEST_ROWS) state.test.rows.splice(0, state.test.rows.length - MAX_TEST_ROWS);

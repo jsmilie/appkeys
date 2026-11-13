@@ -135,6 +135,22 @@
   --dialog-max-h: 80vh;
   --select-w: 150px;
 
+  /* Action Ring editor. --slot and --ring-limit mirror RingLayout.SlotSize and 2 x MaxRadius. */
+  --node: 14px;
+  --slot: 52px;
+  --ring-limit: 320px;
+  --stage-w: 440px;
+  --stage-h: 400px;
+  --sz-ring-panel: 580px;
+  --glyph: 22px;
+  --icon-cell: 36px;
+  --icon-grid-h: 200px;
+  --switch-w: 34px;
+  --switch-h: 20px;
+  --switch-knob: 14px;
+  --swatch-dot: 28px;
+  --swatch-w: 96px;
+
   /* Test log columns */
   --trace-cols: 96px 56px 150px 48px 84px 1fr;
 
@@ -142,6 +158,24 @@
   --t-fast: 0.15s;
   --t-press: 0.05s;
   --pulse-time: 1.2s;
+}
+
+/* Ring look presets for the editor preview. Mirror RingLook.cs; keep both in sync. */
+.ring-stage[data-style="glass"], .style-swatch[data-style="glass"] {
+  --rs-top: rgba(255, 255, 255, 0.37); --rs-bottom: rgba(18, 21, 28, 0.73); --rs-edge: rgba(255, 255, 255, 0.59);
+  --rs-hot-top: rgba(106, 92, 240, 0.78); --rs-hot-bottom: rgba(36, 32, 90, 0.75); --rs-accent: #7c6cff; --rs-ink: #e8eaf0;
+}
+.ring-stage[data-style="solid"], .style-swatch[data-style="solid"] {
+  --rs-top: #242936; --rs-bottom: #181c26; --rs-edge: #3a4052;
+  --rs-hot-top: #2a2f40; --rs-hot-bottom: #1f2430; --rs-accent: #7c6cff; --rs-ink: #e8eaf0;
+}
+.ring-stage[data-style="light"], .style-swatch[data-style="light"] {
+  --rs-top: rgba(255, 255, 255, 0.84); --rs-bottom: rgba(230, 233, 242, 0.73); --rs-edge: rgba(154, 160, 180, 0.67);
+  --rs-hot-top: rgba(238, 234, 255, 0.92); --rs-hot-bottom: rgba(201, 194, 255, 0.86); --rs-accent: #6a5cf0; --rs-ink: #1b1f2a;
+}
+.ring-stage[data-style="violet"], .style-swatch[data-style="violet"] {
+  --rs-top: rgba(154, 140, 255, 0.59); --rs-bottom: rgba(42, 34, 112, 0.78); --rs-edge: rgba(200, 190, 255, 0.67);
+  --rs-hot-top: rgba(168, 156, 255, 0.9); --rs-hot-bottom: rgba(58, 46, 144, 0.86); --rs-accent: #b4a9ff; --rs-ink: #f4f2ff;
 }
 
 /* Opt-in light scheme for a future editor light mode. Nothing sets data-theme yet; the tray menu mirrors these values in MenuPalette.cs. */

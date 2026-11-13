@@ -38,6 +38,7 @@ internal static class ModKeys
         0x11 or 0xA2 or 0xA3 => "Ctrl",
         0x12 or 0xA4 or 0xA5 => "Alt",
         0x5B or 0x5C => "Win",
+        0x2C => "PrintScreen",
         _ => ((Keys)vk).ToString(),
     };
 

@@ -159,6 +159,9 @@ internal sealed partial class EditorForm : Form
                 case "captureKeys":
                     KeyCaptureRequested?.Invoke(doc.RootElement.GetProperty("on").GetBoolean());
                     break;
+                case "haptic":
+                    HandleHaptic(doc.RootElement);
+                    break;
                 case "probe":
                     SetProbe(doc.RootElement.GetProperty("on").GetBoolean());
                     break;

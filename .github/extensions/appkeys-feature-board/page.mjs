@@ -8,14 +8,20 @@ export const PAGE = `<!doctype html>
   :root { color-scheme: dark; --bg:#1e2227; --card:#2a3038; --fg:#e6e9ee; --muted:#9aa4b2; --accent:#4c9aff; --line:#444c56; }
   body { margin:0; font:14px system-ui, sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:12px 16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .top { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line); }
   h1 { font-size:16px; margin:0 12px 0 0; }
   input, select, textarea, button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:4px; padding:5px 8px; }
   button { cursor:pointer; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
   .sr { position:absolute; left:-9999px; }
   #title { flex:1; min-width:200px; }
-  main { display:grid; grid-template-columns:repeat(4, minmax(220px, 1fr)); gap:12px; padding:0 16px 16px; align-items:start; }
-  section { background:#242a31; border-radius:6px; padding:8px; min-height:120px; }
+  main { display:grid; grid-template-columns:repeat(4, minmax(220px, 1fr)); gap:12px; padding:12px 16px 16px; align-items:stretch; }
+  section { background:#242a31; border-radius:6px; padding:8px; min-height:calc(100vh - 150px); }
+  .head { display:flex; align-items:center; gap:6px; margin:4px 4px 8px; }
+  .head h2 { flex:1; margin:0; }
+  .head button { padding:2px 8px; font-size:12px; }
+  .head .fold { border:0; background:none; color:var(--muted); padding:2px 4px; }
+  section.collapsed > :not(.head) { display:none; }
   section h2 { font-size:13px; margin:4px 4px 8px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
   .hint { color:var(--muted); font-size:12px; margin:0 4px 8px; }
   article { background:var(--card); border-radius:4px; padding:8px; margin-bottom:8px; }
@@ -35,6 +41,7 @@ export const PAGE = `<!doctype html>
 </style>
 </head>
 <body>
+<div class="top">
 <header>
   <h1>AppKeys feature board</h1>
   <label for="title" class="sr">New idea</label>
@@ -44,6 +51,7 @@ export const PAGE = `<!doctype html>
   <button id="run">Run app</button>
 </header>
 <div id="status" role="status" aria-live="polite"></div>
+</div>
 <main id="board"></main>
 <script>
 const STATUSES = ["backlog", "in-progress", "review", "complete"];
@@ -57,6 +65,8 @@ const HINTS = {
 const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
 const openCards = new Set();
+const COLLAPSIBLE = ["review", "complete"];
+const folded = new Set(JSON.parse(localStorage.getItem("folded") || "[]"));
 let editing = false;
 
 function say(msg, err) { statusEl.textContent = msg; statusEl.className = err ? "error" : ""; }
@@ -80,7 +90,37 @@ function render(features) {
   board.replaceChildren();
   for (const s of STATUSES) {
     const items = features.filter((f) => f.status === s);
-    const sec = h("section", {}, [h("h2", { textContent: LABELS[s] + " (" + items.length + ")" })]);
+    const sec = h("section", {}, []);
+    const head = h("div", { className: "head" }, [h("h2", { textContent: LABELS[s] + " (" + items.length + ")" })]);
+    if (COLLAPSIBLE.includes(s)) {
+      const fold = h("button", { className: "fold" });
+      const paint = () => {
+        const on = folded.has(s);
+        sec.classList.toggle("collapsed", on);
+        fold.textContent = on ? "Expand" : "Collapse";
+        fold.setAttribute("aria-expanded", String(!on));
+        fold.setAttribute("aria-label", (on ? "Expand " : "Collapse ") + LABELS[s]);
+      };
+      fold.addEventListener("click", () => {
+        if (folded.has(s)) folded.delete(s); else folded.add(s);
+        localStorage.setItem("folded", JSON.stringify([...folded]));
+        paint();
+      });
+      paint();
+      head.prepend(fold);
+    }
+    if (s === "review" && items.length) {
+      const all = h("button", { textContent: "Move all" });
+      all.setAttribute("aria-label", "Move all Review cards to Complete");
+      all.addEventListener("click", async () => {
+        if (!confirm("Move all " + items.length + " Review cards to Complete?")) return;
+        try { for (const f of items) await call("PUT", "/api/features/" + f.id, { status: "complete" }); say("Moved " + items.length + " cards to Complete"); }
+        catch (e) { say(e.message, true); }
+        load();
+      });
+      head.append(all);
+    }
+    sec.append(head);
     sec.setAttribute("aria-label", LABELS[s]);
     sec.addEventListener("dragover", (e) => { e.preventDefault(); sec.classList.add("over"); });
     sec.addEventListener("dragleave", () => sec.classList.remove("over"));

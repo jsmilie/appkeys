@@ -12,6 +12,10 @@ export const MOUSE_LABELS = {
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
 export const MAX_PATH = 260; // keep in sync with MacroTypes.MaxPath
 export const MAX_ARGS = 1000; // keep in sync with MacroTypes.MaxArgs
+export const MAX_WAVEFORM = 14; // keep in sync with MacroTypes.MaxWaveform
+export const DEFAULT_HAPTIC_LEVEL = 50; // keep in sync with MacroTypes.DefaultHapticLevel
+// Logitech's names for the haptic feature waveforms; the index is the waveform id.
+export const WAVEFORM_NAMES = ["Sharp state change", "Damp state change", "Sharp collision", "Damp collision", "Subtle collision", "Happy alert", "Angry alert", "Completed", "Square", "Wave", "Firework", "Mad", "Knock", "Jingle", "Ringing"];
 export const WHEEL_DIRECTIONS = [["up", "Scroll up"], ["down", "Scroll down"], ["left", "Scroll left"], ["right", "Scroll right"]];
 export const KEY_LABELS = {
   Oem1: ";", Oemplus: "=", Oemcomma: ",", OemMinus: "-", OemPeriod: ".", Oem2: "/", Oem3: "`",

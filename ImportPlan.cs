@@ -72,7 +72,7 @@ internal sealed class ImportPlan
             {
                 var profile = _profiles.First(p => p.Id == item.Key);
                 var at = config.Profiles.FindIndex(p => string.Equals(p.Id, profile.Id, StringComparison.OrdinalIgnoreCase));
-                if (at >= 0) config.Profiles[at] = profile; else config.Profiles.Add(profile);
+                if (at >= 0) { profile.Ring = config.Profiles[at].Ring; config.Profiles[at] = profile; } else config.Profiles.Add(profile);
             }
             applied++;
         }

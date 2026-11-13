@@ -5,10 +5,12 @@ import { setTest } from "./cards/test.js";
 import { ICONS, el, isConnected } from "./dom.js";
 import { exportCurrent, modifiedText } from "./exchange.js";
 import { profileIcons, requestMissingIcons } from "./icons.js";
+import { renderRing } from "./ring/editor.js";
 import { leaveSettings, renderSettings } from "./settings.js";
 import { currentMap, currentProfile, state } from "./state.js";
 
 export function render() {
+  if (state.ring.open) return renderRing();
   if (state.sel !== "global" && !state.config.profiles[state.sel]) state.sel = "global";
   const target = state.test.target;
   if (target.startsWith("p:") && !state.config.profiles[Number(target.slice(2))]) {
