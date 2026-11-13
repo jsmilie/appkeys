@@ -5,6 +5,9 @@ export const CLICK_BUTTONS = [["Left", "Left click"], ["Right", "Right click"], 
 export const MOUSE_LABELS = {
   MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward",
   WheelUp: "Scroll up", WheelDown: "Scroll down", WheelLeft: "Scroll left", WheelRight: "Scroll right",
+  ActionsRing: "Actions Ring button",
+  MxRed: "MX Red", MxButton1: "MX button1", MxButton2: "MX button2",
+  ThumbWheelLeft: "Thumb wheel left", ThumbWheelRight: "Thumb wheel right",
 };
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
 export const MAX_PATH = 260; // keep in sync with MacroTypes.MaxPath

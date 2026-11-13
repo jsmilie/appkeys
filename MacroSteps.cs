@@ -22,6 +22,8 @@ internal abstract class Step(int after)
 {
     public int After { get; } = after;
     public abstract string Label { get; }
+    /// <summary>Length of a Wait block, 0 for every other block.</summary>
+    public virtual int WaitMs => 0;
     public abstract Task Run(MacroState state, CancellationToken ct);
 
     protected static string Name(Combo c) => string.Join("+", c.Mods.Select(ModKeys.KeyName).Append(ModKeys.KeyName(c.Key)));
@@ -85,6 +87,7 @@ internal sealed class TextStep(string text, int after) : Step(after)
 internal sealed class DelayStep(int ms) : Step(0)
 {
     public override string Label => $"wait {ms} ms";
+    public override int WaitMs => ms;
     public override Task Run(MacroState state, CancellationToken ct) => Task.Delay(ms, ct);
 }
 

@@ -10,6 +10,9 @@ internal static class KeyParser
         ["MButton"] = 0x04, ["XButton1"] = 0x05, ["XButton2"] = 0x06,
         ["WheelUp"] = ModKeys.WheelUp, ["WheelDown"] = ModKeys.WheelDown,
         ["WheelLeft"] = ModKeys.WheelLeft, ["WheelRight"] = ModKeys.WheelRight,
+        ["ActionsRing"] = ModKeys.ActionsRing,
+        ["MxRed"] = ModKeys.MxRed, ["MxButton1"] = ModKeys.MxButton1, ["MxButton2"] = ModKeys.MxButton2,
+        ["ThumbWheelLeft"] = ModKeys.ThumbWheelLeft, ["ThumbWheelRight"] = ModKeys.ThumbWheelRight,
     };
 
     private static readonly HashSet<int> Modifiers = [0x10, 0x11, 0x12, 0x5B];

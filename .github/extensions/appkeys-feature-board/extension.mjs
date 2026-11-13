@@ -4,6 +4,7 @@ import path from "node:path";
 import { createCanvas, CanvasError, joinSession } from "@github/copilot-sdk/extension";
 import { PAGE } from "./page.mjs";
 import * as store from "./store.mjs";
+import * as dev from "./dev.mjs";
 
 const BOARD_FILE = path.resolve(process.cwd(), "docs", "feature-board.json");
 const instances = new Map();
@@ -75,6 +76,9 @@ function startServer(inst) {
       if (req.method === "GET" && url.pathname === "/api/board") return send(200, store.load(BOARD_FILE));
       if (req.method === "POST" && url.pathname === "/api/features") {
         return send(200, store.addFeature(BOARD_FILE, await readBody(req)));
+      }
+      if (req.method === "POST" && (url.pathname === "/api/build" || url.pathname === "/api/run")) {
+        return send(200, await (url.pathname === "/api/build" ? dev.build() : dev.run()));
       }
       const m = /^\/api\/features\/([\w-]+)$/.exec(url.pathname);
       if (m && req.method === "PUT") return send(200, store.updateFeature(BOARD_FILE, m[1], await readBody(req), "user"));

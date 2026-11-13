@@ -42,10 +42,29 @@ export function renderSidebar() {
     item("global", glyph(ICONS.globe), "Global", "Every app", state.config.global.length),
     ...state.config.profiles.map((p, i) =>
       item(i, appIcon(p), p.name || "Untitled", p.exe.join(", ") || "No apps assigned", p.map.length)));
+  renderForegroundStatus();
+}
+
+export function renderForegroundStatus() {
+  const banner = document.getElementById("foreground-status");
+  if (!banner) return;
+  const status = state.foreground;
+  if (!status || state.test.on) {
+    banner.hidden = true;
+    banner.replaceChildren();
+    return;
+  }
+
+  banner.hidden = false;
+  banner.replaceChildren(
+    el("div", { class: "foreground-state" + (status.active ? " active" : "") }, status.active ? "Active app" : "Last active"),
+    el("div", { class: "foreground-app" }, status.exe),
+    el("div", { class: "foreground-profile" }, `Profile: ${status.profile}`));
 }
 
 export function renderMain() {
   const main = document.getElementById("main");
+  main.classList.toggle("settings-page", state.page === "settings");
   document.getElementById("open-settings").classList.toggle("active", state.page === "settings");
   if (state.page === "settings") return renderSettings(main);
   const profile = currentProfile();
@@ -69,7 +88,8 @@ export function renderMain() {
       : "These remaps apply in every app unless a profile overrides them.",
     el("span", { class: "modified" }, modifiedText(profile)));
 
-  main.replaceChildren(...[header, subtitle,
+  const profileHead = el("div", { class: "profile-head" }, header, subtitle);
+  main.replaceChildren(...[profileHead,
     profile ? appsCard(profile) : null, remapsCard(map)].filter(Boolean));
 }
 

@@ -40,6 +40,8 @@ export const PAGE = `<!doctype html>
   <label for="title" class="sr">New idea</label>
   <input id="title" placeholder="New idea (added to Backlog)" maxlength="200">
   <button id="add">Add</button>
+  <button id="build">Build</button>
+  <button id="run">Run app</button>
 </header>
 <div id="status" role="status" aria-live="polite"></div>
 <main id="board"></main>
@@ -195,6 +197,19 @@ $("add").addEventListener("click", async () => {
   catch (e) { say(e.message, true); }
 });
 $("title").addEventListener("keydown", (e) => { if (e.key === "Enter") $("add").click(); });
+
+for (const [id, label, busy] of [["build", "Build", "Building..."], ["run", "Run app", "Starting..."]]) {
+  $(id).addEventListener("click", async () => {
+    const btn = $(id);
+    btn.disabled = true;
+    btn.textContent = busy;
+    say(busy);
+    try { const r = await call("POST", "/api/" + id); say(r.message, !r.ok); }
+    catch (e) { say(e.message, true); }
+    btn.disabled = false;
+    btn.textContent = label;
+  });
+}
 
 const es = new EventSource("/events");
 es.onmessage = () => { if (!editing) load(); };

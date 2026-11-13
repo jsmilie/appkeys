@@ -23,9 +23,19 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
   const cancel = () => { stop(); onCancel(); };
   const noMenu = (e) => e.preventDefault();
 
-  // The page never receives browser and media keys, so the host reports them.
+  // The page never receives browser and media keys, so the host reports them. The host also swallows the Win keys
+  // (so Start never opens) and reports them as winKey; they are replayed through the same modifier logic.
+  let winHeld = false;
   const onHostMessage = (e) => {
     if (e.data.type === "mediaKey") done([...(kind === "trigger" ? liveMods : []), e.data.name].join("+"));
+    if (e.data.type === "winKey") {
+      winHeld = e.data.down;
+      const synthetic = {
+        code: e.data.code, repeat: false, ctrlKey: liveMods.includes("Ctrl"), shiftKey: liveMods.includes("Shift"),
+        altKey: liveMods.includes("Alt"), metaKey: false, preventDefault() {}, stopPropagation() {},
+      };
+      if (e.data.down) onKeyDown(synthetic); else onKeyUp(synthetic);
+    }
   };
 
   const heldMods = (e, exclude = "") => {
@@ -33,7 +43,7 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
     if (e.ctrlKey && exclude !== "Ctrl") mods.push("Ctrl");
     if (e.shiftKey && exclude !== "Shift") mods.push("Shift");
     if (e.altKey && exclude !== "Alt") mods.push("Alt");
-    if (e.metaKey && exclude !== "Win") mods.push("Win");
+    if ((e.metaKey || winHeld) && exclude !== "Win") mods.push("Win");
     return mods;
   };
 

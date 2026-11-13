@@ -6,8 +6,10 @@ export const state = {
   icons: {},
   sel: "global",
   saveTimer: 0,
+  saveRevision: 0,
   armedDelete: null,
   page: "profiles",
+  foreground: null,
   test: { on: false, target: "global", rows: [] },
 };
 

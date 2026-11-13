@@ -24,6 +24,11 @@ internal sealed partial class InputEngine
                         if (down) capture(ModKeys.KeyName((int)s.vkCode));
                         return 1;
                     }
+                    if (WinCapture is { } winCapture && s.vkCode is 0x5B or 0x5C)
+                    {
+                        winCapture((int)s.vkCode, down);
+                        return 1;
+                    }
                     if ((down || up) && Handle((int)s.vkCode, down, "key")) return 1;
                 }
                 else if ((down || up) && s.vkCode != 0xE7)
@@ -102,6 +107,13 @@ internal sealed partial class InputEngine
         if (!Handle(vk, true, "mouse")) return false;
         Handle(vk, false, "mouse");
         return true;
+    }
+
+    /// <summary>Feeds a button that never reaches the hooks (the Actions Ring, read over HID++) through the same matching as a key. Call on the UI thread.</summary>
+    public void HandleVirtual(int vk, bool down)
+    {
+        if (down && MediaCapture is { } capture) capture(ModKeys.KeyName(vk));
+        else Handle(vk, down, "mouse");
     }
 
     private static int XButton(uint mouseData) => ((mouseData >> 16) & 0xFFFF) == 1 ? 0x05 : 0x06;

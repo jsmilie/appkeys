@@ -29,9 +29,11 @@ export function macroCell(m, index) {
   add.addEventListener("change", () => {
     if (!add.value) return;
     macro.actions.push(newBlock(add.value));
+    // A held key should always be released, so the pair is added together; the Release is filled when the Hold's key is captured.
+    if (add.value === "down") macro.actions.push(newBlock("up"));
     scheduleSave();
     render();
-    const last = macro.actions.length - 1;
+    const last = macro.actions.length - (add.value === "down" ? 2 : 1);
     document.querySelector(`.macro[data-index="${index}"] .block[data-step="${last}"] .capture`)?.click();
     document.querySelector(`.macro[data-index="${index}"] .block[data-step="${last}"] input`)?.focus();
   });
@@ -55,7 +57,7 @@ function chip(macro, a, i, index, change) {
   const unreleased = a.type === "down" && a.value && !macro.actions.slice(i + 1).some((b) => b.type === "up" && b.value === a.value);
   const type = el("span", { class: unreleased ? "chip-type warn" : "chip-type" }, LABELS[a.type]);
   if (unreleased) type.title = "Stays held, so later taps get these modifiers, until the macro stops. Add a Release block with the same key.";
-  const body = [grip(macro, i, change), type, value(a, index)];
+  const body = [grip(macro, i, change), type, value(a, index, macro)];
   if (a.type !== "delay") body.push(pause(a));
   return el("div", { class: "block", "data-step": String(i) }, ...body, remove);
 }
@@ -91,8 +93,8 @@ function grip(macro, i, change) {
   return handle;
 }
 
-function value(a, index) {
-  if (KEY_BLOCKS.has(a.type)) return keyButton(a);
+function value(a, index, macro) {
+  if (KEY_BLOCKS.has(a.type)) return keyButton(a, macro);
   if (a.type === "click") {
     const select = el("select", { class: "chip-input", "aria-label": "Mouse button" },
       ...CLICK_BUTTONS.map(([v, label]) => el("option", { value: v, ...(v === a.value ? { selected: "" } : {}) }, label)));
@@ -108,13 +110,19 @@ function value(a, index) {
   return box;
 }
 
-function keyButton(a) {
+function keyButton(a, macro) {
   const btn = el("button", { class: "capture chip-key" }, ...keycaps(a.value));
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     // Only a Tap block can turn into a click or wheel block; Hold and Release need a key.
     const onMouse = a.type === "tap" ? (block) => { Object.assign(a, block); delete a.amount; scheduleSave(); render(); } : undefined;
-    startCapture(btn, "output", (v) => { a.value = v; scheduleSave(); render(); }, () => render(), onMouse);
+    startCapture(btn, "output", (v) => {
+      const next = macro.actions[macro.actions.indexOf(a) + 1];
+      if (a.type === "down" && !a.value && next?.type === "up" && !next.value) next.value = v;
+      a.value = v;
+      scheduleSave();
+      render();
+    }, () => render(), onMouse);
   });
   return btn;
 }

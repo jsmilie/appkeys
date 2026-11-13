@@ -4,6 +4,14 @@ import { state, testPayload } from "../state.js";
 
 export function setTest(on) {
   state.test.on = on;
+  if (on) {
+    state.foreground = null;
+    const banner = document.getElementById("foreground-status");
+    if (banner) {
+      banner.hidden = true;
+      banner.replaceChildren();
+    }
+  }
   send({ type: "testMode", on, ...testPayload() });
 }
 

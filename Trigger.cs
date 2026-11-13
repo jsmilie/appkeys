@@ -17,9 +17,19 @@ internal static class ModKeys
 {
     // Unassigned virtual-key codes stand in for wheel notches, which have no real key.
     public const int WheelUp = 0x97, WheelDown = 0x98, WheelLeft = 0x99, WheelRight = 0x9A;
+    /// <summary>The MX Master 4 Actions Ring button, which only reaches us over HID++ (see MxMaster).</summary>
+    public const int ActionsRing = 0x9B;
+    /// <summary>More MX Master 4 controls that only reach us over HID++ (see MxMaster).</summary>
+    public const int MxRed = 0x9C, MxButton1 = 0x9D, MxButton2 = 0x9E, ThumbWheelLeft = 0x9F, ThumbWheelRight = 0xE8;
 
     public static string KeyName(int vk) => vk switch
     {
+        ActionsRing => "ActionsRing",
+        MxRed => "MxRed",
+        MxButton1 => "MxButton1",
+        MxButton2 => "MxButton2",
+        ThumbWheelLeft => "ThumbWheelLeft",
+        ThumbWheelRight => "ThumbWheelRight",
         WheelUp => "WheelUp",
         WheelDown => "WheelDown",
         WheelLeft => "WheelLeft",

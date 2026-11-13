@@ -2,6 +2,9 @@ import { send } from "./bridge.js";
 import { renderLog, setTest, testCard } from "./cards/test.js";
 import { el } from "./dom.js";
 import { exportScope, startImport } from "./exchange.js";
+import { indicatorCard } from "./cards/indicators.js";
+import { probeCard, stopProbe } from "./cards/probe.js";
+import { ringCard } from "./cards/ring.js";
 import { render } from "./render.js";
 import { state } from "./state.js";
 
@@ -15,6 +18,7 @@ export function openSettings() {
 export function leaveSettings() {
   if (state.page !== "settings") return;
   state.page = "profiles";
+  stopProbe();
   if (state.test.on) setTest(false);
 }
 
@@ -33,6 +37,9 @@ export function renderSettings(main) {
     el("div", { class: "header" }, el("div", { class: "title-static" }, "Settings")),
     el("p", { class: "subtitle" }, "Tools that apply to AppKeys as a whole, not to one profile."),
     testCard(rerender),
+    indicatorCard(),
+    ringCard(),
+    probeCard(),
     exchangeCard());
   renderLog();
 }

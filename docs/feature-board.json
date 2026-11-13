@@ -811,6 +811,441 @@
         }
       ],
       "branch": "fix/key-burst"
+    },
+    {
+      "id": "1d2487ca-d3ec-407c-9e58-66f604bc5547",
+      "title": "Show active window banner in the editor",
+      "status": "review",
+      "spec": "Goal:\nWhile the AppKeys editor is open, show which external application is active and which AppKeys profile applies to it.\n\nBehavior:\n- Show an informational banner in the sidebar.\n- Show the executable name and the related AppKeys profile.\n- If no dedicated profile matches, show Global as the related profile.\n- While another app has focus, label it as the active app.\n- When focus returns to AppKeys, keep the previous external app visible and label it as the last active app.\n- Start hidden each time the editor opens. Do not seed the banner from an app observed before that editor session.\n- Hide the banner while Test mode is active. When Test mode stops, resume real foreground-app status rather than showing the simulated target.\n- Use foreground events and the existing profile matching order; do not poll.\n- The banner is informational only and does not navigate or modify profiles.\n\nPrivacy:\n- Show the executable name only. Do not collect or display the window title.\n\nOut of scope:\n- Changing profile matching precedence.\n- Showing the simulated Test target.\n- Adding profile navigation or editing through the banner.\n\nAcceptance criteria:\n- The banner is absent when a new editor session opens.\n- Focusing an external app while the editor remains open shows its executable and the first matching profile, or Global when none matches.\n- Returning focus to AppKeys retains the same executable and profile and changes the state from active to last active.\n- Subsequent foreground changes update the banner without polling.\n- Starting Test mode hides the banner; stopping Test mode restores real foreground-app reporting after the next applicable focus state.\n- Window titles are never sent to or displayed by the editor.",
+      "plan": [
+        {
+          "text": "Define the foreground-status bridge payload for executable, applied profile, and active/last-active state",
+          "done": true
+        },
+        {
+          "text": "Post foreground status from TrayApp on external focus changes and editor activation without seeding a new editor session",
+          "done": true
+        },
+        {
+          "text": "Track foreground status in the editor state and handle host messages",
+          "done": true
+        },
+        {
+          "text": "Render the informational sidebar banner using existing design tokens and accessible status text",
+          "done": true
+        },
+        {
+          "text": "Hide and restore foreground status around Test mode without using the simulated target",
+          "done": true
+        },
+        {
+          "text": "Manually verify matched profile, Global fallback, active-to-last-active transition, repeated app switches, new-session hidden state, and Test mode visibility",
+          "done": false
+        },
+        {
+          "text": "Run dotnet build -c Release",
+          "done": true
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "878b2d05-4d31-4886-be24-04bb99770a5d",
+      "title": "Fix combo-triggered toggle macros",
+      "status": "review",
+      "spec": "Related completed card: Macro outputs\n\nReported setup:\n- Trigger: Ctrl+F13\n- Mode: Toggle on or off\n- Actions: type text, wait 500 ms, hold Ctrl, tap A, release Ctrl\n- Target: Notepad\n\nConfirmed save/reload bug:\n- After editing a Type block, the field shows the new text and the editor reports “All changes saved,” but an immediate trigger still types the old text.\n- Waiting two seconds before leaving the editor makes the updated text work.\n- Root cause: Web/js/bridge.js changes the status to “All changes saved” immediately after posting the save request. The host writes the file, but TrayApp keeps the old compiled map until the debounced FileSystemWatcher reload runs about 300 ms later.\n\nAgreed behavior:\n- Keep standard hotkey timing: start when F13 is pressed while Ctrl is held. Do not wait for trigger release.\n- “All changes saved” must only appear after the host confirms the save.\n- A confirmed editor save must update the engine map immediately, without waiting for the file watcher.\n- The file-watcher event caused by that same save must not reapply an identical map and stop a newly started toggle macro.\n- Modifier suppression must prevent the physically held Ctrl from changing the macro's first text block.\n- Toggle mode must repeat until the same trigger is pressed again.\n- The hold Ctrl, tap A, release Ctrl sequence must produce Ctrl+A in Notepad.\n\nInvestigation notes:\n- The apparent one-pass toggle and missing Ctrl+A can be visually masked when Ctrl+A selects the text and the next loop replaces it with the same text.\n- The save/reload race is independently reproduced and requires a host/UI fix.\n\nOut of scope:\n- Changing all combo triggers to fire on release.\n\nAcceptance criteria:\n- After the host-confirmed saved status appears, the next trigger uses the edited macro text immediately.\n- An editor-originated save does not cause a delayed identical map reset.\n- External profiles.json changes still reload through the file watcher.\n- Toggle behavior and Ctrl+A are manually verified with visibly distinguishable loop output.",
+      "plan": [
+        {
+          "text": "Move the saved status transition from the debounce timer to the host save acknowledgement",
+          "done": true
+        },
+        {
+          "text": "Notify TrayApp of the saved config and apply the new map immediately",
+          "done": true
+        },
+        {
+          "text": "Skip delayed file-watcher map resets when the loaded engine configuration is unchanged",
+          "done": true
+        },
+        {
+          "text": "Verify an edited Type block is used immediately after the confirmed saved status",
+          "done": false
+        },
+        {
+          "text": "Verify external profiles.json edits still reload and toggle macros are not canceled by an identical delayed reload",
+          "done": false
+        },
+        {
+          "text": "Run dotnet build -c Release",
+          "done": true
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "084ad73e-d769-420b-8428-211bef975178",
+      "title": "Keep profile header visible while scrolling",
+      "status": "review",
+      "spec": "Goal:\nKeep the profile context and actions visible while scrolling through long remap lists.\n\nRequested behavior:\n- Make the full profile heading area sticky: profile name, save status, Export/Delete actions, explanatory subtitle, and modified time.\n- Keep it pinned to the top of the main editor scroll area.\n- Preserve the existing sidebar and main-content scrolling behavior.\n- Add an opaque editor background and a subtle lower boundary so scrolled cards do not show through the sticky area.\n\nAcceptance criteria:\n- The highlighted heading area remains visible while the profile content scrolls beneath it.\n- Global, profile, and narrow-window layouts remain usable.\n- Header controls remain clickable and do not overlap content.",
+      "plan": [
+        {
+          "text": "Group the profile header and subtitle in a sticky container",
+          "done": true
+        },
+        {
+          "text": "Style the sticky container with existing tokens and correct stacking/background behavior",
+          "done": true
+        },
+        {
+          "text": "Verify Global and profile pages at normal and minimum editor sizes",
+          "done": true
+        },
+        {
+          "text": "Run dotnet build -c Release",
+          "done": true
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "18e85cca-2466-4392-8036-6276ca7c4405",
+      "title": "Show indicator while a macro is running",
+      "status": "review",
+      "spec": "Goal: make it obvious when a repeating macro is running.\n\nScope: Toggle and Hold macros only. Once macros never show an indicator.\n\nTray (all running Toggle/Hold macros):\n- Tray icon swaps to an active variant and the tooltip reads 'AppKeys: macro running'. Always on, no setting.\n- During a Wait block of 1 second or longer, the tooltip shows the remaining time (same format as the overlay countdown).\n\nOverlay (only macros that contain a Text block):\n- A small dot next to the mouse pointer, shown for the whole run of the macro, hidden when it stops.\n- Follows the pointer. Click-through, never takes focus, hidden from Alt+Tab.\n- During a Wait block of 1 second or longer, the remaining time shows next to the dot: one decimal under 10 s (4.2), whole seconds from 10 s up.\n- Waits under 1 second show no countdown.\n- A macro without a Text block shows no overlay, even during a long Wait (tray only).\n- Setting in Settings turns the overlay off. Default on. Tray state is unaffected by it.\n\nOut of scope: caret positioning, labels or text on the dot, Once macros, indicator for the Test mode.\n\nAcceptance criteria:\n- Starting a Toggle or Hold macro with a Text block shows the dot at the pointer; stopping it (toggle off, key release, profile switch) hides it.\n- Starting a Toggle or Hold macro without a Text block changes the tray only.\n- A 5 s Wait shows 5.0 counting down; a 30 s Wait shows 30 counting down in whole seconds; a 500 ms Wait shows no countdown.\n- Tray icon and tooltip return to normal when the last running macro stops.\n- Turning the overlay setting off hides the dot but keeps the tray state.\n- The overlay never steals focus or blocks clicks.",
+      "plan": [
+        {
+          "text": "Engine: MacroOutput reports start/stop and Wait progress (remaining ms) through an event; engine stays free of UI",
+          "done": true
+        },
+        {
+          "text": "Track running Toggle/Hold macros and whether each contains a Text block",
+          "done": true
+        },
+        {
+          "text": "Tray: active icon variant (drawn at runtime in AppIcon.SmallActive, so assets/make_icon.py is unchanged) and tooltip text, within the 63 character limit",
+          "done": true
+        },
+        {
+          "text": "Tray tooltip shows remaining time during Waits of 1 s or longer",
+          "done": true
+        },
+        {
+          "text": "Overlay window: topmost, no-activate, click-through, tool window; dot follows the pointer on a timer",
+          "done": true
+        },
+        {
+          "text": "Overlay countdown text with the agreed format",
+          "done": true
+        },
+        {
+          "text": "Settings toggle for the overlay (config field, bridge, UI) defaulting to on",
+          "done": true
+        },
+        {
+          "text": "Verify: build (done), Settings card in preview (done); manual check with a Toggle macro that types text and waits (not done)",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "d34f806a-86aa-446d-8d7e-b54be2db07bf",
+      "title": "Fix double fire on single-key wheel remaps",
+      "status": "backlog",
+      "spec": "Bug, cause not confirmed. A Scroll left trigger with one Tap block (Ctrl+Shift+Tab) in Edge fires twice per tilt. Scroll right as a multi-block macro (Hold Ctrl, Tap Tab, Release Ctrl) fires once.\n\nLikely cause: the mouse sends more than one horizontal wheel event per tilt. BurstFilter skips wheel events on purpose (fast vertical spins are real). A single Tap compiles to KeyOutput, which has no re-entry guard. A multi-block Once macro ignores triggers while it is still running, which hides the duplicates.\n\nNext step: confirm with Settings > Test, tilt left once and count the wheel events in the log. Then agree the fix (for example a short debounce for horizontal wheel events only, or a re-entry guard for wheel-triggered outputs).\n\nWorkaround now: add a Wait block (100 ms) after the Tap so it becomes a macro.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "acfab975-14a6-45cb-91c6-eb93c8fffd40",
+      "title": "Auto-add a Release block with each Hold block",
+      "status": "review",
+      "spec": "Goal: a Hold block should always have a Release, so adding one adds the other.\n\nBehavior:\n- Adding a Hold key block in the macro editor also inserts an empty Release key block directly after it.\n- When a key is first captured on the Hold block and the block right after it is an empty Release, that Release gets the same key.\n- After that the two are independent: changing the Hold's key later does not change the Release.\n- Blocks added afterward go to the end of the macro, as today.\n- Deleting a Hold leaves its Release in place.\n- Applies only to newly added Hold blocks. Existing macros are not changed.\n\nOut of scope: ongoing link between the pair, inserting later blocks between them, changing the existing unreleased warning.\n\nAcceptance criteria:\n- Choosing Add block > Hold key adds Hold and Release blocks; focus goes to the Hold's key capture.\n- Capturing a key on the Hold fills the empty Release right after it with the same key.\n- Changing the Hold key afterward leaves the Release as is.\n- Adding any other block appends it at the end.\n- Deleting the Hold keeps the Release.\n- Opening an existing macro changes nothing.",
+      "plan": [
+        {
+          "text": "Add Hold block inserts an empty Release block right after it",
+          "done": true
+        },
+        {
+          "text": "First key capture on that Hold fills the empty Release after it",
+          "done": true
+        },
+        {
+          "text": "Verify in the preview: add, capture, later change, delete, existing macros (add, capture and later change checked; delete and existing macros not exercised, no code path touches them)",
+          "done": true
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "a953f1d2-2bff-4ed9-b409-ca893b4325a2",
+      "title": "Allow the Windows key as a remappable key",
+      "status": "review",
+      "spec": "Goal: the Windows key can be set as a trigger or output without opening the Start menu.\n\nBehavior:\n1. Editor capture: while a key capture is active, the host swallows the Win keys (like browser and media keys) and sends the key name to the page, so Win can be picked as a trigger or output without Start opening.\n2. Runtime: a bare Win trigger is consumed on key down and up so Start does not open when a mapping exists. Fix anything the Test log shows failing.\n3. With no mapping, Win behaves as normal and opens Start.\n\nScope assumptions (not yet confirmed, to check on review): left and right Win both captured; Win alone and Win+key combos should work as far as the existing modifier handling allows.\n\nOut of scope: remapping while an elevated window has focus.\n\nAcceptance criteria:\n- Pressing Win during a capture sets it as the key and does not open Start.\n- A saved mapping with Win as the trigger runs without Start opening.\n- A Win key with no mapping still opens Start.",
+      "plan": [
+        {
+          "text": "Host: swallow Win keys during an active capture and post them to the page (WinCapture in InputEngine, winKey message)",
+          "done": true
+        },
+        {
+          "text": "Page: replay winKey through the existing modifier logic in capture.js; Win+key combos work",
+          "done": true
+        },
+        {
+          "text": "Runtime: read the bare Win trigger path (KeyParser expands Win to both keys, Process consumes down and up); no gap found by reading, not run against real keys",
+          "done": true
+        },
+        {
+          "text": "Verify: build and preview replay (done); manual Win capture and mapping check in the running app (not done)",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "13040c9a-2c35-49f5-b57c-fe8d9269ea5b",
+      "title": "Show active hotkeys without opening the editor",
+      "status": "backlog",
+      "spec": "Idea only, not refined. Show the active hotkeys without opening the editor. Options discussed: on-screen cheat sheet overlay opened by a hotkey, a tray menu list of active mappings, a profile-switch toast. Open questions: how it opens and closes, whether it shows Global merged with the active profile, how macros are summarized.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "ef666234-dfcc-4b6e-bc82-194f282d8988",
+      "title": "Add layers: hold a key to switch mapping sets",
+      "status": "backlog",
+      "spec": "Idea only, not refined. Hold a key to temporarily switch to a second set of mappings (layers, as in QMK), giving one keyboard many more commands. Open questions: how layers are defined and named, hold versus latch, interaction with Global and profile precedence, how to show the active layer.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "9da294ef-ff7e-4b5f-a95d-181ecb01bd33",
+      "title": "Double-tap and chord triggers",
+      "status": "backlog",
+      "spec": "Idea only, not refined. Triggers that fire on a double-tap of one key, or on two keys pressed together (chord). Open questions: timing windows, delay before a single tap fires, conflicts with existing triggers and modifier matching.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "41888550-3d1f-4835-b613-ccad24a9c8fc",
+      "title": "Tap versus hold on one key",
+      "status": "backlog",
+      "spec": "Idea only, not refined. One key does different things for a tap and a hold, for example Caps Lock taps as Esc and holds as Ctrl. Open questions: hold threshold, how it fits the macro model and modes, behavior with key repeat and with other keys pressed during the hold.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "581bf06a-c6de-454e-981b-eb354d42cb89",
+      "title": "Macro recorder",
+      "status": "backlog",
+      "spec": "Idea only, not refined. Record real keystrokes, clicks and delays into macro blocks instead of building each block by hand. Open questions: which events are recorded, how delays are captured, how recording starts and stops, keeping typed text out of logs.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "4f426ce5-555a-407c-8abf-a658d25c7d26",
+      "title": "Per-profile app icons in the tray",
+      "status": "backlog",
+      "spec": "Idea only, not refined. Show the active profile's app icon in the tray (or alongside it) so the current profile is visible at a glance. Open questions: icon source (ExePaths), fallback for Global, how it combines with the macro-running tray icon.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "176d91d1-253a-48b5-b9a3-f0de7d62a34d",
+      "title": "Pause hotkey and per-profile enable",
+      "status": "backlog",
+      "spec": "Idea only, not refined. A hotkey that suspends all remapping and resumes it, for games or remote desktop sessions that fight the hooks. Open questions: which key, per-profile enable, visible state in the tray and indicator, how it relates to the existing Enabled tray item.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "915a17dd-a654-4b9d-8d3f-056b2ee22791",
+      "title": "Undo and version history for profiles",
+      "status": "backlog",
+      "spec": "Idea only, not refined. Keep a short history of profile changes so edits can be undone, instead of the single profiles.backup.json. Open questions: how many versions, when a version is taken, restore UI, relation to import backups.",
+      "plan": [],
+      "branch": ""
+    },
+    {
+      "id": "6351d35e-3200-4a9d-9362-d9ea63d7fe09",
+      "title": "Radial action ring",
+      "status": "backlog",
+      "spec": "Goal: a radial overlay at the pointer, like the Logi Options+ Actions Ring (icon circles around a center close button, label on hover). Each slot runs a macro.\n\nAgreed:\n- Opens from a new macro block type 'ring', shown in the editor as \"Show Action Ring\", so any trigger (key, mouse button, MX Red, Actions Ring button) can open it. Opens at the pointer, kept on screen.\n- Native WinForms window with GDI+ painting, like MacroOverlay. It never takes focus, so macros hit the app you were in.\n- Closes on a slot click, Esc, a click outside, or pressing the trigger again. Center is a close button. Hover shows the slot label.\n- Up to 8 positions. Only the global ring creates the number and positions of slots.\n- Dashed placeholders for empty positions appear only in the editor UI, never in the live ring (the live ring shows filled slots only).\n- Layout is global only; profiles inherit it. Options: circle, square, oval, star, free placement. Nodes sit at equal distances around the shape. Square = 4 corners plus 4 edge midpoints. Star = 4 outer points alternating with 4 inner points. Oval = circle stretched wider than tall. In the editor, every position shows as a small node; clicking an empty node expands it into a full-size dashed placeholder circle.\n- Switching layout keeps each slot in order and moves it to the new position. Free placement starts from the circle coordinates; nodes can be dragged to another location, saved per node. Nodes may not overlap and must stay within a limited area around the center (no snapping).\n- Each slot has a label, an icon and a macro. Icons: Lucide, bundled as one TTF (GDI+ draws it through PrivateFontCollection, the editor picker loads it with @font-face); an exe icon is also allowed.\n- Per-profile override works by position: a profile slot replaces the global slot at the same position; positions the profile leaves empty show the global slot (peek-through). A profile slot can be an explicit blank that hides the global slot. A profile cannot add or remove positions.\n\nEditor (agreed): a dedicated full-screen Ring editor, reachable only from the Options button on the Show Action Ring block (no sidebar, Settings or card entry). There is one ring, so every Show Action Ring block opens the same screen. It opens on the tab of the profile that owns the block (Global if the block is global).\n- Back arrow returns to the page you came from.\n- Top bar: profile switcher listing Global plus existing profiles. No add-profile control on this screen. Layout picker beside it; editable only on the Global tab, read-only on profile tabs.\n- Center: ring preview with nodes, dashed placeholders and drag in Free layout. On a profile tab, slots show as inherited, overridden or blank, with Reset to global.\n- Side panel: slot editor for the selected node (label, icon, macro) reusing the existing macro editor.\n- Built from the real Web/ tokens and classes (new ring.css, tokens only).\n\nOut of scope for v1: G HUB-style categorized action palette, widgets, scroll-over-slot behavior, keyboard navigation.\n\nNot decided: exact visual style (colors, sizes follow tokens and MacroOverlay palette), node sizes, and the exact free-placement bound radius. I will propose these at build time.",
+      "plan": [
+        {
+          "text": "Config model: global Ring (layout, up to 8 slots with label, icon, macro, position) plus per-profile slot overrides with a blank flag; peek-through resolver; ConfigMapper DTOs and JSON compatibility",
+          "done": false
+        },
+        {
+          "text": "Macro block 'ring' (\"Show Action Ring\"): MacroTypes constant, step class, compiler, keys.js constant kept in sync",
+          "done": false
+        },
+        {
+          "text": "Layout geometry: circle, square, oval, star, free; equal spacing around the shape; free placement bounds and no-overlap rule; shared by host and editor",
+          "done": false
+        },
+        {
+          "text": "RingOverlay window: native painting of filled slots only, hover label, center close, no-activate, kept on screen",
+          "done": false
+        },
+        {
+          "text": "Input handling: slot click runs the macro; Esc, outside click and trigger press close; engine state while the ring is open",
+          "done": false
+        },
+        {
+          "text": "Bundle Lucide TTF: license file, PrivateFontCollection loading, icon name to glyph map",
+          "done": false
+        },
+        {
+          "text": "Ring editor screen: route from the block's Options button, back arrow, profile switcher (no add), layout picker (Global only), new ring.css and tokens",
+          "done": false
+        },
+        {
+          "text": "Ring editor preview: nodes that expand into dashed placeholders, drag in Free layout, inherited/overridden/blank states, Reset to global",
+          "done": false
+        },
+        {
+          "text": "Ring editor slot panel: label, icon picker, macro editor reuse, blank toggle on profiles",
+          "done": false
+        },
+        {
+          "text": "Exe icon as slot icon via the existing icon extraction",
+          "done": false
+        },
+        {
+          "text": "Build and test: open from key and MX button, pick a slot, close paths, layouts, override and blank, multi-monitor and DPI",
+          "done": false
+        }
+      ],
+      "branch": ""
+    },
+    {
+      "id": "539d852a-cac6-40a4-a398-48f50812c227",
+      "title": "Probe Logitech HID++ buttons (MX Master 4, G815, G604)",
+      "status": "review",
+      "spec": "Goal: a read-only probe in AppKeys Settings that finds out which Logitech buttons can be seen and how. Learn whether the MX Master 4 Actions Ring button, G815 G-keys and G604 extra buttons reach Windows as normal input, or only over HID++ (diverted controls, feature REPROG_CONTROLS_V4).\n\nBehavior:\n- Its own card in Settings, with Start and Stop buttons. The probe listens only while started. Nothing runs in the background.\n- Read-only: never diverts a button or changes device state. Diverting is a separate follow-up card.\n- Logitech devices only (vendor ID 0x046D).\n- Devices to test: MX Master 4 (Bolt receiver, can also be Bluetooth), G604 (LIGHTSPEED at home, Bluetooth at the office), G815 keyboard.\n- Layer 1: device list with product name, connection type (receiver, Bluetooth, USB) and exposed HID collections.\n- Layer 2: passive press log via Raw Input, with timestamps, so the user sees whether pressing a button produces any report.\n- Layer 3: read-only HID++ 2.0 queries (feature lookup, then the REPROG_CONTROLS_V4 control table: control IDs, divertable flag, default behavior). If a device refuses the query (for example on Bluetooth), the log says so instead of hiding it.\n- Output is an on-screen log only, no file, with a Copy log button.\n- User can close Options+ or G HUB (one at a time) while probing, to see which one owns the buttons.\n\nOut of scope: diverting buttons, remapping Logitech-only buttons, non-Logitech devices, saving logs to a file.\n\nFollow-up: findings decide whether a new card exposes these buttons as remappable triggers, including the Actions Ring button as a trigger for the Radial action ring card.\n\nAcceptance:\n- Start lists connected Logitech devices with their connection type.\n- Pressing a button on a listed device adds a timestamped log line, or the log shows nothing arrived.\n- HID++ control table appears per device where the query works, with a clear message where it does not.\n- Stop ends all listening. Leaving Settings also stops it.\n- Copy log puts the full log on the clipboard.\n- Nothing is written to any device.",
+      "plan": [
+        {
+          "text": "Add native HID enumeration for vendor 0x046D: product name, connection type, collections",
+          "done": true
+        },
+        {
+          "text": "Add Raw Input listener that logs reports from those devices while the probe runs",
+          "done": true
+        },
+        {
+          "text": "Add read-only HID++ 2.0 queries: feature lookup and REPROG_CONTROLS_V4 control table, with clear failure messages",
+          "done": true
+        },
+        {
+          "text": "Add bridge messages (start, stop, log lines) and stop the probe on leaving Settings and on editor close",
+          "done": true
+        },
+        {
+          "text": "Add Settings card with Start, Stop, log view and Copy log (tokens.css variables only)",
+          "done": true
+        },
+        {
+          "text": "Preview the card in the browser with a stubbed bridge, then build Release",
+          "done": true
+        },
+        {
+          "text": "Manual check with MX Master 4, G604 and G815 on receiver and Bluetooth (user)",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "a2ca21e0-cf30-49c8-9df4-f340bf66bc6a",
+      "title": "Actions Ring button as a remappable trigger (MX Master 4)",
+      "status": "review",
+      "spec": "Goal: the MX Master 4 Actions Ring button works as a normal remappable trigger in AppKeys.\n\nBackground: the button is HID++ CID 0x01A0 on feature 0x1B04. It never produces a mouse event, so the hooks can't see it (see Probe Logitech HID++ buttons card).\n\nBehavior:\n- AppKeys diverts CID 0x01A0 (HID++ setCidReporting) so the mouse sends press and release to AppKeys only. This is a device write.\n- The user disables Options+ or removes its ring binding. AppKeys does not coordinate with Options+.\n- Presses reach the engine as a virtual key named ActionsRing (down and up), so it works in Mappings per profile with modifiers, like any key. Added to NAMED_CODES in keys.js and KeyParser.cs together.\n- The editor key capture shows ActionsRing when the button is pressed (host posts a message like mediaKey).\n- Runs only while AppKeys runs. On exit, AppKeys restores the original reporting so the button is not left diverted.\n- A Settings toggle turns the feature off. When off, AppKeys does not divert and ignores the button.\n- MX Master 4 only (Logitech vendor 0x046D, device reporting CID 0x01A0). Silent when no such device is present.\n\nTesting: Bolt receiver first. Bluetooth verified afterwards.\n\nOut of scope: radial ring UI (separate card), G815 keys (G HUB keeps them), G604 buttons, other Logitech mice, coordinating with Options+.\n\nAcceptance: with Options+ ring binding removed, pressing the ring button fires an AppKeys mapping for ActionsRing; releasing works for hold-mode macros; closing AppKeys returns the button to its previous behavior; toggle off leaves the device untouched.",
+      "plan": [
+        {
+          "text": "Add ActionsRing virtual VK in ModKeys, KeyParser aliases and NAMED_CODES in keys.js",
+          "done": true
+        },
+        {
+          "text": "Host listener class: find MX Master 4 HID++ interface, locate the 0x1B04 feature index, read report 11 xx idx 00 01A0 press and release via Raw Input",
+          "done": true
+        },
+        {
+          "text": "Divert CID 0x01A0 with setCidReporting on start and restore it on exit and device removal",
+          "done": true
+        },
+        {
+          "text": "Feed press and release into InputEngine as the ActionsRing key; keep _held and burst filter behavior",
+          "done": true
+        },
+        {
+          "text": "Post a message to the editor so key capture records ActionsRing",
+          "done": true
+        },
+        {
+          "text": "Settings toggle (default on) persisted in config; off means no divert and no listening",
+          "done": true
+        },
+        {
+          "text": "Reuse or share HID++ and Raw Input code with the probe without breaking it",
+          "done": true
+        },
+        {
+          "text": "Test on Bolt receiver: mapping fires, hold mode releases, exit restores the button, toggle off works",
+          "done": false
+        },
+        {
+          "text": "Test on Bluetooth and record results",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "19ba785e-093e-4b18-b6f3-500b0d730ada",
+      "title": "MX Master 4 extra buttons and thumb wheel as triggers",
+      "status": "review",
+      "spec": "Goal: the MX Master 4 buttons MX Red (CID 0x00C3), MX button1 (0x0056), MX button2 (0x0053) and the thumb wheel work as remappable triggers, like the Actions Ring button.\n\nAgreed:\n- Triggers named MxRed, MxButton1, MxButton2, ThumbWheelLeft, ThumbWheelRight. UI labels: MX Red, MX button1, MX button2, Thumb wheel left, Thumb wheel right.\n- Buttons use the same HID++ divert path as the Actions Ring (ReprogControlsV4), press and release.\n- Thumb wheel is diverted over feature 0x2150 and behaves like the mouse wheel: one press and release per notch (4 rotation units), repeating while the wheel keeps turning. Changed from one action per swipe after testing (volume down needed to repeat). Fixed step size, tuned after testing.\n- One Settings toggle covers the ring, the three buttons and the thumb wheel. The user removes or disables the Options+ bindings.\n- MX Master 4 only. Bolt first, Bluetooth afterwards.\n- Branch: feat/active-window-banner.\n\nOut of scope: the top button (0x00C4, switches the wheel click feel), the bottom button (Easy-Switch host change), main wheel scroll and wheel click (already reach the mouse hook), haptics (separate card).\n\nUnverified: which thumb wheel direction is positive; the step size may need tuning.",
+      "plan": [
+        {
+          "text": "Trigger codes and names: MxRed, MxButton1, MxButton2, ThumbWheelLeft, ThumbWheelRight (ModKeys, KeyParser, keys.js labels)",
+          "done": true
+        },
+        {
+          "text": "Generalize ActionsRing into one MX Master 4 listener that diverts CIDs 0x01A0, 0x00C3, 0x0056, 0x0053 and reports press/release per trigger",
+          "done": true
+        },
+        {
+          "text": "Thumb wheel: divert feature 0x2150, accumulate rotation, fire one press/release per swipe (SwipeDetector)",
+          "done": true
+        },
+        {
+          "text": "Single Settings toggle covers all; update the card text",
+          "done": true
+        },
+        {
+          "text": "Build, then test on Bolt: each button, both swipe directions, capture labels, toggle off restores normal behavior",
+          "done": false
+        },
+        {
+          "text": "Test on Bluetooth",
+          "done": false
+        }
+      ],
+      "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "8369c11d-a85b-4e50-b7bf-e61728d1d816",
+      "title": "MX Master 4 haptic feedback",
+      "status": "backlog",
+      "spec": "Idea, not refined. The MX Master 4 reports HID++ feature 0x19B0 (index 11 on the tested device, Bolt). Not probed yet, so function numbers and the waveform list are unknown. First step: a haptic test in Settings (probe the feature, list what it supports, trigger a pulse from a button). Later candidates, only if the user agrees: pulse when a mapping fires or on profile switch, haptic intensity setting. Options+ may also control this feature. Needs refinement before build.",
+      "plan": [
+        {
+          "text": "Add a haptic test to Settings: probe feature 0x19B0, log its functions, and trigger a pulse from a button",
+          "done": false
+        }
+      ],
+      "branch": ""
     }
   ]
 }

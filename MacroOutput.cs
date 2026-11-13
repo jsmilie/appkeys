@@ -9,6 +9,10 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
 
     private bool Loops => mode is MacroTypes.Hold or MacroTypes.Toggle;
 
+    public bool HasText { get; } = steps.Any(s => s is TextStep);
+    /// <summary>Environment.TickCount64 when the current countdown Wait ends; 0 when not in one.</summary>
+    public long WaitEndTicks { get; private set; }
+
     public override string Describe() => $"macro ({steps.Count} blocks, {mode})";
     public override bool HidesModifiers => true;
 
@@ -20,6 +24,7 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
             return;
         }
         _ = Run(_cts = new CancellationTokenSource());
+        if (Loops && _cts is not null) MacroActivity.Add(this);
     }
 
     public override void Up(Action after)
@@ -37,6 +42,7 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
         _cts = null;
         _pendingRestore = null;
         if (cts is null) return;
+        MacroActivity.Remove(this);
         Log?.Invoke("stopped");
         cts.Cancel();
         _state.ReleaseAll();
@@ -51,6 +57,7 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
                 for (int i = 0; i < steps.Count; i++)
                 {
                     Log?.Invoke(steps[i].Label);
+                    WaitEndTicks = steps[i].WaitMs >= MacroActivity.MinCountdownMs ? Environment.TickCount64 + steps[i].WaitMs : 0;
                     await steps[i].Run(_state, cts.Token);
                     if (steps[i].After > 0 && (Loops || i < steps.Count - 1)) await Task.Delay(steps[i].After, cts.Token);
                 }
@@ -70,6 +77,7 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
             if (ReferenceEquals(_cts, cts))
             {
                 _cts = null;
+                MacroActivity.Remove(this);
                 _state.ReleaseAll();
                 var restore = _pendingRestore;
                 _pendingRestore = null;

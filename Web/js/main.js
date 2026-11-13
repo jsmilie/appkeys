@@ -1,10 +1,11 @@
-import { bridge, scheduleSave, send } from "./bridge.js";
+import { bridge, confirmSave, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { receiveApp } from "./cards/appblock.js";
+import { receiveProbe } from "./cards/probe.js";
 import { renderLog } from "./cards/test.js";
 import { applyStamps, showImportDialog, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
-import { render, renderSidebar } from "./render.js";
+import { render, renderForegroundStatus, renderSidebar } from "./render.js";
 import { leaveSettings, openSettings } from "./settings.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
 
@@ -12,6 +13,8 @@ const tap = (from, value) => ({ from, macro: { mode: "once", actions: [{ type: "
 
 const SAMPLE = {
   globalModified: "2026-01-05T14:30:00Z",
+  showMacroOverlay: true,
+  actionsRing: true,
   global: [tap("CapsLock", "Escape")],
   profiles: [
     { id: "p1", modified: "2026-02-01T09:00:00Z", name: "Browser", exe: ["chrome.exe", "msedge.exe"], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
@@ -33,6 +36,7 @@ if (bridge) {
       render();
     } else if (e.data.type === "stamps") {
       applyStamps(e.data);
+      confirmSave(e.data.revision);
     } else if (e.data.type === "importPreview") {
       showImportDialog(e.data);
     } else if (e.data.type === "exchangeDone") {
@@ -53,6 +57,11 @@ if (bridge) {
       state.test.rows.push(...e.data.events);
       if (state.test.rows.length > MAX_TEST_ROWS) state.test.rows.splice(0, state.test.rows.length - MAX_TEST_ROWS);
       renderLog();
+    } else if (e.data.type === "foregroundStatus") {
+      state.foreground = { exe: e.data.exe, profile: e.data.profile, active: e.data.active };
+      renderForegroundStatus();
+    } else if (e.data.type === "probeLog" || e.data.type === "probeState") {
+      receiveProbe(e.data);
     } else if (e.data.type === "error") {
       alert(`${e.data.message}\n\nTry the action again.`);
     }

@@ -21,6 +21,10 @@ internal sealed class Config
     /// <summary>Mappings applied in every app unless a matching profile overrides them.</summary>
     public Dictionary<string, MacroDef> GlobalMacros { get; set; } = [];
     public DateTime GlobalModified { get; set; }
+    /// <summary>Show the dot near the pointer while a repeating macro that types text runs. The tray state is not affected.</summary>
+    public bool ShowMacroOverlay { get; set; } = true;
+    /// <summary>Divert the MX Master 4 Actions Ring, extra buttons and thumb wheel so they work as triggers.</summary>
+    public bool ActionsRing { get; set; } = true;
     public Dictionary<string, string> Global { get; set; } = [];
     public Dictionary<string, string> GlobalTypes { get; set; } = [];
     public List<Profile> Profiles { get; set; } = [];

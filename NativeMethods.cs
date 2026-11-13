@@ -3,7 +3,7 @@ using System.Text;
 
 namespace AppKeys;
 
-internal static class NativeMethods
+internal static partial class NativeMethods
 {
     public delegate nint HookProc(int nCode, nint wParam, nint lParam);
     public delegate void WinEventProc(nint hook, uint evt, nint hwnd, int idObject, int idChild, uint thread, uint time);

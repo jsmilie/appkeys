@@ -35,7 +35,18 @@ internal sealed partial class EditorForm : Form
     /// <summary>Raised when the editor starts or stops capturing a key.</summary>
     public event Action<bool>? KeyCaptureRequested;
 
+    /// <summary>Raised after an editor config has been stamped and written to disk.</summary>
+    public event Action<Config>? ConfigSaved;
+
     public void PostMediaKey(string name) => Post(new { type = "mediaKey", name });
+
+    public void PostWinKey(int vk, bool down) => Post(new { type = "winKey", code = vk == 0x5B ? "MetaLeft" : "MetaRight", down });
+
+    public void PostForegroundStatus(string exe, string profile, bool active)
+    {
+        if (_web.CoreWebView2 is null) return;
+        Post(new { type = "foregroundStatus", exe, profile, active });
+    }
 
     public EditorForm()
     {
@@ -55,7 +66,11 @@ internal sealed partial class EditorForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _traceTimer.Dispose();
+        if (disposing)
+        {
+            _probe?.Dispose();
+            _traceTimer.Dispose();
+        }
         base.Dispose(disposing);
     }
 
@@ -144,14 +159,19 @@ internal sealed partial class EditorForm : Form
                 case "captureKeys":
                     KeyCaptureRequested?.Invoke(doc.RootElement.GetProperty("on").GetBoolean());
                     break;
+                case "probe":
+                    SetProbe(doc.RootElement.GetProperty("on").GetBoolean());
+                    break;
                 case "save":
                     var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
                     if (dto is not null)
                     {
+                        var revision = doc.RootElement.GetProperty("revision").GetInt32();
                         var incoming = ConfigMapper.FromDto(dto);
                         ConfigStore.SaveFromEditor(incoming);
+                        ConfigSaved?.Invoke(incoming);
                         var stamps = incoming.Profiles.Select(p => new { p.Id, p.Modified });
-                        Post(new { type = "stamps", globalModified = incoming.GlobalModified, profiles = stamps });
+                        Post(new { type = "stamps", revision, globalModified = incoming.GlobalModified, profiles = stamps });
                     }
                     break;
                 case "exportProfiles":

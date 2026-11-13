@@ -34,6 +34,8 @@ internal sealed partial class InputEngine : IDisposable
 
     /// <summary>Set while the editor is capturing a key. WebView2 never sees browser and media keys, so the hook reports and swallows them.</summary>
     public Action<string>? MediaCapture { get; set; }
+    /// <summary>While set, Win key presses are swallowed so Start never opens; the editor gets (vk, down) instead.</summary>
+    public Action<int, bool>? WinCapture { get; set; }
 
     public InputEngine()
     {
