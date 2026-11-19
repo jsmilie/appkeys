@@ -3,7 +3,7 @@ namespace AppKeys;
 /// <summary>Folder slots: clicking (or hovering for DwellMs) opens an arc of children that points away from the ring center.</summary>
 internal sealed partial class RingOverlay
 {
-    private const int DwellMs = 250;
+    private const int DwellMs = 125;
     private const float DimAlpha = 0.4f;
 
     private readonly System.Windows.Forms.Timer _dwell = new() { Interval = DwellMs };
@@ -32,7 +32,7 @@ internal sealed partial class RingOverlay
     // Reversed so child 0 sits on the same side as the first child in the editor's left-to-right arc.
     private static List<RingPoint> ArcFor(RingPoint at, int count) => [.. RingLayout.Arc(at, count, RingLayout.AwayFrom(at)).AsEnumerable().Reverse()];
 
-    private void OpenFolder(Node folder) => OpenArc(folder, [.. (folder.Slot.Children ?? []).Select(c => new Node(c, default, 0))]);
+    private void OpenFolder(Node folder) => OpenArc(folder, [.. (folder.Slot.Children ?? []).Select(c => new Node(c with { InFolder = true }, default, 0))]);
 
     private void OpenArc(Node parent, List<Node> kids)
     {
@@ -60,7 +60,7 @@ internal sealed partial class RingOverlay
         for (int i = 0; i < RingLayout.Count; i++)
         {
             if (_view.Slots[i] is not { } slot) continue;
-            int count = slot.Folder ? slot.Children?.Count ?? 0 : AppPathOf(slot) is null ? 0 : WindowList.Max;
+            int count = slot.Folder ? slot.Children?.Count ?? 0 : IsMinimizer(slot) ? MinimizedWindows.Max : AppPathOf(slot) is null ? 0 : WindowList.Max;
             if (count == 0) continue;
             var at = RingLayout.At(_view.Layout, i, _view.Points);
             foreach (var p in ArcFor(at, count)) extent = Math.Max(extent, Math.Max(Math.Abs(p.X), Math.Abs(p.Y)));

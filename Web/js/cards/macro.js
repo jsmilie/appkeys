@@ -8,11 +8,14 @@ import { state } from "../state.js";
 import { appValue } from "./appblock.js";
 import { hapticValue } from "./hapticblock.js";
 import { keycaps } from "./keycaps.js";
+import { keyPicker } from "./keypicker.js";
+import { clipButtons } from "./macroclip.js";
 import { isWheelTrigger, sensitivityRow } from "./sensitivity.js";
 import { wheelValue } from "./wheel.js";
+import { widgetValue } from "./widgetblock.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["ring", "Show action ring"]];
-const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", ring: "Ring" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
 
 const KEY_BLOCKS = new Set(["tap", "down", "up"]);
@@ -56,12 +59,12 @@ export function macroCell(m, index, opts = {}) {
 
   return el("div", { class: "macro", "data-index": String(index) },
     el("div", { class: "blocks" }, ...chips),
-    el("div", { class: "macro-foot" }, add, opts.slot ? null : mode),
+    el("div", { class: "macro-foot" }, add, ...clipButtons(macro, opts.slot), opts.slot ? null : mode),
     !opts.slot && isWheelTrigger(m.from) ? sensitivityRow(macro) : null);
 }
 
 function newBlock(type) {
-  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1" };
+  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic" };
   return { type, value: defaults[type] ?? "" };
 }
 
@@ -117,6 +120,7 @@ function value(a, index, macro) {
   if (a.type === "wheel") return wheelValue(a);
   if (a.type === "app") return appValue(a, render);
   if (a.type === "haptic") return hapticValue(a);
+  if (a.type === "widget") return widgetValue(a);
   if (a.type === "ring") {
     return el("span", { class: "ring-block" }, "Show Action Ring",
       el("button", { class: "btn", "aria-label": "Open the Action Ring editor", onclick: () => openRingEditor(state.sel) }, "Options"));
@@ -130,19 +134,20 @@ function value(a, index, macro) {
 
 function keyButton(a, macro) {
   const btn = el("button", { class: "capture chip-key" }, ...keycaps(a.value));
+  const apply = (v) => {
+    const next = macro.actions[macro.actions.indexOf(a) + 1];
+    if (a.type === "down" && !a.value && next?.type === "up" && !next.value) next.value = v;
+    a.value = v;
+    scheduleSave();
+    render();
+  };
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     // Only a Tap block can turn into a click or wheel block; Hold and Release need a key.
     const onMouse = a.type === "tap" ? (block) => { Object.assign(a, block); delete a.amount; scheduleSave(); render(); } : undefined;
-    startCapture(btn, "output", (v) => {
-      const next = macro.actions[macro.actions.indexOf(a) + 1];
-      if (a.type === "down" && !a.value && next?.type === "up" && !next.value) next.value = v;
-      a.value = v;
-      scheduleSave();
-      render();
-    }, () => render(), onMouse);
+    startCapture(btn, "output", apply, () => render(), onMouse);
   });
-  return btn;
+  return el("span", { class: "key-pick" }, btn, keyPicker(apply));
 }
 
 function pause(a) {

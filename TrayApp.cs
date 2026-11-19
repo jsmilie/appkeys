@@ -10,6 +10,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private readonly NotifyIcon _tray;
     private readonly MacroIndicator _indicator;
+    private readonly TodoHost _todo;
     private readonly InputEngine _engine = new();
     private readonly MxMaster _ring;
     private readonly ForegroundWatcher _watcher = new();
@@ -44,6 +45,7 @@ internal sealed class TrayApp : ApplicationContext
         };
         _indicator = new MacroIndicator(_tray, () => _config.ShowMacroOverlay);
         _tray.DoubleClick += (_, _) => ShowEditor();
+        _todo = new TodoHost(_tray);
 
         var ui = SynchronizationContext.Current;
         AppStep.Failed = message => ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
@@ -99,6 +101,7 @@ internal sealed class TrayApp : ApplicationContext
         }
         var fingerprint = ConfigStamp.EngineFingerprint(config);
         _config = config;
+        _todo.PathChanged(config.TodoPath);
         _maps.Clear();
         _ring.Enabled = config.ActionsRing;
         if (fingerprint == _engineFingerprint) return;
@@ -106,11 +109,15 @@ internal sealed class TrayApp : ApplicationContext
         _watcher.Raise();
     }
 
+    internal void ShowTodo() => _todo.Show();
+
     internal void ShowEditor()
     {
         if (_editor is { IsDisposed: false })
         {
             if (_editor.WindowState == FormWindowState.Minimized) _editor.WindowState = FormWindowState.Normal;
+            // Activate alone is ignored when the last input went to another app (a ring click); FocusWindow gets the foreground right first.
+            AppStep.FocusWindow(_editor.Handle);
             _editor.Activate();
             return;
         }
@@ -120,6 +127,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             _reloadTimer.Stop();
             _config = config;
+            _todo.PathChanged(config.TodoPath);
             _maps.Clear();
             _ring.Enabled = config.ActionsRing;
             _engineFingerprint = ConfigStamp.EngineFingerprint(config);
@@ -166,6 +174,7 @@ internal sealed class TrayApp : ApplicationContext
             _watcher.Raise();
         };
         _editor.Show();
+        AppStep.FocusWindow(_editor.Handle);
     }
 
     // While testing, remaps stay live in the editor and use Global plus the simulated app picked on the Test page.
@@ -257,6 +266,7 @@ internal sealed class TrayApp : ApplicationContext
     {
         _tray.Visible = false;
         _indicator.Dispose();
+        _todo.Dispose();
         _tray.Dispose();
         _fileWatcher.Dispose();
         _reloadTimer.Dispose();

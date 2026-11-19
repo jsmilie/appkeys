@@ -12,9 +12,12 @@ internal sealed partial class RingOverlay
         ? s.Macro.Actions.FirstOrDefault(a => a.Type == MacroTypes.App && !string.IsNullOrWhiteSpace(a.Value))?.Value
         : null;
 
+    private static bool IsMinimizer(RingSlot s) => s is { Widget: RingWidgets.Minimize, InFolder: false };
+
     private void LoadWindows()
     {
-        _windows = [];
+        var restorable = MinimizedWindows.Valid().Count;
+        _windows = restorable == 0 ? [] : _view.Slots.OfType<RingSlot>().Where(IsMinimizer).ToDictionary(s => s, _ => restorable);
         var paths = _view.Slots.OfType<RingSlot>().Select(s => (s, path: AppPathOf(s))).Where(t => t.path is not null).ToList();
         if (paths.Count == 0) return;
         var view = _view;
@@ -23,8 +26,8 @@ internal sealed partial class RingOverlay
             .ContinueWith(task =>
             {
                 if (task.IsFaulted || !Visible || view != _view) return;
-                _windows = task.Result;
-                if (_windows.Count > 0) Render();
+                foreach (var (slot, n) in task.Result) _windows[slot] = n;
+                if (task.Result.Count > 0) Render();
             }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -32,6 +35,13 @@ internal sealed partial class RingOverlay
 
     private void OpenWindows(Node app)
     {
+        if (IsMinimizer(app.Slot))
+        {
+            if (MinimizedWindows.Valid() is { Count: > 0 } minimized)
+                OpenArc(app, [.. minimized.Select((m, i) => new Node(
+                    new RingSlot(i, Path.GetFileNameWithoutExtension(m.Exe), RingIcons.ExePrefix + m.Exe, null), default, 0, m.Hwnd))]);
+            return;
+        }
         if (AppPathOf(app.Slot) is not { } path || WindowList.For(path) is not { Count: >= 2 } list) return;
         var icon = RingIcons.ExePrefix + path;
         OpenArc(app, [.. list.Select((w, i) => new Node(

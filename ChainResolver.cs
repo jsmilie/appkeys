@@ -14,6 +14,22 @@ internal static class ChainResolver
         foreach (var (trigger, output) in original)
             if (output is KeyOutput && Follow(trigger, output, original) is { } resolved)
                 map[trigger] = output.Throttle is { } throttle ? new GatedOutput(resolved, throttle) : resolved;
+        CarryModifiers(original, map);
+    }
+
+    /// <summary>A bare key that aliases another bare key also takes that key's modified mappings (F14 aliasing a button makes Ctrl+F14 act as Ctrl+button) unless the modified combo is mapped itself.</summary>
+    private static void CarryModifiers(Dictionary<Trigger, Output> original, Dictionary<Trigger, Output> map)
+    {
+        foreach (var (trigger, output) in original)
+        {
+            if (trigger.Mods != Mod.None || output is not KeyOutput { Combo.Mods.Length: 0 } alias) continue;
+            foreach (var (target, resolved) in original)
+            {
+                if (target.Mods == Mod.None || target.Key != alias.Combo.Key) continue;
+                var carried = new Trigger(target.Mods, trigger.Key);
+                if (!original.ContainsKey(carried)) map[carried] = resolved;
+            }
+        }
     }
 
     /// <summary>The end of the chain, or null when it cycles, runs too deep, or has no link to follow.</summary>

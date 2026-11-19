@@ -4,12 +4,14 @@ import { state } from "../state.js";
 import { widgetIcon } from "./widgets.js";
 
 let names = null;
+let tags = {};
 let loading = false;
 
-/** Loads the Lucide name to codepoint map once, then calls `done` so glyphs can draw. */
+/** Loads the Lucide name to codepoint map once, then calls `done` so glyphs can draw. Keywords load alongside and are optional. */
 export function loadLucide(done) {
   if (names || loading) return;
   loading = true;
+  fetch("fonts/lucide-tags.json").then((r) => r.json()).then((t) => { tags = t; }).catch(() => {});
   fetch("fonts/lucide.json")
     .then((r) => r.json())
     .then((map) => { names = map; done(); })
@@ -49,7 +51,7 @@ export function iconPicker(current, pick) {
   const search = el("input", { class: "chip-input", type: "search", placeholder: "Search icons", "aria-label": "Search icons", spellcheck: "false" });
   const fill = () => {
     const q = search.value.trim().toLowerCase();
-    const matches = lucideNames().filter((n) => !q || n.includes(q)).slice(0, 120);
+    const matches = lucideNames().filter((n) => !q || n.includes(q) || (tags[n] ?? "").includes(q)).slice(0, 120);
     grid.replaceChildren(...matches.map((n) =>
       el("button", { class: "icon-cell" + (n === current ? " on" : ""), title: n, "aria-label": n, onclick: () => pick(n) },
         el("span", { class: "lucide" }, glyphOf(n)))));

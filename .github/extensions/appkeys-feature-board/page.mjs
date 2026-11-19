@@ -49,6 +49,10 @@ export const PAGE = `<!doctype html>
   <button id="add">Add</button>
   <button id="build">Build</button>
   <button id="run">Run app</button>
+  <label for="version" class="sr">Installer version</label>
+  <input id="version" size="8" placeholder="1.2.3" maxlength="20" list="versions" pattern="\\d+\\.\\d+\\.\\d+">
+  <datalist id="versions"></datalist>
+  <button id="installer">Build installer</button>
 </header>
 <div id="status" role="status" aria-live="polite"></div>
 </div>
@@ -250,6 +254,27 @@ for (const [id, label, busy] of [["build", "Build", "Building..."], ["run", "Run
     btn.textContent = label;
   });
 }
+
+$("installer").addEventListener("click", async () => {
+  const btn = $("installer");
+  const version = $("version").value.trim();
+  if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) return say("Version must look like 1.2.3", true);
+  btn.disabled = true;
+  btn.textContent = "Building...";
+  say("Building installers, this takes a minute or two...");
+  try { const r = await call("POST", "/api/installer", { version }); say(r.message, !r.ok); localStorage.setItem("installerVersion", version); loadVersions(); }
+  catch (e) { say(e.message, true); }
+  btn.disabled = false;
+  btn.textContent = "Build installer";
+});
+function loadVersions() {
+  return call("GET", "/api/version").then((r) => {
+    $("versions").replaceChildren(...r.built.map((v) => h("option", { value: v })));
+    $("version").value = $("version").value || localStorage.getItem("installerVersion") || r.version;
+  }).catch(() => {});
+}
+$("version").addEventListener("change", () => localStorage.setItem("installerVersion", $("version").value.trim()));
+loadVersions();
 
 const es = new EventSource("/events");
 es.onmessage = () => { if (!editing) load(); };

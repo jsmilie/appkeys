@@ -113,6 +113,12 @@ internal sealed partial class EditorForm : Form
         core.SetVirtualHostNameToFolderMapping(
             "appkeys.local", Path.Combine(AppContext.BaseDirectory, "Web"), CoreWebView2HostResourceAccessKind.Allow);
         core.WebMessageReceived += OnMessage;
+        // Paste in the actions editor reads the clipboard; allow it for the editor page so no prompt appears.
+        core.PermissionRequested += (_, e) =>
+        {
+            if (e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && e.Uri.StartsWith("https://appkeys.local/"))
+                e.State = CoreWebView2PermissionState.Allow;
+        };
         core.NavigationCompleted += (_, _) => _loading.Visible = false;
         core.Navigate("https://appkeys.local/index.html");
     }
@@ -126,7 +132,7 @@ internal sealed partial class EditorForm : Form
             {
                 case "load":
                     var config = ConfigStore.Load(out _);
-                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text });
+                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath });
                     break;
                 case "browseExe":
                     using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })
@@ -141,6 +147,13 @@ internal sealed partial class EditorForm : Form
                     {
                         var path = dialog.ShowDialog(this) == DialogResult.OK ? ExchangeFormat.Tokenize(dialog.FileName) : null;
                         Post(new { type = "appSelected", path });
+                    }
+                    break;
+                case "browseTodo":
+                    using (var dialog = new OpenFileDialog { Filter = "Markdown (*.md)|*.md|All files (*.*)|*.*", Title = "Choose the todo file", CheckFileExists = false, FileName = Path.GetFileName(TodoStore.FilePath), InitialDirectory = Path.GetDirectoryName(TodoStore.FilePath) })
+                    {
+                        var path = dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
+                        Post(new { type = "todoSelected", path });
                     }
                     break;
                 case "getIcons":

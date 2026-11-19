@@ -3,7 +3,7 @@ namespace AppKeys;
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
 internal sealed record MappingDto(string From, MacroDef Macro);
 internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null);
-internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null);
+internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null);
 
 /// <summary>Converts between the stored config and the shape sent over the editor bridge.</summary>
 internal static class ConfigMapper
@@ -18,7 +18,8 @@ internal static class ConfigMapper
         c.GlobalModified,
         c.ShowMacroOverlay,
         c.ActionsRing,
-        c.Ring);
+        c.Ring,
+        c.TodoPath);
 
     public static Config FromDto(ConfigDto d) => new()
     {
@@ -27,6 +28,7 @@ internal static class ConfigMapper
         ShowMacroOverlay = d.ShowMacroOverlay ?? true,
         ActionsRing = d.ActionsRing ?? true,
         Ring = CleanRing(d.Ring),
+        TodoPath = d.TodoPath?.Trim() ?? "",
         Profiles = [.. d.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);

@@ -6,6 +6,7 @@ namespace AppKeys;
 
 internal sealed partial class InputEngine
 {
+    private static int s_logged;
     private nint KeyboardProc(int code, nint wParam, nint lParam)
     {
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -26,9 +27,11 @@ internal sealed partial class InputEngine
                     }
                     if (WinCapture is { } winCapture && s.vkCode is 0x5B or 0x5C)
                     {
+                        CrashLog.Write($"win capture: vk {s.vkCode:X} down {down}");
                         winCapture((int)s.vkCode, down);
                         return 1;
                     }
+                    if (s.vkCode is 0x5B or 0x5C) CrashLog.Write($"win key, no capture: vk {s.vkCode:X} down {down}");
                     if ((down || up) && Handle((int)s.vkCode, down, "key")) return 1;
                 }
                 else if ((down || up) && s.vkCode != 0xE7)
@@ -37,9 +40,10 @@ internal sealed partial class InputEngine
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
             // A throwing hook would disable input system-wide; fall through to the next hook.
+            if (s_logged++ < 5) CrashLog.Write($"keyboard hook threw: {ex}");
         }
         finally
         {

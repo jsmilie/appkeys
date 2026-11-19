@@ -24,6 +24,7 @@ internal static class Program
 
         var app = new TrayApp();
         RingWidgets.OpenEditor = app.ShowEditor;
+        RingWidgets.OpenTodo = app.ShowTodo;
         using var listener = SingleInstance.Listen(app.ShowEditor);
         if (args.Contains("--settings")) SingleInstance.SignalRunning();
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>

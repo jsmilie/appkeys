@@ -77,6 +77,10 @@ function startServer(inst) {
       if (req.method === "POST" && url.pathname === "/api/features") {
         return send(200, store.addFeature(BOARD_FILE, await readBody(req)));
       }
+      if (req.method === "GET" && url.pathname === "/api/version") return send(200, { version: dev.version(), built: dev.builtVersions() });
+      if (req.method === "POST" && url.pathname === "/api/installer") {
+        return send(200, await dev.installer((await readBody(req)).version));
+      }
       if (req.method === "POST" && (url.pathname === "/api/build" || url.pathname === "/api/run")) {
         return send(200, await (url.pathname === "/api/build" ? dev.build() : dev.run()));
       }

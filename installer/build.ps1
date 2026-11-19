@@ -1,9 +1,19 @@
-param([switch]$SelfContained)
+param([switch]$SelfContained, [string]$Version)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $iscc)) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
 if (-not (Test-Path $iscc)) { throw 'Inno Setup 6 not found.' }
+
+if ($Version) {
+    if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3, got '$Version'." }
+    $csproj = "$root\AppKeys.csproj"
+    $iss = "$PSScriptRoot\AppKeys.iss"
+    $text = [IO.File]::ReadAllText($csproj) -replace '<Version>[^<]*</Version>', "<Version>$Version</Version>"
+    [IO.File]::WriteAllText($csproj, $text)
+    $text = [IO.File]::ReadAllText($iss) -replace '(#define AppVersion ")[^"]*"', "`${1}$Version`""
+    [IO.File]::WriteAllText($iss, $text)
+}
 
 $version = ([xml](Get-Content "$root\AppKeys.csproj")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 

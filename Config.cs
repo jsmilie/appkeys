@@ -28,6 +28,8 @@ internal sealed class Config
     /// <summary>Divert the MX Master 4 Actions Ring, extra buttons and thumb wheel so they work as triggers.</summary>
     public bool ActionsRing { get; set; } = true;
     public RingConfig Ring { get; set; } = new();
+    /// <summary>Todo markdown file chosen in Settings. Empty means %AppData%\AppKeys\todo.md.</summary>
+    public string TodoPath { get; set; } = "";
     public Dictionary<string, string> Global { get; set; } = [];
     public Dictionary<string, string> GlobalTypes { get; set; } = [];
     public List<Profile> Profiles { get; set; } = [];

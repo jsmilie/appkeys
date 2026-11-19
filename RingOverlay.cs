@@ -99,12 +99,16 @@ internal sealed partial class RingOverlay : Form
         float s = DeviceDpi / 96f;
         var points = Enumerable.Range(0, RingLayout.Count).Where(i => _view.Slots[i] is not null)
             .Select(i => (i, p: RingLayout.At(_view.Layout, i, _view.Points))).ToList();
-        double extent = Math.Max(FolderExtent(), points.Count == 0 ? 0 : points.Max(t => Math.Max(Math.Abs(t.p.X), Math.Abs(t.p.Y))));
+        double ringExtent = points.Count == 0 ? 0 : points.Max(t => Math.Max(Math.Abs(t.p.X), Math.Abs(t.p.Y)));
+        double extent = Math.Max(FolderExtent(), ringExtent);
         int half = (int)Math.Ceiling((Math.Max(extent + RingLayout.SlotSize / 2, CenterSize) + EdgePad) * s);
+        // Only the ring itself is kept on screen, so it stays centered on the cursor. The window is sized for the folder arcs
+        // and may overhang the screen edge; it is transparent, and an arc that would leave the screen is the only part lost.
+        int keep = (int)Math.Ceiling((Math.Max(ringExtent + RingLayout.SlotSize / 2, CenterSize) + EdgePad) * s);
         var area = Screen.FromPoint(_pointer).WorkingArea;
-        var x = Math.Clamp(_pointer.X - half, area.Left, Math.Max(area.Left, area.Right - 2 * half));
-        var y = Math.Clamp(_pointer.Y - half, area.Top, Math.Max(area.Top, area.Bottom - 2 * half));
-        Bounds = new Rectangle(x, y, 2 * half, 2 * half);
+        var cx = Math.Clamp(_pointer.X, area.Left + Math.Min(keep, area.Width / 2), area.Right - Math.Min(keep, area.Width / 2));
+        var cy = Math.Clamp(_pointer.Y, area.Top + Math.Min(keep, area.Height / 2), area.Bottom - Math.Min(keep, area.Height / 2));
+        Bounds = new Rectangle(cx - half, cy - half, 2 * half, 2 * half);
         _nodes = [.. points.Select(t => new Node(_view.Slots[t.i]!, new PointF(half + (float)t.p.X * s, half + (float)t.p.Y * s), (float)RingLayout.SlotSize / 2 * s))];
     }
 

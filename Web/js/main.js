@@ -2,6 +2,7 @@ import { bridge, confirmSave, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
+import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
 import { applyStamps, showImportDialog, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
@@ -41,6 +42,7 @@ if (bridge) {
       clearTimeout(state.saveTimer);
       state.config = e.data.config;
       state.processes = e.data.processes;
+      state.todoDefault = e.data.todoDefault;
       if (e.data.version) document.getElementById("version").textContent = e.data.version;
       render();
     } else if (e.data.type === "stamps") {
@@ -57,6 +59,8 @@ if (bridge) {
       render();
     } else if (e.data.type === "exeSelected") {
       if (e.data.exe) addExe(currentProfile(), e.data.exe, e.data.path);
+    } else if (e.data.type === "todoSelected") {
+      receiveTodoPath(e.data.path, render);
     } else if (e.data.type === "appSelected") {
       receiveApp(e.data.path);
     } else if (e.data.type === "icons") {

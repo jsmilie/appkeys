@@ -6,6 +6,7 @@ import { hapticCard } from "./cards/haptic.js";
 import { indicatorCard } from "./cards/indicators.js";
 import { probeCard, stopProbe } from "./cards/probe.js";
 import { ringCard } from "./cards/ring.js";
+import { todoCard } from "./cards/todo.js";
 import { render } from "./render.js";
 import { state } from "./state.js";
 
@@ -40,6 +41,7 @@ export function renderSettings(main) {
     testCard(rerender),
     indicatorCard(),
     ringCard(),
+    todoCard(rerender),
     hapticCard(),
     probeCard(),
     exchangeCard());

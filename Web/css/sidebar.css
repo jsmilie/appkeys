@@ -1,4 +1,5 @@
 .sidebar {
+  min-height: 0;
   display: flex; flex-direction: column; gap: var(--sp-12);
   padding: var(--sp-20) var(--sp-14) var(--sp-16);
   background: var(--grad-sidebar);
@@ -19,7 +20,7 @@
 .icon-btn:hover { background: var(--overlay-1); color: var(--text); }
 .icon-btn.active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
 .section-label { padding: 0 var(--sp-10); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-section); color: var(--muted); }
-.profiles { display: flex; flex-direction: column; gap: var(--sp-4); flex: 1; overflow-y: auto; margin: 0 var(--sp-neg-4); padding: 0 var(--sp-4); }
+.profiles { display: flex; flex-direction: column; gap: var(--sp-4); flex: 1; min-height: 0; overflow-y: auto; margin: 0 var(--sp-neg-4); padding: 0 var(--sp-4); }
 
 .foreground-status {
   padding: var(--sp-10) var(--sp-12); background: var(--panel); border: var(--bw) solid var(--line); border-radius: var(--r-10);

@@ -31,7 +31,7 @@ internal static class RingHost
     private static void Pick(RingSlot slot)
     {
         Close();
-        if (slot.Widget is not null) { RingWidgets.Click(slot.Widget); return; }
+        if (slot.Widget is not null) { RingWidgets.Click(slot.Widget, slot.InFolder); return; }
         if (slot.Macro is null) return;
         var output = MacroCompiler.Build(new MacroDef(MacroTypes.Once, slot.Macro.Actions));
         if (output is null) return;

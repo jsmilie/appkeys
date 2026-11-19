@@ -157,6 +157,10 @@ internal static class MacroCompiler
                     if (!int.TryParse(a.Value, out var waveform) || waveform is < 0 or > MacroTypes.MaxWaveform) return null;
                     step = new HapticStep(waveform, Math.Clamp(a.Amount ?? MacroTypes.DefaultHapticLevel, 0, 100), after);
                     break;
+                case MacroTypes.Widget:
+                    if (!RingWidgets.IsKnown(a.Value)) return null;
+                    step = new WidgetStep(a.Value, after);
+                    break;
                 case MacroTypes.Ring:
                     step = new RingStep(after);
                     break;

@@ -2,50 +2,79 @@ using System.Runtime.InteropServices;
 
 namespace AppKeys;
 
-/// <summary>Mute state of the default recording device, through Core Audio. Every call looks the device up again, so a changed default is picked up.</summary>
+/// <summary>Mute state of every active recording device, through Core Audio. Teams and other call apps record from a different endpoint than the default one, so all of them are muted together. Every call enumerates again, so plugged or unplugged devices are picked up.</summary>
 internal static class MicMute
 {
     public static bool IsMuted()
     {
-        var volume = Open();
-        if (volume is null) return false;
-        try { return volume.GetMute(out var muted) == 0 && muted; }
-        finally { Marshal.ReleaseComObject(volume); }
+        var volumes = OpenAll();
+        try
+        {
+            var any = false;
+            foreach (var volume in volumes)
+            {
+                if (volume.GetMute(out var muted) != 0) continue;
+                if (!muted) return false;
+                any = true;
+            }
+            return any;
+        }
+        finally { Release(volumes); }
     }
 
     public static void Toggle()
     {
-        var volume = Open();
-        if (volume is null) return;
+        var volumes = OpenAll();
         try
         {
+            var mute = !IsMutedIn(volumes);
             var none = Guid.Empty;
-            if (volume.GetMute(out var muted) == 0) volume.SetMute(!muted, ref none);
+            foreach (var volume in volumes) volume.SetMute(mute, ref none);
         }
-        finally { Marshal.ReleaseComObject(volume); }
+        finally { Release(volumes); }
     }
 
-    private static IAudioEndpointVolume? Open()
+    private static bool IsMutedIn(List<IAudioEndpointVolume> volumes) =>
+        volumes.Count > 0 && volumes.All(v => v.GetMute(out var muted) == 0 && muted);
+
+    private static void Release(List<IAudioEndpointVolume> volumes)
     {
+        foreach (var volume in volumes) Marshal.ReleaseComObject(volume);
+    }
+
+    private static List<IAudioEndpointVolume> OpenAll()
+    {
+        var result = new List<IAudioEndpointVolume>();
         try
         {
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
             try
             {
-                if (enumerator.GetDefaultAudioEndpoint(DataFlowCapture, RoleConsole, out var device) != 0) return null;
+                if (enumerator.EnumAudioEndpoints(DataFlowCapture, DeviceStateActive, out var devices) != 0) return result;
                 try
                 {
-                    var iid = typeof(IAudioEndpointVolume).GUID;
-                    return device.Activate(ref iid, ClsctxAll, 0, out var volume) == 0 ? (IAudioEndpointVolume)volume : null;
+                    devices.GetCount(out var count);
+                    for (uint i = 0; i < count; i++)
+                    {
+                        if (devices.Item(i, out var device) != 0) continue;
+                        try
+                        {
+                            var iid = typeof(IAudioEndpointVolume).GUID;
+                            if (device.Activate(ref iid, ClsctxAll, 0, out var volume) == 0) result.Add((IAudioEndpointVolume)volume);
+                        }
+                        finally { Marshal.ReleaseComObject(device); }
+                    }
                 }
-                finally { Marshal.ReleaseComObject(device); }
+                finally { Marshal.ReleaseComObject(devices); }
             }
             finally { Marshal.ReleaseComObject(enumerator); }
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException) { return null; }
+        catch (Exception ex) when (ex is COMException or InvalidCastException) { }
+        return result;
     }
 
-    private const int DataFlowCapture = 1, RoleConsole = 0, ClsctxAll = 23;
+    private const int DataFlowCapture = 1, ClsctxAll = 23;
+    private const uint DeviceStateActive = 1;
 
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
     private class MMDeviceEnumerator { }
@@ -53,8 +82,14 @@ internal static class MicMute
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator
     {
-        [PreserveSig] int EnumAudioEndpoints(int dataFlow, uint stateMask, out nint devices);
-        [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+        [PreserveSig] int EnumAudioEndpoints(int dataFlow, uint stateMask, out IMMDeviceCollection devices);
+    }
+
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceCollection
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int Item(uint index, out IMMDevice device);
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

@@ -48,6 +48,10 @@ export function addExe(profile, value, path) {
   if (!exe) return;
   if (!exe.includes(".")) exe += ".exe";
   if (!profile.exe.some((item) => item.toLowerCase() === exe)) profile.exe.push(exe);
+  if (profile.name === "New profile" && profile.exe.length === 1) {
+    const base = (state.processes.find((p) => p.exe === exe)?.display ?? exe).replace(/\.exe$/i, "");
+    profile.name = base.charAt(0).toUpperCase() + base.slice(1);
+  }
   path ??= state.processes.find((p) => p.exe === exe)?.path;
   if (path) (profile.exePaths ??= {})[exe] = path;
   scheduleSave();
