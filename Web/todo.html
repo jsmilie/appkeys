@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/todo.css">
+</head>
+<body>
+  <div class="todo">
+    <div class="todo-bar">
+      <div class="todo-filters" role="group" aria-label="Filter">
+        <button class="todo-chip on" data-filter="all" aria-pressed="true">All</button>
+        <button class="todo-chip" data-filter="open" aria-pressed="false">Open</button>
+        <button class="todo-chip" data-filter="done" aria-pressed="false">Done</button>
+      </div>
+      <span id="todo-count" class="todo-count" role="status"></span>
+      <button id="todo-file" class="btn small" title="Open the markdown file in your default editor">File</button>
+    </div>
+    <form id="todo-add" class="todo-add">
+      <input id="todo-new" class="todo-input" type="text" placeholder="Add a todo and press Enter" aria-label="New todo" autocomplete="off" spellcheck="false">
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <ul id="todo-list" class="todo-list" aria-label="Todo items"></ul>
+    <div class="todo-foot"><span id="todo-path" class="todo-path"></span><span id="todo-status" role="status"></span></div>
+    <div id="todo-remind" class="todo-remind" role="dialog" aria-label="Remind me" hidden>
+      <strong>Remind me</strong>
+      <label for="todo-when">Date and time</label>
+      <input id="todo-when" class="todo-input" type="datetime-local">
+      <div class="todo-remind-actions">
+        <button id="remind-clear" class="btn small" type="button">Clear</button>
+        <button id="remind-cancel" class="btn small" type="button">Cancel</button>
+        <button id="remind-set" class="btn small primary" type="button">Set</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="js/todo/main.js"></script>
+</body>
+</html>

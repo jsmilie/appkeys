@@ -5,47 +5,50 @@ namespace AppKeys;
 internal sealed class TrayApp : ApplicationContext
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupArg = "--startup";
     private const string RunValue = "AppKeys";
 
     private readonly NotifyIcon _tray;
+    private readonly MacroIndicator _indicator;
+    private readonly TodoHost _todo;
     private readonly InputEngine _engine = new();
+    private readonly MxMaster _ring;
     private readonly ForegroundWatcher _watcher = new();
     private readonly FileSystemWatcher _fileWatcher;
     private readonly System.Windows.Forms.Timer _reloadTimer = new() { Interval = 300 };
-    private readonly ToolStripMenuItem _enabledItem;
-    private readonly ToolStripMenuItem _startupItem;
+    private readonly TrayMenu _menu;
+    private ToolStripMenuItem _enabledItem => _menu.EnabledItem;
+    private ToolStripMenuItem _startupItem => _menu.StartupItem;
 
     private Config _config = new();
+    private string _engineFingerprint = "";
+    // Compiled maps per profile (the _maps instance itself keys Global); cleared whenever _config is replaced.
+    private readonly Dictionary<object, Dictionary<Trigger, Output>> _maps = [];
     private string _currentExe = "";
     private EditorForm? _editor;
     private bool _editorActive;
+    private bool _editorObservedExternalApp;
+    private bool _testMode;
+    private int _testProfile = -1;
+    private string _testExe = "";
 
     public TrayApp()
     {
-        _enabledItem = new ToolStripMenuItem("Enabled", null, (_, _) => ToggleEnabled()) { Checked = true };
-        _startupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleStartup())
-        {
-            Checked = IsStartupEnabled(),
-        };
-
-        var menu = new ContextMenuStrip();
-        menu.Items.Add(_enabledItem);
-        menu.Items.Add("Edit profiles", null, (_, _) => ShowEditor());
-        menu.Items.Add("Open profiles file", null, (_, _) => OpenConfig());
-        menu.Items.Add("Reload profiles", null, (_, _) => Reload());
-        menu.Items.Add(_startupItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => ExitThread());
+        _ring = new MxMaster((vk, down) => _engine.HandleVirtual(vk, down));
+        _menu = new TrayMenu(ToggleEnabled, ShowEditor, OpenConfig, Reload, ToggleStartup, ExitThread, IsStartupEnabled());
 
         _tray = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
             Text = "AppKeys",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _menu.Strip,
             Visible = true,
         };
+        _indicator = new MacroIndicator(_tray, () => _config.ShowMacroOverlay);
         _tray.DoubleClick += (_, _) => ShowEditor();
+        _todo = new TodoHost(_tray);
 
+        var ui = SynchronizationContext.Current;
+        AppStep.Failed = message => ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
         Directory.CreateDirectory(ConfigStore.Directory);
         _fileWatcher = new FileSystemWatcher(ConfigStore.Directory, "profiles.json")
         {
@@ -66,6 +69,11 @@ internal sealed class TrayApp : ApplicationContext
         {
             _currentExe = exe;
             Apply();
+            if (!_editorActive && !_testMode && !string.IsNullOrWhiteSpace(exe))
+            {
+                _editorObservedExternalApp = true;
+                PostForegroundStatus(active: true);
+            }
         };
 
         Reload();
@@ -85,65 +93,143 @@ internal sealed class TrayApp : ApplicationContext
 
     private void Reload()
     {
-        _config = ConfigStore.Load(out var error);
+        var config = ConfigStore.Load(out var error);
         if (error is not null)
+        {
             _tray.ShowBalloonTip(5000, "AppKeys", $"Could not read profiles.json: {error}", ToolTipIcon.Error);
+            return;
+        }
+        var fingerprint = ConfigStamp.EngineFingerprint(config);
+        _config = config;
+        _todo.PathChanged(config.TodoPath);
+        _maps.Clear();
+        _ring.Enabled = config.ActionsRing;
+        if (fingerprint == _engineFingerprint) return;
+        _engineFingerprint = fingerprint;
         _watcher.Raise();
     }
 
-    private void ShowEditor()
+    internal void ShowTodo() => _todo.Show();
+
+    internal void ShowEditor()
     {
         if (_editor is { IsDisposed: false })
         {
             if (_editor.WindowState == FormWindowState.Minimized) _editor.WindowState = FormWindowState.Normal;
+            // Activate alone is ignored when the last input went to another app (a ring click); FocusWindow gets the foreground right first.
+            AppStep.FocusWindow(_editor.Handle);
             _editor.Activate();
             return;
         }
 
         _editor = new EditorForm();
+        _editor.ConfigSaved += config =>
+        {
+            _reloadTimer.Stop();
+            _config = config;
+            _todo.PathChanged(config.TodoPath);
+            _maps.Clear();
+            _ring.Enabled = config.ActionsRing;
+            _engineFingerprint = ConfigStamp.EngineFingerprint(config);
+            Apply();
+        };
+        _editor.TestModeRequested += SetTestMode;
+        _editor.HapticRequested += (waveform, level) => _ring.Haptic(waveform, level);
+        _editor.KeyCaptureRequested += on =>
+        {
+            if (!on)
+            {
+                _engine.MediaCapture = null;
+                _engine.WinCapture = null;
+            }
+            else
+            {
+                _engine.MediaCapture = name => _editor?.PostMediaKey(name);
+                _engine.WinCapture = (vk, down) => _editor?.PostWinKey(vk, down);
+            }
+        };
         // Remaps are suspended while the editor has focus so key capture sees raw input.
         _editor.Activated += (_, _) =>
         {
             _editorActive = true;
             Apply();
+            if (_editorObservedExternalApp && !_testMode)
+                PostForegroundStatus(active: false);
         };
         _editor.Deactivate += (_, _) =>
         {
             _editorActive = false;
+            _engine.MediaCapture = null;
+            _engine.WinCapture = null;
             _watcher.Raise();
         };
         _editor.FormClosed += (_, _) =>
         {
             _editor = null;
             _editorActive = false;
+            _editorObservedExternalApp = false;
+            _engine.MediaCapture = null;
+            _engine.WinCapture = null;
+            SetTestMode(false, -1, "");
             _watcher.Raise();
         };
         _editor.Show();
+        AppStep.FocusWindow(_editor.Handle);
+    }
+
+    // While testing, remaps stay live in the editor and use Global plus the simulated app picked on the Test page.
+    private void SetTestMode(bool on, int profile, string exe)
+    {
+        _testMode = on;
+        _testProfile = profile;
+        _testExe = exe;
+        Apply();
+    }
+
+    private Profile? MatchProfile(string exe) =>
+        _config.Profiles.FirstOrDefault(p => p.Exe.Any(e => string.Equals(e, exe, StringComparison.OrdinalIgnoreCase)));
+
+    private void PostForegroundStatus(bool active)
+    {
+        var profile = MatchProfile(_currentExe);
+        var profileName = profile is null ? "Global"
+            : string.IsNullOrWhiteSpace(profile.Name) ? "Untitled"
+            : profile.Name;
+        _editor?.PostForegroundStatus(_currentExe, profileName, active);
     }
 
     private void Apply()
     {
-        if (_editorActive)
+        // Events are traced only while the editor has focus, so keystrokes typed in other apps are never logged.
+        _engine.Trace = _testMode && _editorActive && _editor is not null ? _editor.AddTrace : null;
+
+        if (_editorActive && !_testMode)
         {
             _engine.SetMap([]);
-            _tray.Text = "AppKeys: editing";
+            _indicator.BaseText = "AppKeys: editing";
             return;
         }
 
-        var profile = _config.Profiles.FirstOrDefault(p =>
-            p.Exe.Any(e => string.Equals(e, _currentExe, StringComparison.OrdinalIgnoreCase)));
+        var profile = !_editorActive ? MatchProfile(_currentExe)
+            : _testProfile >= 0 ? _config.Profiles.ElementAtOrDefault(_testProfile)
+            : MatchProfile(_testExe);
 
-        var warnings = new List<string>();
-        var map = new Dictionary<int, Combo>();
-        KeyParser.Compile(_config.Global, map, warnings);
-        if (profile is not null) KeyParser.Compile(profile.Map, map, warnings);
+        var cacheKey = (object?)profile ?? _maps;
+        if (!_maps.TryGetValue(cacheKey, out var map))
+        {
+            var warnings = new List<string>();
+            map = new Dictionary<Trigger, Output>();
+            KeyParser.Compile(_config.GlobalMacros, map, warnings);
+            if (profile is not null) KeyParser.Compile(profile.Macros, map, warnings);
+            ChainResolver.Resolve(map);
+            _maps[cacheKey] = map;
+            if (warnings.Count > 0)
+                _tray.ShowBalloonTip(5000, "AppKeys", string.Join("\n", warnings.Take(5)), ToolTipIcon.Warning);
+        }
         _engine.SetMap(map);
+        RingHost.View = RingView.Resolve(_config.Ring, profile);
 
-        var text = $"AppKeys: {profile?.Name ?? "Global"}";
-        _tray.Text = text.Length > 63 ? text[..63] : text;
-
-        if (warnings.Count > 0)
-            _tray.ShowBalloonTip(5000, "AppKeys", string.Join("\n", warnings.Take(5)), ToolTipIcon.Warning);
+        _indicator.BaseText = $"AppKeys: {profile?.Name ?? "Global"}";
     }
 
     private void ToggleEnabled()
@@ -159,7 +245,7 @@ internal sealed class TrayApp : ApplicationContext
         if (IsStartupEnabled())
             key.DeleteValue(RunValue, throwOnMissingValue: false);
         else
-            key.SetValue(RunValue, $"\"{Environment.ProcessPath}\"");
+            key.SetValue(RunValue, $"\"{Environment.ProcessPath}\" {StartupArg}");
         _startupItem.Checked = IsStartupEnabled();
     }
 
@@ -179,11 +265,20 @@ internal sealed class TrayApp : ApplicationContext
     protected override void ExitThreadCore()
     {
         _tray.Visible = false;
+        _indicator.Dispose();
+        _todo.Dispose();
         _tray.Dispose();
         _fileWatcher.Dispose();
         _reloadTimer.Dispose();
         _watcher.Dispose();
+        _ring.Dispose();
         _engine.Dispose();
         base.ExitThreadCore();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        _engine.Dispose();
+        base.Dispose(disposing);
     }
 }

@@ -8,12 +8,24 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>AppKeys</RootNamespace>
     <AssemblyName>AppKeys</AssemblyName>
-    <Version>0.1.0</Version>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>0.5.7</Version>
+    <ApplicationIcon>assets\AppKeys.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
 
+  <Target Name="GitRevision" BeforeTargets="InitializeSourceControlInformation">
+    <Exec Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="SourceRevisionId" />
+    </Exec>
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\AppKeys.ico" LogicalName="AppKeys.ico" />
   </ItemGroup>
 
   <ItemGroup>

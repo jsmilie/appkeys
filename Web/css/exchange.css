@@ -1,0 +1,30 @@
+.modal-scrim { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--scrim); }
+.modal {
+  display: flex; flex-direction: column; width: var(--dialog-w); max-width: calc(100% - var(--sp-40)); max-height: var(--dialog-max-h);
+  background: var(--panel); border: var(--bw) solid var(--line-strong); border-radius: var(--r-12); box-shadow: var(--shadow-modal);
+}
+.modal-head { padding: var(--sp-18) var(--sp-20) var(--sp-8); }
+.modal-title { font-size: var(--fs-16); font-weight: var(--fw-650); }
+.modal-sub { margin-top: var(--sp-4); font-size: var(--fs-13); color: var(--muted); }
+.modal-body { overflow-y: auto; padding: var(--sp-8) var(--sp-20); }
+.modal-foot { display: flex; justify-content: flex-end; gap: var(--sp-10); padding: var(--sp-14) var(--sp-20) var(--sp-18); border-top: var(--bw) solid var(--line); }
+
+.import-item { display: grid; grid-template-columns: minmax(0, 1fr) var(--select-w); gap: var(--sp-12); align-items: center; padding: var(--sp-12) 0; border-bottom: var(--bw) solid var(--line); }
+.import-item:last-child { border-bottom: none; }
+.import-name { font-weight: var(--fw-600); }
+.import-tag { margin-left: var(--sp-8); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--accent-2); }
+.import-tag.different { color: var(--warn); }
+.import-tag.identical { color: var(--muted); }
+.import-meta { margin-top: var(--sp-3); font-size: var(--fs-12); color: var(--muted); }
+.import-meta .newer { color: var(--ok); }
+.import-same { font-size: var(--fs-12); color: var(--muted); text-align: right; }
+
+.header-actions { display: flex; gap: var(--sp-8); }
+.modified { display: block; margin-top: var(--sp-4); font-size: var(--fs-12); }
+
+.toast {
+  position: fixed; right: var(--sp-20); bottom: var(--sp-20); z-index: 20; max-width: var(--dialog-w);
+  padding: var(--sp-10) var(--sp-14); background: var(--panel-2); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
+  font-size: var(--fs-13); box-shadow: var(--shadow-modal);
+}
+.toast.error { border-color: var(--danger); color: var(--danger); }

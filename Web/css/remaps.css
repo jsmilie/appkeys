@@ -1,0 +1,43 @@
+.rows { display: flex; flex-direction: column; gap: var(--sp-10); }
+.row { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
+.row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
+.arrow { color: var(--muted); display: grid; place-items: center; }
+
+.capture {
+  display: flex; align-items: center; gap: var(--sp-6); min-height: var(--sz-46); padding: var(--sp-6) var(--sp-12);
+  background: var(--bg); border: var(--bw) solid var(--line-strong); border-radius: var(--r-10);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; width: 100%;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.capture:hover { border-color: var(--line-hover-2); }
+.capture.capturing { border-color: var(--accent); box-shadow: var(--ring); color: var(--accent-2); animation: pulse var(--pulse-time) ease-in-out infinite; }
+.capture.dup { border-color: var(--danger); }
+.capture .placeholder { color: var(--muted); }
+@keyframes pulse { 50% { box-shadow: var(--ring-pulse); } }
+
+.key {
+  display: inline-block; padding: var(--sp-3) var(--sp-9); min-width: var(--sz-28); text-align: center;
+  font: var(--fw-600) var(--fs-12-5)/var(--lh-key) var(--font-mono);
+  background: var(--grad-key);
+  border: var(--bw) solid var(--key-border); border-bottom-width: var(--bw-2); border-radius: var(--r-7);
+}
+.key.mouse { color: var(--accent-2); }
+.plus { color: var(--muted); }
+
+.icon-btn { display: grid; place-items: center; width: var(--sz-36); height: var(--sz-36); border: none; border-radius: var(--r-9); background: transparent; color: var(--muted); cursor: pointer; }
+.icon-btn:hover { background: var(--danger-soft); color: var(--danger); }
+
+.row-head { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); gap: var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--ls-label); color: var(--muted); }
+.row-head span:nth-child(1), .row-head span:nth-child(3) { padding-left: var(--sp-4); }
+
+.add-row { margin-top: var(--sp-14); }
+
+/* Narrow windows: the trigger sits above its macro instead of beside it. */
+@media (max-width: 1100px) {
+  .row { grid-template-columns: minmax(0, 1fr) var(--sz-36); }
+  .row > .arrow { display: none; }
+  .row > .macro { grid-column: 1 / -1; }
+  .row > .icon-btn { margin-top: 0; grid-column: 2; grid-row: 1; }
+  .row-head { grid-template-columns: minmax(0, 1fr); }
+  .row-head span:nth-child(n+2) { display: none; }
+}

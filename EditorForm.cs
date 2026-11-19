@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -6,28 +5,87 @@ using static AppKeys.NativeMethods;
 
 namespace AppKeys;
 
-internal sealed class EditorForm : Form
+internal sealed partial class EditorForm : Form
 {
     private static readonly Color Background = Color.FromArgb(0x0B, 0x0D, 0x12);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
-    private sealed record MappingDto(string From, string To);
-    private sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map);
-    private sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles);
-
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Background };
+
+    // Native placeholder shown while WebView2 starts; hidden once the page has loaded.
+    private readonly Label _loading = new()
+    {
+        Dock = DockStyle.Fill,
+        Text = "Loading…",
+        TextAlign = ContentAlignment.MiddleCenter,
+        ForeColor = Color.FromArgb(0x9A, 0xA3, 0xB2),
+        BackColor = Background,
+        Font = new Font("Segoe UI", 12f),
+    };
+
+    // Trace events arrive inside the input hooks, so they are only buffered here and posted from a timer.
+    private const int MaxBufferedTraces = 500;
+    private readonly List<TraceDto> _traceBuffer = [];
+    private readonly System.Windows.Forms.Timer _traceTimer = new() { Interval = 100 };
+    private sealed record TraceDto(string Time, string Kind, string Key, bool Down, string Mods, string Result, string Output);
+
+    /// <summary>Raised when the Test page starts or stops. Profile is a profile index, or -1 to match by the simulated exe (no match means Global).</summary>
+    public event Action<bool, int, string>? TestModeRequested;
+
+    /// <summary>Raised when the editor starts or stops capturing a key.</summary>
+    public event Action<bool>? KeyCaptureRequested;
+
+    /// <summary>Raised after an editor config has been stamped and written to disk.</summary>
+    public event Action<Config>? ConfigSaved;
+
+    public void PostMediaKey(string name) => Post(new { type = "mediaKey", name });
+
+    public void PostWinKey(int vk, bool down) => Post(new { type = "winKey", code = vk == 0x5B ? "MetaLeft" : "MetaRight", down });
+
+    public void PostForegroundStatus(string exe, string profile, bool active)
+    {
+        if (_web.CoreWebView2 is null) return;
+        Post(new { type = "foregroundStatus", exe, profile, active });
+    }
 
     public EditorForm()
     {
         Text = "AppKeys";
-        Icon = SystemIcons.Application;
+        Icon = AppIcon.Large();
         BackColor = Background;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(1040, 700);
+        ClientSize = new Size(1500, 900);
         MinimumSize = new Size(860, 540);
         Controls.Add(_web);
+        Controls.Add(_loading);
+        _loading.BringToFront();
+        _traceTimer.Tick += (_, _) => FlushTraces();
+        _traceTimer.Start();
         Load += async (_, _) => await InitAsync();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _probe?.Dispose();
+            _traceTimer.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    public void AddTrace(InputTrace trace)
+    {
+        if (_traceBuffer.Count >= MaxBufferedTraces) return;
+        _traceBuffer.Add(new TraceDto(DateTime.Now.ToString("HH:mm:ss.fff"), trace.Kind, trace.Key, trace.Down, trace.Mods, trace.Result, trace.Output));
+    }
+
+    private void FlushTraces()
+    {
+        if (_traceBuffer.Count == 0 || _web.CoreWebView2 is null) return;
+        var batch = _traceBuffer.ToArray();
+        _traceBuffer.Clear();
+        Post(new { type = "trace", events = batch });
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -55,61 +113,103 @@ internal sealed class EditorForm : Form
         core.SetVirtualHostNameToFolderMapping(
             "appkeys.local", Path.Combine(AppContext.BaseDirectory, "Web"), CoreWebView2HostResourceAccessKind.Allow);
         core.WebMessageReceived += OnMessage;
+        // Paste in the actions editor reads the clipboard; allow it for the editor page so no prompt appears.
+        core.PermissionRequested += (_, e) =>
+        {
+            if (e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && e.Uri.StartsWith("https://appkeys.local/"))
+                e.State = CoreWebView2PermissionState.Allow;
+        };
+        core.NavigationCompleted += (_, _) => _loading.Visible = false;
         core.Navigate("https://appkeys.local/index.html");
     }
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        using var doc = JsonDocument.Parse(e.WebMessageAsJson);
-        switch (doc.RootElement.GetProperty("type").GetString())
+        try
         {
-            case "load":
-                var config = ConfigStore.Load(out _);
-                _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(
-                    new { type = "config", config = ToDto(config), processes = RunningExes() }, Json));
-                break;
-            case "save":
-                var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
-                if (dto is not null) ConfigStore.Save(FromDto(dto));
-                break;
-        }
-    }
-
-    private static ConfigDto ToDto(Config c) => new(
-        [.. c.Global.Select(kv => new MappingDto(kv.Key, kv.Value))],
-        [.. c.Profiles.Select(p => new ProfileDto(p.Name, p.Exe, [.. p.Map.Select(kv => new MappingDto(kv.Key, kv.Value))]))]);
-
-    private static Config FromDto(ConfigDto d) => new()
-    {
-        Global = ToMap(d.Global),
-        Profiles = [.. d.Profiles.Select(p => new Profile { Name = p.Name, Exe = p.Exe, Map = ToMap(p.Map) })],
-    };
-
-    private static Dictionary<string, string> ToMap(IEnumerable<MappingDto> rows)
-    {
-        var map = new Dictionary<string, string>();
-        foreach (var row in rows)
-            if (!string.IsNullOrWhiteSpace(row.From) && !string.IsNullOrWhiteSpace(row.To)) map[row.From] = row.To;
-        return map;
-    }
-
-    private static List<string> RunningExes()
-    {
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in Process.GetProcesses())
-        {
-            using (p)
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            switch (doc.RootElement.GetProperty("type").GetString())
             {
-                try
-                {
-                    if (p.MainWindowHandle != 0) names.Add(p.ProcessName.ToLowerInvariant() + ".exe");
-                }
-                catch (InvalidOperationException)
-                {
-                    // Process exited while enumerating.
-                }
+                case "load":
+                    var config = ConfigStore.Load(out _);
+                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath });
+                    break;
+                case "browseExe":
+                    using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })
+                    {
+                        var result = dialog.ShowDialog(this);
+                        var picked = result == DialogResult.OK;
+                        Post(new { type = "exeSelected", exe = picked ? ExeCatalog.NormalizeExe(dialog.FileName) : null, path = picked ? dialog.FileName : null });
+                    }
+                    break;
+                case "browseApp":
+                    using (var dialog = new OpenFileDialog { Filter = "Programs (*.exe)|*.exe|All files (*.*)|*.*", Title = "Select an app" })
+                    {
+                        var path = dialog.ShowDialog(this) == DialogResult.OK ? ExchangeFormat.Tokenize(dialog.FileName) : null;
+                        Post(new { type = "appSelected", path });
+                    }
+                    break;
+                case "browseTodo":
+                    using (var dialog = new OpenFileDialog { Filter = "Markdown (*.md)|*.md|All files (*.*)|*.*", Title = "Choose the todo file", CheckFileExists = false, FileName = Path.GetFileName(TodoStore.FilePath), InitialDirectory = Path.GetDirectoryName(TodoStore.FilePath) })
+                    {
+                        var path = dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
+                        Post(new { type = "todoSelected", path });
+                    }
+                    break;
+                case "getIcons":
+                    var paths = doc.RootElement.GetProperty("paths").EnumerateArray().Select(x => x.GetString()).OfType<string>();
+                    Post(new { type = "icons", icons = paths.Distinct().ToDictionary(p => p, p => IconCache.GetDataUrl(p == RingIcons.AppIcon ? Environment.ProcessPath ?? p : p)) });
+                    break;
+                case "listProcesses":
+                    Post(new { type = "processes",                     processes = ExeCatalog.RunningProcesses() });
+                    break;
+                case "testMode":
+                    var on = doc.RootElement.GetProperty("on").GetBoolean();
+                    if (!on) _traceBuffer.Clear();
+                    var testExe = doc.RootElement.TryGetProperty("exe", out var exeProp) ? exeProp.GetString() : null;
+                    TestModeRequested?.Invoke(on, doc.RootElement.GetProperty("profile").GetInt32(), testExe ?? "");
+                    break;
+                case "captureKeys":
+                    KeyCaptureRequested?.Invoke(doc.RootElement.GetProperty("on").GetBoolean());
+                    break;
+                case "haptic":
+                    HandleHaptic(doc.RootElement);
+                    break;
+                case "probe":
+                    SetProbe(doc.RootElement.GetProperty("on").GetBoolean());
+                    break;
+                case "save":
+                    var dto = doc.RootElement.GetProperty("config").Deserialize<ConfigDto>(Json);
+                    if (dto is not null)
+                    {
+                        var revision = doc.RootElement.GetProperty("revision").GetInt32();
+                        var incoming = ConfigMapper.FromDto(dto);
+                        ConfigStore.SaveFromEditor(incoming);
+                        ConfigSaved?.Invoke(incoming);
+                        var stamps = incoming.Profiles.Select(p => new { p.Id, p.Modified });
+                        Post(new { type = "stamps", revision, globalModified = incoming.GlobalModified, profiles = stamps });
+                    }
+                    break;
+                case "exportProfiles":
+                    ExportProfiles(doc.RootElement.GetProperty("scope").GetString() ?? "all");
+                    break;
+                case "importProfiles":
+                    StartImport();
+                    break;
+                case "applyImport":
+                    ApplyImport(doc.RootElement.GetProperty("keys").EnumerateArray().Select(x => x.GetString()).OfType<string>());
+                    break;
+                case "cancelImport":
+                    _pendingImport = null;
+                    break;
             }
         }
-        return [.. names];
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            Post(new { type = "error", message = $"Editor request failed: {ex.Message}" });
+        }
     }
+
+    private void Post(object message) =>
+        _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
 }

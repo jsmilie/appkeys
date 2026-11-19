@@ -14,22 +14,53 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | File | Role |
 |---|---|
 | `Program.cs` | Entry point, single-instance mutex |
-| `TrayApp.cs` | Tray icon and menu, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
-| `InputEngine.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` hooks; swallows mapped triggers and injects replacements via `SendInput` |
+| `TrayApp.cs` | Tray icon, owns the engine, watcher, config reload, autostart (HKCU Run key), editor window |
+| `TrayMenu.cs` | Tray context menu items and DWM rounded corners |
+| `AppIcon.cs` | Loads the embedded `assets\AppKeys.ico` at the system icon size (tray and editor window) |
+| `AppMenuRenderer.cs` | `ToolStripProfessionalRenderer` that paints the menu from a `MenuPalette` |
+| `MenuPalette.cs` | Dark and light menu colors (mirror `tokens.css`) and the Windows app-theme read, done on every menu open |
+| `InputEngine.cs` | Matching and held-key state; swallows mapped triggers and injects replacements via `SendInput` |
+| `InputEngine.Hooks.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` callbacks, wheel and XButton handling |
+| `BurstFilter.cs` | Drops duplicate downs and ups of the same key within 30 ms (one mechanism for all mapped keys) |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
-| `Config.cs` | `Config`/`Profile` models, `KeyParser` (names to VK codes, combo parsing), `ConfigStore` (JSON at `%AppData%\AppKeys\profiles.json`) |
+| `Injector.cs` | `SendInput` helpers (keys, modifier release, Unicode text, mouse buttons) and the `Marker` constant |
+| `Output.cs` | `Output` base class and `KeyOutput` (a plain key remap) |
+| `Macro.cs` | `MacroDef`/`MacroAction` models, `MacroTypes` constants, migration of the old `Map`/`Types` fields |
+| `MacroSteps.cs` | Step classes per block type and `MacroCompiler`; a single key tap compiles to `KeyOutput` |
+| `MacroWheel.cs` | `WheelStep`: scrolls in notches (sent by `Injector.SendWheel`) |
+| `MacroApp.cs` | `AppStep`: focuses a running app (restoring a minimized window) or starts it; failures go to `AppStep.Failed` (tray balloon) |
+| `AppVersion.cs` | Version text: informational version with git hash, plus installed or dev |
+| `CrashLog.cs` | `%AppData%\AppKeys\crash.log` |
+| `installer\` | `AppKeys.iss` (Inno Setup) and `build.ps1` (publish + compile to `publish\AppKeys-Setup-<version>.exe`) |
+| `MacroOutput.cs` | Async macro runner with once, hold and toggle modes; cancel releases every held key and button |
+| `Trigger.cs` | `Combo`, `InputTrace`, `Trigger` (modifier mask plus key), `ModKeys` helpers |
+| `ModifierState.cs` | Physical modifier state from non-injected hook events |
+| `Config.cs` | `Config`/`Profile` models; `Macros` maps a trigger to its macro (`Map`/`Types` are legacy, read only to migrate) |
+| `KeyParser.cs` | Key names to VK codes, combo parsing |
+| `ConfigStore.cs` | JSON at `%AppData%\AppKeys\profiles.json` |
+| `ConfigMapper.cs` | Config <-> bridge DTOs |
+| `ConfigStamp.cs` | Profile ids and host-side `Modified` times (bumped only when content changes) |
+| `ExchangeFormat.cs` | `.appkeys.json` export/import file: envelope, version check, env-var path tokens |
+| `ImportPlan.cs` | Compares an import file to current config by profile id; applies per-profile choices |
+| `EditorForm.Exchange.cs` | Export/import file dialogs and bridge messages |
+| `ExeCatalog.cs` | Exe name normalization, running process list |
 | `EditorForm.cs` | WinForms host for WebView2; maps `Web/` to `https://appkeys.local/`; JSON message bridge |
-| `Web/` | Editor UI (`index.html`, `app.css`, `app.js`), copied to the output folder |
+| `Web/` | Editor UI, copied to the output folder: `index.html`, `js/` (ES modules, entry `main.js`, cards in `js/cards/`), `css/` (`tokens.css` plus one file per area) |
 | `NativeMethods.cs` | All P/Invoke declarations |
+| `assets/` | `AppKeys.ico` (exe, tray, window, installer icon) and `make_icon.py`, which regenerates it from the editor logo gradient |
 
 Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges `global` map then the profile map, and calls `InputEngine.SetMap`.
 
 ## Editor bridge
 
-- JS to host: `{type:"load"}`, `{type:"save", config}`. Host to JS: `{type:"config", config, processes}`.
-- Mappings cross the bridge as arrays of `{from, to}` pairs, not objects, because JS reorders integer-like keys such as `"1"`.
+- JS to host: `{type:"load"}`, `{type:"save", config}`, `{type:"captureKeys", on}`, `{type:"testMode", on, profile, exe}`. Host to JS: `{type:"config", config, processes}`, `{type:"mediaKey", name}`.
+- Settings (gear in the sidebar footer, `Web/js/settings.js`) holds Test and Import/Export. Test simulates a foreground app: `profile` is a profile index, or -1 to match `exe` against profile exe lists (no match means Global only). Leaving Settings stops testing.
+- WebView2 never delivers browser and media keys (VK 0xA6 to 0xB3) to the page. While a capture is active the hook swallows them and posts `mediaKey` with the `Keys` name.
+- Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
+- Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
+- Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?, args?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches; hold a modifier with `down`/`up` blocks around it), `app` (value is an exe path, env vars expanded at run time and user-folder paths tokenized on export; `args` optional; focuses the app if running, else starts it). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL`, `MAX_PATH`, `MAX_ARGS` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`. The app block's Browse uses `browseApp` and `appSelected` (separate from `browseExe`, which adds an exe to a profile).
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
-- Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `app.js` and the aliases in `Config.cs` together.
+- Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 
 ## Gotchas
 
@@ -37,15 +68,38 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - Injected events carry `Marker` in `dwExtraInfo` so the hooks ignore them and avoid loops. Do not drop it.
 - `_held` in `InputEngine` makes key-up and repeats of a pressed trigger consumed even after a profile switch; keep that logic when changing `Handle`.
 - Remaps are suspended while the editor window is active (`TrayApp._editorActive`) so key capture sees raw input.
+- Text blocks send one character at a time with a pause (`TextStep.PaceMs`). Batched or fast Unicode input made Notepad repeat the next character; keep the pacing.
 - Everything runs on the UI thread (hooks, WinEvent, timers); `FileSystemWatcher` callbacks must marshal back.
-- JS `const` declarations are not hoisted: call `start()` only at the end of `app.js`.
-- Not supported: remapping in elevated windows (app must run elevated), mouse buttons as outputs, hardware features (DPI, RGB, onboard memory).
+- JS modules need HTTP(S), not `file://`. `start()` is called only at the end of `Web/js/main.js`.
+- Not supported: remapping in elevated windows (app must run elevated), mouse wheel outputs, hardware features (DPI, RGB, onboard memory).
 
 ## Conventions
 
 - Keep the engine free of UI dependencies; UI changes go in `Web/` and `EditorForm.cs`.
-- No frameworks in `Web/`; plain DOM helpers (`el()`), dark theme variables in `app.css`.
+- No frameworks in `Web/`; plain DOM helpers (`el()`), no raw colors, sizes or radii outside `Web/css/tokens.css`; use its variables.
+- File size: aim for 200 lines or fewer per source file. At 300 lines, stop and split before adding more.
 - Comments only for non-obvious constraints.
+
+## Feature workflow
+
+Use the `appkeys-feature-board` canvas and `docs/feature-board.json` to manage feature work. The board is the source of truth for feature scope and status. Use chat to discuss and refine ideas, then write agreed decisions back to the card.
+
+- New ideas start in Backlog.
+- Read and update cards through the canvas actions when available.
+- When asked to flesh out or refine a feature, inspect the relevant code first, then discuss the feature with the user in chat. Do not silently choose behavior, scope, defaults, or acceptance criteria.
+- Present a concise proposed direction, identify assumptions, give a recommendation, and ask focused questions about decisions that affect the result. Wait for the user's response before treating those decisions as agreed.
+- Continue the conversation until the user confirms the proposed behavior and scope. Record only agreed decisions in the card's Spec.
+- Add Plan steps after the Spec is agreed. Present the resulting Spec and Plan to the user for a final readiness check.
+- End refinement by explicitly asking whether the feature is ready to begin work. Do not treat approval of the Spec as authorization to implement.
+- Do not implement a Backlog card.
+- The user authorizes work by telling the agent to build a card (or by moving it to In Progress themselves). Never start a card the user has not asked for.
+- When starting work, the agent moves the card from Backlog to In Progress right away, before changing application code, using `update_feature` with `status: "in-progress"`.
+- Before implementation, confirm which branch should contain the work. Multiple related cards may share a branch.
+- Update Plan checkboxes and the Branch field while implementing.
+- When the agent believes implementation is done, it moves the card from In Progress to Review with `status: "review"` and reports what was tested and what is still unverified.
+- The agent never moves cards in any other direction. Only the user moves a card to Complete or back out of Review.
+- Only the user moves a card to Complete.
+- Never edit a Complete card (spec, plan, branch, title). Follow-up work, bugs and changes to completed behavior go in a Backlog card: update an existing Backlog card if one covers it, otherwise create a new one and link the related completed card by title.
 
 ## Roadmap
 

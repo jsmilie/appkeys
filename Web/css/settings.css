@@ -1,0 +1,3 @@
+.check-row { display: flex; align-items: center; gap: var(--sp-10); font-size: var(--fs-13); cursor: pointer; }
+.check-row input { accent-color: var(--accent); cursor: pointer; }
+.probe-line { white-space: pre-wrap; overflow-wrap: anywhere; }

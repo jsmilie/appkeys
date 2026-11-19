@@ -23,7 +23,10 @@ internal sealed class ForegroundWatcher : IDisposable
     private void OnEvent(nint hook, uint evt, nint hwnd, int idObject, int idChild, uint thread, uint time)
         => Changed?.Invoke(GetExe(hwnd));
 
-    private static string GetExe(nint hwnd)
+    private static string GetExe(nint hwnd) => Path.GetFileName(PathOf(hwnd)).ToLowerInvariant();
+
+    /// <summary>Full exe path of the window's process, or "" when it cannot be read.</summary>
+    public static string PathOf(nint hwnd)
     {
         if (hwnd == 0) return "";
         GetWindowThreadProcessId(hwnd, out var pid);
@@ -33,9 +36,7 @@ internal sealed class ForegroundWatcher : IDisposable
         {
             var sb = new StringBuilder(1024);
             uint size = (uint)sb.Capacity;
-            return QueryFullProcessImageName(handle, 0, sb, ref size)
-                ? Path.GetFileName(sb.ToString()).ToLowerInvariant()
-                : "";
+            return QueryFullProcessImageName(handle, 0, sb, ref size) ? sb.ToString() : "";
         }
         finally
         {

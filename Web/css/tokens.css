@@ -1,0 +1,207 @@
+/* Design tokens: the single source of truth. Feature CSS files use these variables only. */
+:root {
+  color-scheme: dark;
+
+  /* Colors */
+  --bg: #0b0d12;
+  --bg-sidebar-top: #0f121a;
+  --panel: #12151c;
+  --panel-2: #181c26;
+  --panel-hover: #1f2430;
+  --key-top: #262b38;
+  --key-bottom: #1d212c;
+  --text: #e8eaf0;
+  --on-danger: #fff;
+  --muted: #8a90a2;
+  --accent: #7c6cff;
+  --accent-2: #38bdf8;
+  --accent-3: #5b8cff;
+  --danger: #ff5d73;
+  --ok: #34d399;
+  --warn: #fbbf24;
+
+  /* Translucent overlays and lines */
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-hover: rgba(255, 255, 255, 0.22);
+  --line-hover-2: rgba(255, 255, 255, 0.3);
+  --key-border: rgba(255, 255, 255, 0.12);
+  --overlay-1: rgba(255, 255, 255, 0.04);
+  --overlay-2: rgba(255, 255, 255, 0.06);
+  --overlay-3: rgba(255, 255, 255, 0.1);
+  --overlay-4: rgba(255, 255, 255, 0.2);
+  --accent-soft: rgba(124, 108, 255, 0.14);
+  --accent-line: rgba(124, 108, 255, 0.35);
+  --accent-ring: rgba(124, 108, 255, 0.25);
+  --accent-ring-faint: rgba(124, 108, 255, 0.12);
+  --accent-glow: rgba(124, 108, 255, 0.35);
+  --accent-glow-strong: rgba(124, 108, 255, 0.45);
+  --danger-soft: rgba(255, 90, 115, 0.12);
+
+  /* Gradients */
+  --grad-accent: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --grad-primary: linear-gradient(135deg, var(--accent), var(--accent-3));
+  --grad-sidebar: linear-gradient(180deg, var(--bg-sidebar-top), var(--bg));
+  --grad-key: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+
+  /* Shadows */
+  --shadow-primary: 0 8px 22px var(--accent-glow);
+  --shadow-logo: 0 6px 18px var(--accent-glow-strong);
+  --ring: 0 0 0 3px var(--accent-ring);
+  --ring-pulse: 0 0 0 5px var(--accent-ring-faint);
+  --glow-ok: 0 0 10px var(--ok);
+  --glow-warn: 0 0 10px var(--warn);
+  --shadow-modal: 0 24px 60px var(--scrim);
+  --scrim: rgba(0, 0, 0, 0.6);
+
+  /* Typography */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-12-5: 12.5px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-26: 26px;
+  --fw-550: 550;
+  --fw-600: 600;
+  --fw-650: 650;
+  --lh-tight: 1.2;
+  --lh-key: 1.4;
+  --lh-base: 1.45;
+  --lh-log: 1.6;
+  --ls-tight: 0.2px;
+  --ls-label: 1.1px;
+  --ls-section: 1.2px;
+
+  /* Spacing, named by pixel value */
+  --sp-1: 1px;
+  --sp-3: 3px;
+  --sp-4: 4px;
+  --sp-5: 5px;
+  --sp-6: 6px;
+  --sp-7: 7px;
+  --sp-8: 8px;
+  --sp-9: 9px;
+  --sp-10: 10px;
+  --sp-12: 12px;
+  --sp-14: 14px;
+  --sp-16: 16px;
+  --sp-18: 18px;
+  --sp-20: 20px;
+  --sp-22: 22px;
+  --sp-28: 28px;
+  --sp-40: 40px;
+  --sp-neg-4: -4px;
+  --sp-neg-6: -6px;
+  --sp-neg-8: -8px;
+  --sp-neg-40: -40px;
+
+  /* Radii */
+  --r-6: 6px;
+  --r-7: 7px;
+  --r-8: 8px;
+  --r-9: 9px;
+  --r-10: 10px;
+  --r-12: 12px;
+  --r-pill: 999px;
+  --r-round: 50%;
+
+  /* Borders */
+  --bw: 1px;
+  --bw-2: 2px;
+
+  /* Sizes */
+  --icon: 16px;
+  --icon-sm: 12px;
+  --dot: 7px;
+  --sz-20: 20px;
+  --sz-22: 22px;
+  --sz-26: 26px;
+  --sz-28: 28px;
+  --sz-30: 30px;
+  --sz-36: 36px;
+  --sz-46: 46px;
+  --sz-60: 60px;
+  --sz-72: 72px;
+  --sz-120: 120px;
+  --scrollbar: 10px;
+  --sidebar-w: 280px;
+  --input-min: 220px;
+  --select-max: 300px;
+  --log-height: 240px;
+  --dialog-w: 640px;
+  --dialog-max-h: 80vh;
+  --select-w: 150px;
+
+  /* Action Ring editor. --slot and --ring-limit mirror RingLayout.SlotSize and 2 x MaxRadius. */
+  --node: 14px;
+  --slot: 52px;
+  --ring-limit: 320px;
+  --stage-w: 440px;
+  --stage-h: 400px;
+  --sz-ring-panel: 580px;
+  --glyph: 22px;
+  --icon-cell: 36px;
+  --icon-grid-h: 200px;
+  --switch-w: 34px;
+  --switch-h: 20px;
+  --switch-knob: 14px;
+  --swatch-dot: 28px;
+  --swatch-w: 96px;
+
+  /* Test log columns */
+  --trace-cols: 96px 56px 150px 48px 84px 1fr;
+
+  /* Motion */
+  --t-fast: 0.15s;
+  --t-press: 0.05s;
+  --pulse-time: 1.2s;
+}
+
+/* Ring look presets for the editor preview. Mirror RingLook.cs; keep both in sync. */
+.ring-stage[data-style="glass"], .style-swatch[data-style="glass"] {
+  --rs-top: rgba(255, 255, 255, 0.37); --rs-bottom: rgba(18, 21, 28, 0.73); --rs-edge: rgba(255, 255, 255, 0.59);
+  --rs-hot-top: rgba(106, 92, 240, 0.78); --rs-hot-bottom: rgba(36, 32, 90, 0.75); --rs-accent: #7c6cff; --rs-ink: #e8eaf0;
+}
+.ring-stage[data-style="solid"], .style-swatch[data-style="solid"] {
+  --rs-top: #242936; --rs-bottom: #181c26; --rs-edge: #3a4052;
+  --rs-hot-top: #2a2f40; --rs-hot-bottom: #1f2430; --rs-accent: #7c6cff; --rs-ink: #e8eaf0;
+}
+.ring-stage[data-style="light"], .style-swatch[data-style="light"] {
+  --rs-top: rgba(255, 255, 255, 0.84); --rs-bottom: rgba(230, 233, 242, 0.73); --rs-edge: rgba(154, 160, 180, 0.67);
+  --rs-hot-top: rgba(238, 234, 255, 0.92); --rs-hot-bottom: rgba(201, 194, 255, 0.86); --rs-accent: #6a5cf0; --rs-ink: #1b1f2a;
+}
+.ring-stage[data-style="violet"], .style-swatch[data-style="violet"] {
+  --rs-top: rgba(154, 140, 255, 0.59); --rs-bottom: rgba(42, 34, 112, 0.78); --rs-edge: rgba(200, 190, 255, 0.67);
+  --rs-hot-top: rgba(168, 156, 255, 0.9); --rs-hot-bottom: rgba(58, 46, 144, 0.86); --rs-accent: #b4a9ff; --rs-ink: #f4f2ff;
+}
+
+/* Opt-in light scheme for a future editor light mode. Nothing sets data-theme yet; the tray menu mirrors these values in MenuPalette.cs. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5fa;
+  --bg-sidebar-top: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f6f7fb;
+  --panel-hover: #eef0f7;
+  --key-top: #ffffff;
+  --key-bottom: #eceef6;
+  --text: #1a1d26;
+  --muted: #5d6478;
+  --accent: #5b4bf0;
+  --danger: #d6283f;
+  --ok: #12805c;
+  --warn: #a16207;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.16);
+  --line-hover: rgba(0, 0, 0, 0.26);
+  --line-hover-2: rgba(0, 0, 0, 0.34);
+  --key-border: rgba(0, 0, 0, 0.14);
+  --overlay-1: rgba(0, 0, 0, 0.03);
+  --overlay-2: rgba(0, 0, 0, 0.05);
+  --overlay-3: rgba(0, 0, 0, 0.09);
+  --overlay-4: rgba(0, 0, 0, 0.18);
+  --scrim: rgba(20, 22, 30, 0.35);
+}
