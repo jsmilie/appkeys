@@ -4,7 +4,8 @@ export const MAX_RADIUS = 160;
 export const MIN_GAP = 60;
 export const LAYOUTS = [["circle", "Circle"], ["square", "Square"], ["oval", "Oval"], ["star", "Star"], ["free", "Free"]];
 /** Look presets; the names match RingLook.cs and the .ring-stage[data-style] tokens. */
-export const STYLES = [["glass", "Glass"], ["solid", "Solid"], ["light", "Light"], ["violet", "Violet"]];
+export const STYLES = [["glass", "Glass"], ["solid", "Solid"], ["light", "Light"], ["frost", "Frost"], ["custom", "Customize"]];
+export const COMPACT_SCALE = 0.75;
 
 const CIRCLE_R = 110, OVAL_X = 150, OVAL_Y = 90, SQUARE_H = 105, STAR_OUTER = 125, STAR_INNER = 68;
 
@@ -30,6 +31,8 @@ export function nodeAt(layout, i, free = []) {
 }
 
 export const circlePoints = () => Array.from({ length: RING_COUNT }, (_, i) => nodeAt("circle", i));
+export const scalePoint = (p, compact) => compact ? { x: p.x * COMPACT_SCALE, y: p.y * COMPACT_SCALE } : p;
+export const unscalePoint = (p, compact) => compact ? { x: p.x / COMPACT_SCALE, y: p.y / COMPACT_SCALE } : p;
 
 export const MAX_CHILDREN = 5;
 const ARC_R = 120, ARC_STEP = (28 * Math.PI) / 180;

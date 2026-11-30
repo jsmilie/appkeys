@@ -15,6 +15,11 @@ internal sealed class RingConfig
     public string Layout { get; set; } = RingLayout.Circle;
     /// <summary>Look preset name; see RingLook.</summary>
     public string Style { get; set; } = RingLook.Default;
+    public bool Compact { get; set; }
+    public string CustomTop { get; set; } = RingLook.CustomTopDefault;
+    public string CustomBottom { get; set; } = RingLook.CustomBottomDefault;
+    public bool CustomGradient { get; set; } = true;
+    public int CustomTransparency { get; set; } = RingLook.CustomTransparencyDefault;
     /// <summary>Whether the ring springs open from the center.</summary>
     public bool Motion { get; set; } = true;
     /// <summary>Whether hovering a node pulses the MX Master 4, with the waveform and intensity to use.</summary>
@@ -29,7 +34,9 @@ internal sealed class RingConfig
 
 /// <summary>What the live ring shows for the active profile: the global layout with profile overrides applied.</summary>
 internal sealed record RingView(string Layout, List<RingPoint> Points, RingSlot?[] Slots, string Style = RingLook.Default, bool Motion = true,
-    bool Haptics = false, int HapticWave = 1, int HapticLevel = MacroTypes.DefaultHapticLevel)
+    bool Haptics = false, int HapticWave = 1, int HapticLevel = MacroTypes.DefaultHapticLevel, bool Compact = false,
+    string CustomTop = RingLook.CustomTopDefault, string CustomBottom = RingLook.CustomBottomDefault,
+    bool CustomGradient = true, int CustomTransparency = RingLook.CustomTransparencyDefault)
 {
     public static readonly RingView Empty = new(RingLayout.Circle, [], new RingSlot?[RingLayout.Count]);
 
@@ -42,6 +49,7 @@ internal sealed record RingView(string Layout, List<RingPoint> Points, RingSlot?
             var over = profile?.Ring.FirstOrDefault(o => o.Pos == g.Pos);
             slots[g.Pos] = over is null ? g : over.Blank ? null : over;
         }
-        return new RingView(global.Layout, global.Points, slots, global.Style, global.Motion, global.Haptics, global.HapticWave, global.HapticLevel);
+        return new RingView(global.Layout, global.Points, slots, global.Style, global.Motion, global.Haptics, global.HapticWave,
+            global.HapticLevel, global.Compact, global.CustomTop, global.CustomBottom, global.CustomGradient, global.CustomTransparency);
     }
 }

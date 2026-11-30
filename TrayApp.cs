@@ -13,9 +13,11 @@ internal sealed class TrayApp : ApplicationContext
     private readonly TodoHost _todo;
     private readonly InputEngine _engine = new();
     private readonly MxMaster _ring;
+    private readonly BatteryMonitor _battery;
     private readonly ForegroundWatcher _watcher = new();
     private readonly FileSystemWatcher _fileWatcher;
     private readonly System.Windows.Forms.Timer _reloadTimer = new() { Interval = 300 };
+    private SynchronizationContext? _ui;
     private readonly TrayMenu _menu;
     private ToolStripMenuItem _enabledItem => _menu.EnabledItem;
     private ToolStripMenuItem _startupItem => _menu.StartupItem;
@@ -35,6 +37,7 @@ internal sealed class TrayApp : ApplicationContext
     public TrayApp()
     {
         _ring = new MxMaster((vk, down) => _engine.HandleVirtual(vk, down));
+        RingLookForm.HapticRequested = (waveform, level) => _ring.Haptic(waveform, level);
         _menu = new TrayMenu(ToggleEnabled, ShowEditor, OpenConfig, Reload, ToggleStartup, ExitThread, IsStartupEnabled());
 
         _tray = new NotifyIcon
@@ -46,9 +49,10 @@ internal sealed class TrayApp : ApplicationContext
         _indicator = new MacroIndicator(_tray, () => _config.ShowMacroOverlay);
         _tray.DoubleClick += (_, _) => ShowEditor();
         _todo = new TodoHost(_tray);
+        _battery = new BatteryMonitor(_tray);
 
-        var ui = SynchronizationContext.Current;
-        AppStep.Failed = message => ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
+        _ui = SynchronizationContext.Current;
+        AppStep.Failed = message => _ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
         Directory.CreateDirectory(ConfigStore.Directory);
         _fileWatcher = new FileSystemWatcher(ConfigStore.Directory, "profiles.json")
         {
@@ -81,9 +85,9 @@ internal sealed class TrayApp : ApplicationContext
 
     private void RestartReloadTimer()
     {
-        // FileSystemWatcher raises on a thread-pool thread.
-        if (_tray.ContextMenuStrip is { IsHandleCreated: true } ui && ui.InvokeRequired)
-            ui.BeginInvoke(RestartReloadTimer);
+        // FileSystemWatcher raises on a thread-pool thread. The tray menu's handle only exists after the menu was first opened, so it can't be the marshal target.
+        if (_ui is not null && SynchronizationContext.Current != _ui)
+            _ui.Post(_ => RestartReloadTimer(), null);
         else
         {
             _reloadTimer.Stop();
@@ -104,6 +108,7 @@ internal sealed class TrayApp : ApplicationContext
         _todo.PathChanged(config.TodoPath);
         _maps.Clear();
         _ring.Enabled = config.ActionsRing;
+        _ring.ThumbSensitivity = config.ThumbSensitivity;
         if (fingerprint == _engineFingerprint) return;
         _engineFingerprint = fingerprint;
         _watcher.Raise();
@@ -130,6 +135,7 @@ internal sealed class TrayApp : ApplicationContext
             _todo.PathChanged(config.TodoPath);
             _maps.Clear();
             _ring.Enabled = config.ActionsRing;
+            _ring.ThumbSensitivity = config.ThumbSensitivity;
             _engineFingerprint = ConfigStamp.EngineFingerprint(config);
             Apply();
         };
@@ -267,6 +273,7 @@ internal sealed class TrayApp : ApplicationContext
         _tray.Visible = false;
         _indicator.Dispose();
         _todo.Dispose();
+        _battery.Dispose();
         _tray.Dispose();
         _fileWatcher.Dispose();
         _reloadTimer.Dispose();

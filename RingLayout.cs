@@ -6,10 +6,12 @@ internal static class RingLayout
     public const string Circle = "circle", Square = "square", Oval = "oval", Star = "star", Free = "free";
     public const int Count = 8;
     public const int MaxChildren = 5;
-    public const double SlotSize = 52, MaxRadius = 160, MinGap = 60, ArcR = 120, ArcStepDeg = 28;
+    public const double SlotSize = 52, CompactSlotSize = 40, CompactScale = 0.75, MaxRadius = 160, MinGap = 60, ArcR = 120, ArcStepDeg = 28;
     private const double CircleR = 110, OvalX = 150, OvalY = 90, SquareH = 105, StarOuter = 125, StarInner = 68;
 
     public static bool IsLayout(string? name) => name is Circle or Square or Oval or Star or Free;
+    public static double SlotSizeFor(bool compact) => compact ? CompactSlotSize : SlotSize;
+    public static RingPoint Scale(RingPoint point, bool compact) => compact ? new(point.X * CompactScale, point.Y * CompactScale) : point;
 
     public static RingPoint At(string layout, int i, IReadOnlyList<RingPoint> free)
     {
@@ -56,11 +58,12 @@ internal static class RingLayout
     }
 
     /// <summary>Points for count nodes on an arc around origin, centered on direction dir (radians). Mirrored in layout.js.</summary>
-    public static List<RingPoint> Arc(RingPoint origin, int count, double dir) =>
+    public static List<RingPoint> Arc(RingPoint origin, int count, bool compact, double dir) =>
         [.. Enumerable.Range(0, count).Select(i =>
         {
             var a = dir + (i - (count - 1) / 2.0) * ArcStepDeg * Math.PI / 180;
-            return new RingPoint(origin.X + ArcR * Math.Cos(a), origin.Y + ArcR * Math.Sin(a));
+            var radius = compact ? ArcR * CompactScale : ArcR;
+            return new RingPoint(origin.X + radius * Math.Cos(a), origin.Y + radius * Math.Sin(a));
         })];
 
     /// <summary>Direction from the ring center out through p; up when p is at the center.</summary>

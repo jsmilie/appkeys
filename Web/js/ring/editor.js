@@ -49,7 +49,8 @@ export function renderRing() {
     renderRing();
   });
 
-  const stage = el("div", { class: "ring-stage", "data-style": ring.style });
+  const stage = el("div", { class: "ring-stage", "data-style": ring.style, "data-compact": String(ring.compact === true) });
+  applyCustomStyle(stage, ring);
   const panel = el("aside", { class: "ring-panel", "aria-label": "Position settings" });
   const refreshStage = () => renderStage(stage, renderRing);
 
@@ -70,4 +71,20 @@ export function renderRing() {
       panel));
   refreshStage();
   renderPanel(panel, renderRing, refreshStage);
+}
+
+function applyCustomStyle(stage, ring) {
+  if (ring.style !== "custom") return;
+  const alpha = (100 - Math.max(0, Math.min(100, ring.customTransparency ?? 15))) / 100;
+  const color = (value, fallback) => {
+    const hex = /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+    return `${hex}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
+  };
+  stage.style.setProperty("--rs-top", color(ring.customTop, "#7C6CFF"));
+  stage.style.setProperty("--rs-bottom", color(ring.customGradient === false ? ring.customTop : ring.customBottom, "#38BDF8"));
+  stage.style.setProperty("--rs-edge", color(ring.customTop, "#7C6CFF"));
+  stage.style.setProperty("--rs-hot-top", color(ring.customTop, "#7C6CFF"));
+  stage.style.setProperty("--rs-hot-bottom", color(ring.customGradient === false ? ring.customTop : ring.customBottom, "#38BDF8"));
+  stage.style.setProperty("--rs-accent", ring.customTop || "#7C6CFF");
+  stage.style.setProperty("--rs-ink", "#ffffff");
 }

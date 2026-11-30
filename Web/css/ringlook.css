@@ -1,0 +1,2 @@
+.ringlook { display: flex; flex-direction: column; height: 100%; }
+.ringlook .modal-body { flex: 1; min-height: 0; }

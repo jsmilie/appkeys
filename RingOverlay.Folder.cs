@@ -30,9 +30,9 @@ internal sealed partial class RingOverlay
     }
 
     // Reversed so child 0 sits on the same side as the first child in the editor's left-to-right arc.
-    private static List<RingPoint> ArcFor(RingPoint at, int count) => [.. RingLayout.Arc(at, count, RingLayout.AwayFrom(at)).AsEnumerable().Reverse()];
+    private List<RingPoint> ArcFor(RingPoint at, int count) => [.. RingLayout.Arc(at, count, _view.Compact, RingLayout.AwayFrom(at)).AsEnumerable().Reverse()];
 
-    private void OpenFolder(Node folder) => OpenArc(folder, [.. (folder.Slot.Children ?? []).Select(c => new Node(c with { InFolder = true }, default, 0))]);
+    private void OpenFolder(Node folder) => OpenArc(folder, [.. (folder.Slot.Children ?? []).Where(c => !RingWidgets.Hidden(c)).Select(c => new Node(c with { InFolder = true }, default, 0))]);
 
     private void OpenArc(Node parent, List<Node> kids)
     {
@@ -40,7 +40,7 @@ internal sealed partial class RingOverlay
         var at = new RingPoint((parent.Center.X - CenterPoint.X) / s, (parent.Center.Y - CenterPoint.Y) / s);
         _open = parent;
         _kids = [.. ArcFor(at, kids.Count).Select((p, i) =>
-            kids[i] with { Center = new PointF(CenterPoint.X + (float)p.X * s, CenterPoint.Y + (float)p.Y * s), Radius = (float)RingLayout.SlotSize / 2 * s })];
+            kids[i] with { Center = new PointF(CenterPoint.X + (float)p.X * s, CenterPoint.Y + (float)p.Y * s), Radius = (float)RingLayout.SlotSizeFor(_view.Compact) / 2 * s })];
         _kidsOpened = DateTime.UtcNow;
         _kidProgress = _view.Motion ? 0 : 1;
         if (_view.Motion) _anim.Start();
@@ -62,7 +62,7 @@ internal sealed partial class RingOverlay
             if (_view.Slots[i] is not { } slot) continue;
             int count = slot.Folder ? slot.Children?.Count ?? 0 : IsMinimizer(slot) ? MinimizedWindows.Max : AppPathOf(slot) is null ? 0 : WindowList.Max;
             if (count == 0) continue;
-            var at = RingLayout.At(_view.Layout, i, _view.Points);
+            var at = RingLayout.Scale(RingLayout.At(_view.Layout, i, _view.Points), _view.Compact);
             foreach (var p in ArcFor(at, count)) extent = Math.Max(extent, Math.Max(Math.Abs(p.X), Math.Abs(p.Y)));
         }
         return extent;

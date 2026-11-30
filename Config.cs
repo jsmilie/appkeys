@@ -27,6 +27,8 @@ internal sealed class Config
     public bool ShowMacroOverlay { get; set; } = true;
     /// <summary>Divert the MX Master 4 Actions Ring, extra buttons and thumb wheel so they work as triggers.</summary>
     public bool ActionsRing { get; set; } = true;
+    /// <summary>Thumb wheel sensitivity from 1 (very low) to 5 (very high); see SwipeDetector.</summary>
+    public int ThumbSensitivity { get; set; } = SwipeDetector.DefaultSensitivity;
     public RingConfig Ring { get; set; } = new();
     /// <summary>Todo markdown file chosen in Settings. Empty means %AppData%\AppKeys\todo.md.</summary>
     public string TodoPath { get; set; } = "";

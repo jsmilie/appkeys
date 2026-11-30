@@ -7,8 +7,11 @@ namespace AppKeys;
 internal sealed class HidppChannel : IDisposable
 {
     private const byte LongReport = 0x11;
-    private const byte SoftwareId = 0x07;
     private const int ReplyTimeoutMs = 700;
+    private static int _nextSoftwareId;
+
+    // Each channel needs its own software ID: replies carry it, and two channels on one device would otherwise complete each other's requests.
+    private readonly byte _softwareId = (byte)(1 + (Interlocked.Increment(ref _nextSoftwareId) - 1) % 15);
 
     private readonly HidInfo _info;
     private readonly SafeFileHandle _handle;
@@ -84,7 +87,7 @@ internal sealed class HidppChannel : IDisposable
             request[0] = LongReport;
             request[1] = device;
             request[2] = feature;
-            request[3] = (byte)(function << 4 | SoftwareId);
+            request[3] = (byte)(function << 4 | _softwareId);
             args.CopyTo(request, 4);
             var reply = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
             lock (_lock)

@@ -61,6 +61,7 @@ internal sealed partial class EditorForm : Form
         _loading.BringToFront();
         _traceTimer.Tick += (_, _) => FlushTraces();
         _traceTimer.Start();
+        StartBattery();
         Load += async (_, _) => await InitAsync();
     }
 
@@ -69,6 +70,7 @@ internal sealed partial class EditorForm : Form
         if (disposing)
         {
             _probe?.Dispose();
+            StopBattery();
             _traceTimer.Dispose();
         }
         base.Dispose(disposing);
@@ -133,6 +135,8 @@ internal sealed partial class EditorForm : Form
                 case "load":
                     var config = ConfigStore.Load(out _);
                     Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath });
+                                        PostBattery(BatteryMonitor.Mice);
+                                        BatteryMonitor.Current?.Refresh();
                     break;
                 case "browseExe":
                     using (var dialog = new OpenFileDialog { Filter = "Executable files (*.exe)|*.exe", Title = "Select an executable" })

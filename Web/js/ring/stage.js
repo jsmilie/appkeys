@@ -4,7 +4,7 @@ import { state } from "../state.js";
 import { enableDrag } from "./drag.js";
 import { renderFolderStage } from "./folder.js";
 import { iconContent } from "./icons.js";
-import { RING_COUNT, circlePoints, clampPoint, coversCenter, nodeAt, overlaps } from "./layout.js";
+import { RING_COUNT, circlePoints, clampPoint, coversCenter, nodeAt, overlaps, scalePoint, unscalePoint } from "./layout.js";
 import { focusedFolder, freePoints, globalRing, isGlobalRing, slotState, swapGlobalSlots } from "./model.js";
 
 
@@ -33,7 +33,7 @@ export function renderStage(host, rerender) {
       class: ["node", open ? "full" : "small", info.status, selected ? "selected" : "", draggable ? "draggable" : ""].filter(Boolean).join(" "),
       "aria-label": `${name}, ${info.status}`, "aria-pressed": String(selected),
     }, info.slot ? iconContent(info.slot) : info.status === "blank" ? el("span", { class: "slot-letter" }, "/") : open ? el("span", { class: "slot-letter" }, "+") : null);
-    const p = nodeAt(ring.layout, i, points);
+    const p = scalePoint(nodeAt(ring.layout, i, points), ring.compact);
     place(node, p);
     node.dataset.drop = String(i);
     node.dataset.pos = String(i);
@@ -55,10 +55,10 @@ export function renderStage(host, rerender) {
     if (draggable) enableDrag(node, host, {
       onMove: (e, down, over) => {
         const box = host.getBoundingClientRect();
-        const q = clampPoint({ x: e.clientX - box.left - box.width / 2, y: e.clientY - box.top - box.height / 2 });
+        const q = unscalePoint(clampPoint({ x: e.clientX - box.left - box.width / 2, y: e.clientY - box.top - box.height / 2 }), ring.compact);
         if (over || overlaps(points, i, q) || coversCenter(q)) return;
         points[i] = q;
-        place(node, q);
+        place(node, scalePoint(q, ring.compact));
       },
       onDrop: (over) => (over ? moveTo(i, Number(over.dataset.drop), rerender, host) : scheduleSave()),
     });

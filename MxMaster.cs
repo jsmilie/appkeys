@@ -38,6 +38,11 @@ internal sealed partial class MxMaster : IDisposable
     /// <summary>The running instance, so macros and the ring can pulse the mouse without a reference to the tray.</summary>
     public static MxMaster? Current { get; private set; }
 
+    public int ThumbSensitivity
+    {
+        set => _swipe.Sensitivity = value;
+    }
+
     public bool Enabled
     {
         get => _cts is not null;
@@ -110,7 +115,8 @@ internal sealed partial class MxMaster : IDisposable
 
     private async Task<HidppChannel?> Locate(CancellationToken ct)
     {
-        foreach (var info in LogiDevices.List(_ => { }).Where(d => d.CanQueryHidpp))
+        var all = LogiDevices.List(_ => { }).Where(d => d.CanQueryHidpp);
+        foreach (var info in all)
         {
             var channel = HidppChannel.Open(info);
             if (channel is null) continue;
@@ -130,7 +136,7 @@ internal sealed partial class MxMaster : IDisposable
         return null;
     }
 
-    private static async Task<byte?> FeatureIndex(HidppChannel channel, byte device, ushort id)
+    internal static async Task<byte?> FeatureIndex(HidppChannel channel, byte device, ushort id)
     {
         var root = await channel.Request(device, 0, 0, (byte)(id >> 8), (byte)(id & 0xFF)).ConfigureAwait(false);
         return root is null || root[4] == 0 ? null : root[4];
@@ -158,11 +164,12 @@ internal sealed partial class MxMaster : IDisposable
         if (_wheel != 0) await channel.Request(_device, _wheel, 2, on ? (byte)1 : (byte)0, 0).ConfigureAwait(false);
     }
 
+    // Events carry software ID 0; a nonzero ID is a reply to some other channel's request.
     private void OnNotification(byte[] report)
     {
         if (report[1] != _device) return;
-        if (report[2] == _buttons && report[3] >> 4 == 0) OnButtons(report);
-        else if (_wheel != 0 && report[2] == _wheel && report[3] >> 4 == 0) OnThumbWheel(report);
+        if (report[2] == _buttons && report[3] == 0) OnButtons(report);
+        else if (_wheel != 0 && report[2] == _wheel && report[3] == 0) OnThumbWheel(report);
     }
 
     // Event 0 of ReprogControlsV4 lists the diverted CIDs that are down right now; a CID that drops off the list is a release.

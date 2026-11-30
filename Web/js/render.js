@@ -47,6 +47,17 @@ export function renderSidebar() {
   renderForegroundStatus();
 }
 
+export function renderBattery() {
+  const list = document.getElementById("battery");
+  if (!list) return;
+  const mice = state.battery;
+  list.hidden = mice.length === 0;
+  list.replaceChildren(...mice.map((m) =>
+    el("li", { class: m.percent <= 15 && !m.charging ? "low" : "" },
+      el("span", { class: "mouse-name" }, m.name),
+      el("span", { class: "mouse-level" }, `${m.percent}%${m.charging ? " charging" : ""}`))));
+}
+
 export function renderForegroundStatus() {
   const banner = document.getElementById("foreground-status");
   if (!banner) return;

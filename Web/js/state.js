@@ -10,6 +10,7 @@ export const state = {
   armedDelete: null,
   page: "profiles",
   foreground: null,
+  battery: [],
   test: { on: false, target: "global", rows: [] },
   ring: { open: false, sel: "global", slot: 0, expanded: new Set(), picker: false, pickWidget: false, pickState: null, actionChild: null, folder: null, child: null },
 };

@@ -150,6 +150,9 @@
   --switch-knob: 14px;
   --swatch-dot: 28px;
   --swatch-w: 96px;
+  --compact-node: 11px;
+  --compact-slot: 40px;
+  --compact-ring-limit: 240px;
 
   /* Test log columns */
   --trace-cols: 96px 56px 150px 48px 84px 1fr;
@@ -173,9 +176,13 @@
   --rs-top: rgba(255, 255, 255, 0.84); --rs-bottom: rgba(230, 233, 242, 0.73); --rs-edge: rgba(154, 160, 180, 0.67);
   --rs-hot-top: rgba(238, 234, 255, 0.92); --rs-hot-bottom: rgba(201, 194, 255, 0.86); --rs-accent: #6a5cf0; --rs-ink: #1b1f2a;
 }
-.ring-stage[data-style="violet"], .style-swatch[data-style="violet"] {
-  --rs-top: rgba(154, 140, 255, 0.59); --rs-bottom: rgba(42, 34, 112, 0.78); --rs-edge: rgba(200, 190, 255, 0.67);
-  --rs-hot-top: rgba(168, 156, 255, 0.9); --rs-hot-bottom: rgba(58, 46, 144, 0.86); --rs-accent: #b4a9ff; --rs-ink: #f4f2ff;
+.ring-stage[data-style="frost"], .style-swatch[data-style="frost"] {
+  --rs-top: rgba(232, 241, 255, 0.82); --rs-bottom: rgba(159, 181, 216, 0.69); --rs-edge: rgba(220, 232, 255, 0.9);
+  --rs-hot-top: rgba(255, 255, 255, 0.92); --rs-hot-bottom: rgba(184, 213, 255, 0.82); --rs-accent: #6a5cf0; --rs-ink: #1b1f2a;
+}
+.ring-stage[data-style="custom"], .style-swatch[data-style="custom"] {
+  --rs-top: rgba(124, 108, 255, 0.85); --rs-bottom: rgba(56, 189, 248, 0.85); --rs-edge: rgba(124, 108, 255, 0.95);
+  --rs-hot-top: rgba(154, 143, 255, 0.95); --rs-hot-bottom: rgba(84, 204, 250, 0.95); --rs-accent: #7c6cff; --rs-ink: #ffffff;
 }
 
 /* Opt-in light scheme for a future editor light mode. Nothing sets data-theme yet; the tray menu mirrors these values in MenuPalette.cs. */

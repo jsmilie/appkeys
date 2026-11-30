@@ -1803,6 +1803,126 @@
         }
       ],
       "branch": "feat/active-window-banner"
+    },
+    {
+      "id": "fdf087eb-9256-4ae6-b9c0-da93d756dc7a",
+      "title": "Ring appearance options",
+      "status": "review",
+      "spec": "Goal:\nGive users a denser Action Ring option and more appearance control while keeping the editor preview and native live ring in sync.\n\nAgreed:\n- Add a Global-only Compact ring option that reduces both node size and ring radius. Existing layouts remain unchanged and profiles inherit the setting.\n- Style options are ordered: Glass, Solid, Light, Frost, Customize. Violet is replaced by Customize.\n- Frost is an additional preset.\n- Customize supports a solid color or a two-color gradient and adjustable transparency. The chosen appearance applies to normal nodes, hover nodes, edges, labels, and center consistently in the editor preview and native live ring.\n- Existing violet configs migrate to the Customize default or another explicit fallback without breaking load.\n- No new geometric shapes in this card. Compact is the selected solution for a denser ring.\n\nOut of scope:\n- Profile-specific appearance\n- Per-node appearance\n- Free-form shape editing\n- New ring geometry\n\nAcceptance criteria:\n- Existing Glass, Solid, and Light rings render unchanged.\n- Compact can be toggled in Global settings and is reflected in the editor and live ring.\n- Frost is selectable and matches between editor and live ring.\n- Violet is replaced by Customize as the last style option; users can save solid and gradient colors plus transparency.\n- Existing configs load and save without data loss.\n- All eight positions remain usable in normal and compact modes.",
+      "plan": [
+        {
+          "text": "Add compact ring configuration, defaults, bridge mapping, and synchronized editor/native sizing",
+          "done": true
+        },
+        {
+          "text": "Replace Violet with Frost and Customize across editor tokens and native RingLook rendering",
+          "done": true
+        },
+        {
+          "text": "Add Customize controls for solid or gradient colors and transparency",
+          "done": true
+        },
+        {
+          "text": "Preserve existing ring config compatibility and validate saved values",
+          "done": true
+        },
+        {
+          "text": "Build and verify editor preview plus native ring behavior",
+          "done": false
+        }
+      ],
+      "branch": "feat/ring-appearance-options"
+    },
+    {
+      "id": "4ee08d55-0853-494c-9a87-2df79d0db470",
+      "title": "Ring look widget",
+      "status": "review",
+      "spec": "Goal: a quick way to adjust the ring settings without opening the editor or the Ring settings dialog. Follows the Todo widget pattern.\n\nBehavior:\n- New built-in ring widget (id 'ringlook') that a slot can pick, like Todo. Clicking it opens a small movable, resizable floating window hosting its own Web page (like TodoForm/todo.html). Window bounds are remembered.\n- The window shows the same content as the Ring settings dialog (agreed after first build): the 'Ring settings' title, Look and Feel tabs, style, Customize controls, shape, compact ring, animate, and the Feel haptic controls with Try. It uses the same code as the dialog.\n- Changes write to the global ring config and the live ring picks them up the same way as editor saves (file watcher reload).\n- Reloads if profiles.json changes from elsewhere (for example the editor).\n- No presets, no reset button, no new options beyond what exists today.\n\nOut of scope: any change to the existing Ring settings dialog behavior; new options; saved or named looks.\n\nAcceptance:\n- Widget appears in the widget picker and opens the window from the ring.\n- Window matches the Ring settings dialog.\n- Changing any control updates the live ring without restarting.\n- Existing settings dialog behaves exactly as before.\n- Related: builds on 'Ring appearance options' (in Review).",
+      "plan": [
+        {
+          "text": "Add ringlook widget id in RingWidgets.cs (opens RingLookForm directly, no TrayApp hook)",
+          "done": true
+        },
+        {
+          "text": "Add RingLookForm (window host, bounds persistence) modeled on TodoForm",
+          "done": true
+        },
+        {
+          "text": "Add RingLookStore: read and write the global ring settings through ConfigStore, with watcher reload",
+          "done": true
+        },
+        {
+          "text": "Share the Ring settings panel (title, tabs, Look, Feel) between the dialog and the widget page (js/ring/settings.js, look.js)",
+          "done": true
+        },
+        {
+          "text": "Add Web/ringlook.html, js/ringlook/main.js and css/ringlook.css",
+          "done": true
+        },
+        {
+          "text": "Add widget to the editor widget picker (widgets.js) with icon and label",
+          "done": true
+        },
+        {
+          "text": "Verify natively: window opens from the ring, edits change the live ring, Try plays haptics",
+          "done": false
+        }
+      ],
+      "branch": "feat/ring-appearance-options"
+    },
+    {
+      "id": "71b880b2-46cb-42dd-84bd-952f22b927c5",
+      "title": "Mouse battery widget",
+      "status": "review",
+      "spec": "Goal: show the battery level of connected Bluetooth mice.\n\nAgreed:\n- New built-in ring widget (battery) alongside Mic, Lock, Todo and Ring look. Shows an icon and a percentage. Clicking it does nothing.\n- The widget shows the lowest-battery mouse. It hides when no mouse is found.\n- Editor sidebar: under the AppKeys title, one line per connected mouse (device name and percentage), ordered by battery level, lowest first. Hidden when no mouse is found.\n- Sources: HID++ for Logitech mice, the Windows Bluetooth battery property for other mice. Mice only; no headsets, keyboards or other Bluetooth devices.\n- Low-battery tray balloon at about 15%, once per discharge, per mouse.\n- Branch: feat/ring-appearance-options.\n- Out of scope: editor profiles.json watcher.",
+      "plan": [
+        {
+          "text": "Battery reader for Logitech mice over HID++ (feature 0x1004, fallback 0x1000), with device name",
+          "done": true
+        },
+        {
+          "text": "Battery reader for other Bluetooth mice through the Windows device battery property, mice only",
+          "done": true
+        },
+        {
+          "text": "Battery service: cached list sorted by level, background refresh, low-battery balloon once per discharge",
+          "done": true
+        },
+        {
+          "text": "Ring widget kind with state icons and percentage label",
+          "done": true
+        },
+        {
+          "text": "Host to editor battery message and sidebar lines under the title (hidden when empty)",
+          "done": true
+        },
+        {
+          "text": "Verify in browser preview with sample data, then natively with a real mouse",
+          "done": false
+        }
+      ],
+      "branch": "feat/ring-appearance-options"
+    },
+    {
+      "id": "2aabd0a6-ff1a-44fd-8dd5-37bef4927fc3",
+      "title": "Global thumb wheel sensitivity setting",
+      "status": "review",
+      "spec": "Goal: the MX thumb wheel fires on the lightest touch. Let the user set how much rotation counts as one tick.\n\nBackground: SwipeDetector.StepSize is hardcoded to 4 raw rotation units per tick. Follow-up to the Complete card \"Trigger sensitivity for wheel and thumbwheel\" (per-mapping cooldown/every), which drops ticks after they fire but does not change how easily the wheel triggers.\n\nBehavior (agreed):\n- One global setting in Settings, applies to every profile and mapping.\n- 5-level slider: Very high (step 4), High (8), Medium (12), Low (16), Very low (20). Lower sensitivity means a larger rotation step per tick.\n- Default is Very high (step 4), which matches today's behavior.\n- Applies live, no restart.\n\nOut of scope: per-profile or per-mapping step size, acceleration curves, the regular mouse wheel.",
+      "plan": [
+        {
+          "text": "SwipeDetector: step size from a 1-5 sensitivity (5 = step 4)",
+          "done": true
+        },
+        {
+          "text": "Config, bridge DTO and TrayApp pass ThumbSensitivity to MxMaster live",
+          "done": true
+        },
+        {
+          "text": "Settings card with 5-level slider",
+          "done": true
+        }
+      ],
+      "branch": "feat/thumbwheel-sensitivity"
     }
   ]
 }
