@@ -70,7 +70,7 @@ function captureButton(entry, duplicate, index) {
     }, label));
   }
   const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
-  const picker = el("div", { class: "trigger-picker" }, gesture, btn);
+  const picker = el("div", { class: "trigger-picker" }, btn, gesture);
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     if (pinned?.entry !== entry) pinned = { entry, from: entry.from };
