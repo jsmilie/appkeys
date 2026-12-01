@@ -55,17 +55,22 @@ export function remapsCard(map) {
 }
 
 function captureButton(entry, duplicate, index) {
-  const gesture = el("select", { class: "gesture", "aria-label": "Trigger gesture" },
-    el("option", { value: "single", ...(isDoubleTap(entry.from) ? {} : { selected: "" }) }, "Tap"),
-    el("option", { value: "double", ...(isDoubleTap(entry.from) ? { selected: "" } : {}) }, "Double tap"));
-  const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
-  const picker = el("div", { class: "trigger-picker" }, gesture, btn);
-  gesture.addEventListener("change", () => {
+  const gesture = el("div", { class: "gesture", role: "group", "aria-label": "Trigger gesture" });
+  const setGesture = (value) => {
     const key = triggerKey(entry.from);
-    entry.from = gesture.value === "double" ? DOUBLE_TAP_PREFIX + key : key;
+    entry.from = value === "double" ? DOUBLE_TAP_PREFIX + key : key;
     scheduleSave();
     render();
-  });
+  };
+  for (const [value, label] of [["single", "Tap"], ["double", "Double tap"]]) {
+    gesture.append(el("button", {
+      class: "gesture-option" + ((isDoubleTap(entry.from) === (value === "double")) ? " active" : ""),
+      type: "button", "aria-pressed": String(isDoubleTap(entry.from) === (value === "double")),
+      onclick: () => { if (isDoubleTap(entry.from) !== (value === "double")) setGesture(value); },
+    }, label));
+  }
+  const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
+  const picker = el("div", { class: "trigger-picker" }, gesture, btn);
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     if (pinned?.entry !== entry) pinned = { entry, from: entry.from };

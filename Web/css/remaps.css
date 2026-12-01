@@ -1,7 +1,14 @@
 .rows { display: flex; flex-direction: column; gap: var(--sp-10); }
 .row { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
 .trigger-picker { display: grid; gap: var(--sp-5); }
-.gesture { width: max-content; max-width: 100%; }
+.gesture { display: inline-flex; width: max-content; max-width: 100%; padding: var(--sp-3); background: var(--panel-2); border: var(--bw) solid var(--line-strong); border-radius: var(--r-8); }
+.gesture-option {
+  min-height: var(--sz-26); padding: 0 var(--sp-9); border: 0; border-radius: var(--r-6);
+  background: transparent; color: var(--muted); font: var(--fw-600) var(--fs-12)/var(--lh-base) var(--font-ui); cursor: pointer;
+}
+.gesture-option:hover { color: var(--text); }
+.gesture-option.active { background: var(--accent-soft); color: var(--accent-2); }
+.gesture-option:focus-visible { outline: none; box-shadow: var(--ring); }
 .row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
 .arrow { color: var(--muted); display: grid; place-items: center; }
 
