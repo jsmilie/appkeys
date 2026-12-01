@@ -3,7 +3,7 @@ namespace AppKeys;
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
 internal sealed record MappingDto(string From, MacroDef Macro);
 internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null);
-internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null);
+internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null, int? DoubleTapWindow = null);
 
 /// <summary>Converts between the stored config and the shape sent over the editor bridge.</summary>
 internal static class ConfigMapper
@@ -20,7 +20,8 @@ internal static class ConfigMapper
         c.ActionsRing,
         c.Ring,
         c.TodoPath,
-        c.ThumbSensitivity);
+        c.ThumbSensitivity,
+        c.DoubleTapWindow);
 
     public static Config FromDto(ConfigDto d) => new()
     {
@@ -31,6 +32,7 @@ internal static class ConfigMapper
         Ring = CleanRing(d.Ring),
         TodoPath = d.TodoPath?.Trim() ?? "",
         ThumbSensitivity = Math.Clamp(d.ThumbSensitivity ?? SwipeDetector.DefaultSensitivity, SwipeDetector.MinSensitivity, SwipeDetector.MaxSensitivity),
+        DoubleTapWindow = Math.Clamp(d.DoubleTapWindow ?? InputEngine.DefaultDoubleTapWindow, InputEngine.MinDoubleTapWindow, InputEngine.MaxDoubleTapWindow),
         Profiles = [.. d.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);

@@ -109,6 +109,7 @@ internal sealed class TrayApp : ApplicationContext
         _maps.Clear();
         _ring.Enabled = config.ActionsRing;
         _ring.ThumbSensitivity = config.ThumbSensitivity;
+        _engine.DoubleTapWindow = config.DoubleTapWindow;
         if (fingerprint == _engineFingerprint) return;
         _engineFingerprint = fingerprint;
         _watcher.Raise();
@@ -136,6 +137,7 @@ internal sealed class TrayApp : ApplicationContext
             _maps.Clear();
             _ring.Enabled = config.ActionsRing;
             _ring.ThumbSensitivity = config.ThumbSensitivity;
+            _engine.DoubleTapWindow = config.DoubleTapWindow;
             _engineFingerprint = ConfigStamp.EngineFingerprint(config);
             Apply();
         };

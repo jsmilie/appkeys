@@ -1,6 +1,7 @@
 // Names written by the UI must parse with KeyParser in Config.cs; keep NAMED_CODES and its aliases in sync.
 export const MAX_TEXT = 225; // keep in sync with MacroTypes.MaxText
 export const DEFAULT_DELAY = 50; // keep in sync with MacroTypes.DefaultDelay
+export const DEFAULT_DOUBLE_TAP_WINDOW = 250; // keep in sync with InputEngine.DefaultDoubleTapWindow
 export const CLICK_BUTTONS = [["Left", "Left click"], ["Right", "Right click"], ["MButton", "Middle click"], ["XButton1", "Mouse back"], ["XButton2", "Mouse forward"]];
 export const MOUSE_LABELS = {
   MButton: "Middle click", XButton1: "Mouse back", XButton2: "Mouse forward",
@@ -48,16 +49,23 @@ export const MODIFIER_CODES = {
   MetaLeft: ["LWin", "Win"], MetaRight: ["RWin", "Win"],
 };
 
+export const DOUBLE_TAP_PREFIX = "DoubleTap:";
+export const isDoubleTap = (text) => text?.startsWith(DOUBLE_TAP_PREFIX) ?? false;
+export const triggerKey = (text) => isDoubleTap(text) ? text.slice(DOUBLE_TAP_PREFIX.length) : text;
+
 const MOD_ORDER = ["Ctrl", "Shift", "Alt", "Win"];
 const MOD_GENERIC = { Ctrl: "Ctrl", Control: "Ctrl", Shift: "Shift", Alt: "Alt", Win: "Win" };
 
 /** Orders trigger modifiers as Ctrl, Shift, Alt, Win so equal triggers compare equal as text. */
 export function canonicalTrigger(text) {
   if (!text) return text;
+  const doubleTap = isDoubleTap(text);
+  text = triggerKey(text);
   const parts = text.split("+").map((p) => p.trim()).filter(Boolean);
   const key = parts.pop();
   const mods = new Set(parts.map((p) => MOD_GENERIC[p] ?? p));
-  return [...MOD_ORDER.filter((m) => mods.has(m)), ...[...mods].filter((m) => !MOD_ORDER.includes(m)), key].join("+");
+  const canonical = [...MOD_ORDER.filter((m) => mods.has(m)), ...[...mods].filter((m) => !MOD_ORDER.includes(m)), key].join("+");
+  return doubleTap ? DOUBLE_TAP_PREFIX + canonical : canonical;
 }
 
 const STANDARD_KEY = /^([A-Z0-9]|NumPad\d|Oem.+|Multiply|Add|Subtract|Divide|Decimal)$/;

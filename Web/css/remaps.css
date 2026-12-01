@@ -1,5 +1,7 @@
 .rows { display: flex; flex-direction: column; gap: var(--sp-10); }
 .row { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
+.trigger-picker { display: grid; gap: var(--sp-5); }
+.gesture { width: max-content; max-width: 100%; }
 .row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
 .arrow { color: var(--muted); display: grid; place-items: center; }
 

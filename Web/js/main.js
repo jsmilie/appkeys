@@ -18,6 +18,7 @@ const SAMPLE = {
   showMacroOverlay: true,
   actionsRing: true,
   thumbSensitivity: 5,
+  doubleTapWindow: 250,
   global: [tap("CapsLock", "Escape"), { from: "MxRed", macro: { mode: "once", actions: [{ type: "ring", value: "ring" }] } }],
   ring: {
     layout: "circle", points: [],

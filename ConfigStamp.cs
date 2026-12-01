@@ -8,13 +8,14 @@ internal static class ConfigStamp
     public static string Fingerprint(Profile p) =>
         JsonSerializer.Serialize(new { p.Name, p.Exe, p.ExePaths, p.Macros, p.Ring });
 
-    public static string GlobalFingerprint(Config c) => JsonSerializer.Serialize(new { c.GlobalMacros, c.Ring });
+    public static string GlobalFingerprint(Config c) => JsonSerializer.Serialize(new { c.GlobalMacros, c.Ring, c.DoubleTapWindow });
 
     public static string EngineFingerprint(Config c) =>
         JsonSerializer.Serialize(new
         {
             c.GlobalMacros,
             c.Ring,
+            c.DoubleTapWindow,
             Profiles = c.Profiles.Select(p => new { p.Name, p.Exe, p.Macros, p.Ring }),
         });
 

@@ -1,7 +1,7 @@
 import { scheduleSave } from "../bridge.js";
 import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
-import { canonicalTrigger, compareTriggers } from "../keys.js";
+import { canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap, triggerKey } from "../keys.js";
 import { render } from "../render.js";
 import { currentMap } from "../state.js";
 import { keycaps } from "./keycaps.js";
@@ -55,13 +55,23 @@ export function remapsCard(map) {
 }
 
 function captureButton(entry, duplicate, index) {
+  const gesture = el("select", { class: "gesture", "aria-label": "Trigger gesture" },
+    el("option", { value: "single", ...(isDoubleTap(entry.from) ? {} : { selected: "" }) }, "Tap"),
+    el("option", { value: "double", ...(isDoubleTap(entry.from) ? { selected: "" } : {}) }, "Double tap"));
   const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
+  const picker = el("div", { class: "trigger-picker" }, gesture, btn);
+  gesture.addEventListener("change", () => {
+    const key = triggerKey(entry.from);
+    entry.from = gesture.value === "double" ? DOUBLE_TAP_PREFIX + key : key;
+    scheduleSave();
+    render();
+  });
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     if (pinned?.entry !== entry) pinned = { entry, from: entry.from };
     startCapture(btn, "trigger",
       (v) => {
-        entry.from = v;
+        entry.from = gesture.value === "double" ? DOUBLE_TAP_PREFIX + v : v;
         scheduleSave();
         render();
         // After a new trigger, jump straight to the first block when it is still empty.
@@ -75,7 +85,7 @@ function captureButton(entry, duplicate, index) {
         render();
       });
   });
-  return btn;
+  return picker;
 }
 
 function addMapping(map) {

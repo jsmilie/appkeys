@@ -7,6 +7,7 @@ import { indicatorCard } from "./cards/indicators.js";
 import { probeCard, stopProbe } from "./cards/probe.js";
 import { ringCard } from "./cards/ring.js";
 import { thumbWheelCard } from "./cards/thumbwheel.js";
+import { doubleTapCard } from "./cards/doubletap.js";
 import { todoCard } from "./cards/todo.js";
 import { render } from "./render.js";
 import { state } from "./state.js";
@@ -43,6 +44,7 @@ export function renderSettings(main) {
     indicatorCard(),
     ringCard(),
     thumbWheelCard(),
+    doubleTapCard(),
     todoCard(rerender),
     hapticCard(),
     probeCard(),

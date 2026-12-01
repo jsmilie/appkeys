@@ -1012,11 +1012,28 @@
     },
     {
       "id": "9da294ef-ff7e-4b5f-a95d-181ecb01bd33",
-      "title": "Double-tap and chord triggers",
-      "status": "backlog",
-      "spec": "Idea only, not refined. Triggers that fire on a double-tap of one key, or on two keys pressed together (chord). Open questions: timing windows, delay before a single tap fires, conflicts with existing triggers and modifier matching.",
-      "plan": [],
-      "branch": ""
+      "title": "Keyboard double-tap triggers",
+      "status": "review",
+      "spec": "Goal:\nAllow a normal physical keyboard key to trigger a separate macro when pressed twice.\n\nAgreed behavior:\n- Keyboard keys only. Mouse buttons, wheel events, HID controls, synthetic inputs, volume keys and media/browser keys are out of scope.\n- A double tap is two complete keydown/keyup cycles for the same key with the same modifier state.\n- The maximum gap is one global Settings option, default 250 ms, measured from the first keyup to the second keydown.\n- The first tap is consumed while the engine waits for the double-tap window.\n- If a single-tap mapping exists, it fires when the window expires. Otherwise the original first tap is replayed after the timeout.\n- A completed double tap runs its double-tap mapping. Repeats, incomplete second taps, profile changes and engine shutdown cancel pending state safely.\n- Existing single-tap mappings continue to work; keys without double-tap mappings keep current behavior.\n\nOut of scope:\n- Chord triggers, tap-versus-hold triggers, mouse or wheel gestures, volume/media/browser keys, per-mapping timing and recording gestures.\n\nAcceptance criteria:\n- A configured keyboard double tap runs its macro once.\n- A single tap falls back to the single mapping or delayed original key behavior.\n- Modifier matching is consistent across both taps.\n- Unmapped keys, media/volume keys and mouse events are unchanged.\n- Pending state is cleared on profile switch, disable, editor capture and shutdown without stuck keys.\n- The setting round-trips through profiles/configuration without affecting existing configs.",
+      "plan": [
+        {
+          "text": "Add double-tap trigger metadata and global timing setting to the host config and bridge",
+          "done": true
+        },
+        {
+          "text": "Implement keyboard-only pending double-tap state, timeout fallback and cancellation in the input engine",
+          "done": true
+        },
+        {
+          "text": "Add editor capture and mapping UI for double-tap triggers plus the Settings option",
+          "done": true
+        },
+        {
+          "text": "Validate config migration, build, and focused input behavior",
+          "done": true
+        }
+      ],
+      "branch": "feat/double-tap"
     },
     {
       "id": "41888550-3d1f-4835-b613-ccad24a9c8fc",

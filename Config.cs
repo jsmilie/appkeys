@@ -29,6 +29,8 @@ internal sealed class Config
     public bool ActionsRing { get; set; } = true;
     /// <summary>Thumb wheel sensitivity from 1 (very low) to 5 (very high); see SwipeDetector.</summary>
     public int ThumbSensitivity { get; set; } = SwipeDetector.DefaultSensitivity;
+    /// <summary>Maximum gap between the first release and second press of a double-tap trigger.</summary>
+    public int DoubleTapWindow { get; set; } = InputEngine.DefaultDoubleTapWindow;
     public RingConfig Ring { get; set; } = new();
     /// <summary>Todo markdown file chosen in Settings. Empty means %AppData%\AppKeys\todo.md.</summary>
     public string TodoPath { get; set; } = "";
