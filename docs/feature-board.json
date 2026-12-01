@@ -1716,7 +1716,7 @@
     {
       "id": "928c2830-5a4f-4e40-88a6-b86becbf877f",
       "title": "Copy and paste a series of actions",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal:\nCopy the action blocks of one mapping and paste them into another mapping, profile, or ring slot instead of rebuilding them by hand.\n\nDecisions:\n- Scope: the whole action list. No per-block selection in v1. Every block type copies and pastes like any other, including Show Action Ring (only the block, not the ring settings).\n- Clipboard: the system clipboard, as JSON, so it works across profiles and can be pasted into a text file.\n- Paste appends to the existing blocks. Nothing is replaced.\n- Controls: small icon buttons (Copy, Paste) beside \"+ Add block\". Paste is greyed out when the clipboard holds no valid actions, or when the target cannot take them. A ring slot cannot take a Show Action Ring block, and a mapping that has a Show Action Ring block accepts no more blocks, the same limits as \"+ Add block\".\n- Only the blocks copy. The run mode (once, hold, toggle) does not.\n- Works for profile remaps and ring slots, since both use the same action list editor.\n\nOut of scope: selecting individual blocks, copying run mode, in-app clipboard.",
       "plan": [
         {
@@ -1745,7 +1745,7 @@
     {
       "id": "0f99cc9f-1e0e-4f0b-bf7f-5da305b422fe",
       "title": "Todo ring widget (markdown file, filter, reminders)",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal: a ring widget that keeps one todo list in a markdown file.\n\nAgreed:\n- One list only for now.\n- Storage: markdown checklist. Default file %AppData%\\AppKeys\\todo.md. The user can change the file location on the Settings screen.\n- Widget click opens a floating mini notepad window: movable, resizable. Mockup: session files/todo-mockup.html.\n- Title bar has a File button that opens the markdown in the default editor. No Pin button.\n- Add items, tick them complete, filter the list (All, Open, Done).\n- Completed items stay in place with [x].\n- Drag to reorder items in the UI; file order follows the UI order.\n- Each item records its created date and its completed date, and the UI shows both.\n- Line format (Obsidian Tasks style): - [x] Buy milk ⏰ 2026-11-19T09:00 ➕ 2026-11-18 ✅ 2026-11-19. Created and completed are dates only.\n- Reminders: per item, the user sets a Remind me date and time with a date time picker in the popup. A tray notification appears at that time.\n- A reminder notifies once and does not repeat. No snooze. To be reminded again the user sets a new reminder.\n- Reminders fire while the tray app runs, even if the editor and ring are closed.\n- The file is watched; hand edits reload into the popup.",
       "plan": [
         {
@@ -1782,7 +1782,7 @@
     {
       "id": "6ad46b2d-f3da-4928-8d4e-fbb7c66c86a4",
       "title": "Widgets as action blocks",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal: let a macro run a built-in widget (mic mute, lock, todo, AppKeys settings, minimize) as an action block, not only from the Actions Ring.\n\nAgreed:\n- New block type widget. Value is the widget id (RingWidgets.cs Kinds). Host runs RingWidgets.Click(id, false).\n- Editor block picker lists the widgets by name.\n- Works in every macro mode (once, hold, toggle); it acts like a tap.\n- Mic mute block toggles, same as the widget.\n- Minimize block minimizes the current window. No restore on the block. It records the window in the same list the ring uses, so after a hotkey minimize the Actions Ring shows the restore options.\n- Block icon is fixed (the widget's default icon), no live state.\n- Import/export carries the block as is. The value is only an id, so no path tokenizing.\n- Keep the widget id list in sync between MacroTypes/validation and widgets.js.",
       "plan": [
         {
@@ -1807,7 +1807,7 @@
     {
       "id": "fdf087eb-9256-4ae6-b9c0-da93d756dc7a",
       "title": "Ring appearance options",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal:\nGive users a denser Action Ring option and more appearance control while keeping the editor preview and native live ring in sync.\n\nAgreed:\n- Add a Global-only Compact ring option that reduces both node size and ring radius. Existing layouts remain unchanged and profiles inherit the setting.\n- Style options are ordered: Glass, Solid, Light, Frost, Customize. Violet is replaced by Customize.\n- Frost is an additional preset.\n- Customize supports a solid color or a two-color gradient and adjustable transparency. The chosen appearance applies to normal nodes, hover nodes, edges, labels, and center consistently in the editor preview and native live ring.\n- Existing violet configs migrate to the Customize default or another explicit fallback without breaking load.\n- No new geometric shapes in this card. Compact is the selected solution for a denser ring.\n\nOut of scope:\n- Profile-specific appearance\n- Per-node appearance\n- Free-form shape editing\n- New ring geometry\n\nAcceptance criteria:\n- Existing Glass, Solid, and Light rings render unchanged.\n- Compact can be toggled in Global settings and is reflected in the editor and live ring.\n- Frost is selectable and matches between editor and live ring.\n- Violet is replaced by Customize as the last style option; users can save solid and gradient colors plus transparency.\n- Existing configs load and save without data loss.\n- All eight positions remain usable in normal and compact modes.",
       "plan": [
         {
@@ -1836,7 +1836,7 @@
     {
       "id": "4ee08d55-0853-494c-9a87-2df79d0db470",
       "title": "Ring look widget",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal: a quick way to adjust the ring settings without opening the editor or the Ring settings dialog. Follows the Todo widget pattern.\n\nBehavior:\n- New built-in ring widget (id 'ringlook') that a slot can pick, like Todo. Clicking it opens a small movable, resizable floating window hosting its own Web page (like TodoForm/todo.html). Window bounds are remembered.\n- The window shows the same content as the Ring settings dialog (agreed after first build): the 'Ring settings' title, Look and Feel tabs, style, Customize controls, shape, compact ring, animate, and the Feel haptic controls with Try. It uses the same code as the dialog.\n- Changes write to the global ring config and the live ring picks them up the same way as editor saves (file watcher reload).\n- Reloads if profiles.json changes from elsewhere (for example the editor).\n- No presets, no reset button, no new options beyond what exists today.\n\nOut of scope: any change to the existing Ring settings dialog behavior; new options; saved or named looks.\n\nAcceptance:\n- Widget appears in the widget picker and opens the window from the ring.\n- Window matches the Ring settings dialog.\n- Changing any control updates the live ring without restarting.\n- Existing settings dialog behaves exactly as before.\n- Related: builds on 'Ring appearance options' (in Review).",
       "plan": [
         {
@@ -1873,7 +1873,7 @@
     {
       "id": "71b880b2-46cb-42dd-84bd-952f22b927c5",
       "title": "Mouse battery widget",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal: show the battery level of connected Bluetooth mice.\n\nAgreed:\n- New built-in ring widget (battery) alongside Mic, Lock, Todo and Ring look. Shows an icon and a percentage. Clicking it does nothing.\n- The widget shows the lowest-battery mouse. It hides when no mouse is found.\n- Editor sidebar: under the AppKeys title, one line per connected mouse (device name and percentage), ordered by battery level, lowest first. Hidden when no mouse is found.\n- Sources: HID++ for Logitech mice, the Windows Bluetooth battery property for other mice. Mice only; no headsets, keyboards or other Bluetooth devices.\n- Low-battery tray balloon at about 15%, once per discharge, per mouse.\n- Branch: feat/ring-appearance-options.\n- Out of scope: editor profiles.json watcher.",
       "plan": [
         {
@@ -1906,7 +1906,7 @@
     {
       "id": "2aabd0a6-ff1a-44fd-8dd5-37bef4927fc3",
       "title": "Global thumb wheel sensitivity setting",
-      "status": "review",
+      "status": "complete",
       "spec": "Goal: the MX thumb wheel fires on the lightest touch. Let the user set how much rotation counts as one tick.\n\nBackground: SwipeDetector.StepSize is hardcoded to 4 raw rotation units per tick. Follow-up to the Complete card \"Trigger sensitivity for wheel and thumbwheel\" (per-mapping cooldown/every), which drops ticks after they fire but does not change how easily the wheel triggers.\n\nBehavior (agreed):\n- One global setting in Settings, applies to every profile and mapping.\n- 5-level slider: Very high (step 4), High (8), Medium (12), Low (16), Very low (20). Lower sensitivity means a larger rotation step per tick.\n- Default is Very high (step 4), which matches today's behavior.\n- Applies live, no restart.\n\nOut of scope: per-profile or per-mapping step size, acceleration curves, the regular mouse wheel.",
       "plan": [
         {
