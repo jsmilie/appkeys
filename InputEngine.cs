@@ -106,6 +106,24 @@ internal sealed partial class InputEngine : IDisposable
         if (kind == "key" && _pending.TryGetValue(vk, out var pending))
             return HandlePending(vk, down, pending);
 
+        // Another key while a double-tap trigger is pending means it was a combo (Win+P), not a gesture.
+        if (kind == "key" && down && _pending.Count > 0 && Enabled)
+        {
+            var aborted = _pending.Values.ToArray();
+            CancelPending();
+            Defer(() =>
+            {
+                foreach (var p in aborted)
+                {
+                    SendKey(p.Vk, false);
+                    if (p.Released) SendKey(p.Vk, true);
+                }
+                SendKey(vk, false);
+            });
+            Emit(kind, vk, down, "consumed", "double-tap aborted, replayed", null);
+            return true;
+        }
+
         if (Enabled && kind == "key" && down && KeyParser.IsKeyboardKey(vk) && !_held.ContainsKey(vk) &&
             TryMatch(vk, doubleTap: true, out _, out var doubleOutput))
         {
