@@ -4,6 +4,7 @@ import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
+import { renderActiveLayer } from "./cards/layers.js";
 import { applyStamps, showImportDialog, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
 import { renderRing } from "./ring/editor.js";
@@ -45,8 +46,12 @@ if (bridge) {
       state.config = e.data.config;
       state.processes = e.data.processes;
       state.todoDefault = e.data.todoDefault;
+      state.layer = e.data.layer ?? 1;
       if (e.data.version) document.getElementById("version").textContent = e.data.version;
       render();
+    } else if (e.data.type === "layer") {
+      state.layer = e.data.layer;
+      renderActiveLayer();
     } else if (e.data.type === "stamps") {
       applyStamps(e.data);
       confirmSave(e.data.revision);

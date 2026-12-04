@@ -2,7 +2,7 @@ using Microsoft.Win32;
 
 namespace AppKeys;
 
-internal sealed class TrayApp : ApplicationContext
+internal sealed partial class TrayApp : ApplicationContext
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string StartupArg = "--startup";
@@ -25,7 +25,7 @@ internal sealed class TrayApp : ApplicationContext
     private Config _config = new();
     private string _engineFingerprint = "";
     // Compiled maps per profile (the _maps instance itself keys Global); cleared whenever _config is replaced.
-    private readonly Dictionary<object, Dictionary<Trigger, Output>> _maps = [];
+    private readonly Dictionary<(object, int), Dictionary<Trigger, Output>> _maps = [];
     private string _currentExe = "";
     private EditorForm? _editor;
     private bool _editorActive;
@@ -52,6 +52,7 @@ internal sealed class TrayApp : ApplicationContext
         _battery = new BatteryMonitor(_tray);
 
         _ui = SynchronizationContext.Current;
+        Layers.Changed += OnLayerChanged;
         AppStep.Failed = message => _ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
         Directory.CreateDirectory(ConfigStore.Directory);
         _fileWatcher = new FileSystemWatcher(ConfigStore.Directory, "profiles.json")
@@ -206,13 +207,15 @@ internal sealed class TrayApp : ApplicationContext
         _editor?.PostForegroundStatus(_currentExe, profileName, active);
     }
 
-    private void Apply()
+    // swap: a layer change. Keeps held triggers and running macros, since the macro that switched the layer is still running.
+    private void Apply(bool swap = false)
     {
         // Events are traced only while the editor has focus, so keystrokes typed in other apps are never logged.
         _engine.Trace = _testMode && _editorActive && _editor is not null ? _editor.AddTrace : null;
 
         if (_editorActive && !_testMode)
         {
+            if (swap) return;
             _engine.SetMap([]);
             _indicator.BaseText = "AppKeys: editing";
             return;
@@ -222,22 +225,24 @@ internal sealed class TrayApp : ApplicationContext
             : _testProfile >= 0 ? _config.Profiles.ElementAtOrDefault(_testProfile)
             : MatchProfile(_testExe);
 
-        var cacheKey = (object?)profile ?? _maps;
+        var layer = Layers.Active;
+        var cacheKey = ((object?)profile ?? _maps, layer);
         if (!_maps.TryGetValue(cacheKey, out var map))
         {
             var warnings = new List<string>();
             map = new Dictionary<Trigger, Output>();
-            KeyParser.Compile(_config.GlobalMacros, map, warnings);
-            if (profile is not null) KeyParser.Compile(profile.Macros, map, warnings);
+            // Layer 2 replaces layer 1 entirely: unmapped keys pass through, they do not fall back to layer 1.
+            KeyParser.Compile(layer == Layers.Second ? _config.GlobalLayer2 : _config.GlobalMacros, map, warnings);
+            if (profile is not null) KeyParser.Compile(layer == Layers.Second ? profile.Layer2 : profile.Macros, map, warnings);
             ChainResolver.Resolve(map);
             _maps[cacheKey] = map;
             if (warnings.Count > 0)
                 _tray.ShowBalloonTip(5000, "AppKeys", string.Join("\n", warnings.Take(5)), ToolTipIcon.Warning);
         }
-        _engine.SetMap(map);
+        if (swap) _engine.SwapMap(map); else _engine.SetMap(map);
         RingHost.View = RingView.Resolve(_config.Ring, profile);
 
-        _indicator.BaseText = $"AppKeys: {profile?.Name ?? "Global"}";
+        _indicator.BaseText = $"AppKeys: {profile?.Name ?? "Global"}{(layer == Layers.Second ? " / Layer 2" : "")}";
     }
 
     private void ToggleEnabled()

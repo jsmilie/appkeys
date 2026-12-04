@@ -9,6 +9,10 @@
 .gesture-option:hover { color: var(--text); }
 .gesture-option.active { background: var(--accent-soft); color: var(--accent-2); }
 .gesture-option:focus-visible { outline: none; box-shadow: var(--ring); }
+.layer-switch { display: flex; width: auto; }
+.layer-switch .gesture-option { flex: 1; }
+.layer-active { padding: 0 var(--sp-10); }
+.card-head .layer-switch { display: inline-flex; margin-left: auto; }
 .row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
 .arrow { color: var(--muted); display: grid; place-items: center; }
 

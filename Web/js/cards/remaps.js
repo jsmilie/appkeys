@@ -3,8 +3,9 @@ import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
 import { canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap, triggerKey } from "../keys.js";
 import { render } from "../render.js";
-import { currentMap } from "../state.js";
+import { currentMap, state } from "../state.js";
 import { keycaps } from "./keycaps.js";
+import { editLayerTabs } from "./layers.js";
 import { macroCell, newMacro } from "./macro.js";
 
 // The row being edited keeps the position of its old trigger until focus leaves it, so it does not jump mid-edit.
@@ -44,13 +45,15 @@ export function remapsCard(map) {
       el("button", { class: "icon-btn", "aria-label": "Delete remap", html: ICONS.trash, onclick: () => { map.splice(i, 1); scheduleSave(); render(); } }));
   });
 
+  const second = state.layerTab === 2;
   return el("section", { class: "card" },
     el("div", { class: "card-head" },
       el("div", { class: "card-title" }, "Remaps"),
-      el("div", { class: "card-hint" }, "Click a box, then press the input")),
+      el("div", { class: "card-hint" }, second ? "Only these apply while Layer 2 is active. Unmapped keys pass through." : "Click a box, then press the input"),
+      editLayerTabs()),
     map.length
       ? el("div", {}, el("div", { class: "row-head" }, el("span", {}, "When I press"), el("span"), el("span", {}, "Do"), el("span")), el("div", { class: "rows" }, ...rows))
-      : el("div", { class: "empty" }, "No remaps yet."),
+      : el("div", { class: "empty" }, second ? "No Layer 2 remaps yet." : "No remaps yet."),
     el("button", { class: "btn primary add-row", onclick: () => addMapping(map) }, el("span", { html: ICONS.plus }), "Add remap"));
 }
 

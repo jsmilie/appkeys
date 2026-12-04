@@ -2,8 +2,8 @@ namespace AppKeys;
 
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
 internal sealed record MappingDto(string From, MacroDef Macro);
-internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null);
-internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null, int? DoubleTapWindow = null);
+internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null, List<MappingDto>? Layer2 = null);
+internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null, int? DoubleTapWindow = null, List<MappingDto>? GlobalLayer2 = null);
 
 /// <summary>Converts between the stored config and the shape sent over the editor bridge.</summary>
 internal static class ConfigMapper
@@ -13,7 +13,7 @@ internal static class ConfigMapper
         [.. c.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
-            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths), p.Id, p.Modified, p.Ring);
+            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths), p.Id, p.Modified, p.Ring, ToRows(p.Layer2));
         })],
         c.GlobalModified,
         c.ShowMacroOverlay,
@@ -21,11 +21,13 @@ internal static class ConfigMapper
         c.Ring,
         c.TodoPath,
         c.ThumbSensitivity,
-        c.DoubleTapWindow);
+        c.DoubleTapWindow,
+        ToRows(c.GlobalLayer2));
 
     public static Config FromDto(ConfigDto d) => new()
     {
         GlobalMacros = ToMacros(d.Global),
+        GlobalLayer2 = ToMacros(d.GlobalLayer2 ?? []),
         GlobalModified = d.GlobalModified ?? default,
         ShowMacroOverlay = d.ShowMacroOverlay ?? true,
         ActionsRing = d.ActionsRing ?? true,
@@ -39,7 +41,7 @@ internal static class ConfigMapper
             return new Profile
             {
                 Id = p.Id ?? "", Modified = p.Modified ?? default,
-                Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), ExePaths = KeepPaths(exes, p.ExePaths),
+                Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), Layer2 = ToMacros(p.Layer2 ?? []), ExePaths = KeepPaths(exes, p.ExePaths),
                 Ring = RingLayout.CleanSlots(p.Ring ?? [], keepBlank: true),
             };
         })],

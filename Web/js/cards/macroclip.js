@@ -4,7 +4,7 @@ import { MAX_ARGS, MAX_PATH, MAX_TEXT, MAX_WHEEL } from "../keys.js";
 import { render } from "../render.js";
 
 const KIND = "appkeys-actions";
-const TYPES = new Set(["tap", "down", "up", "text", "delay", "click", "wheel", "app", "haptic", "widget", "ring"]);
+const TYPES = new Set(["tap", "down", "up", "text", "delay", "click", "wheel", "app", "haptic", "widget", "ring", "layer"]);
 const LIMITS = { text: MAX_TEXT, app: MAX_PATH };
 const glyph = (code) => el("span", { class: "lucide", "aria-hidden": "true" }, String.fromCharCode(code));
 
@@ -35,6 +35,7 @@ export function parseActions(text) {
 export function pasteBlocker(macro, blocks, slot) {
   if (macro.actions.some((a) => a.type === "ring")) return "This mapping is a Show Action Ring block and takes no more blocks.";
   if (slot && blocks.some((b) => b.type === "ring")) return "A ring slot cannot hold a Show Action Ring block.";
+  if (slot && blocks.some((b) => b.type === "layer")) return "A ring slot cannot hold a Switch Layer block.";
   if (blocks.some((b) => b.type === "ring") && macro.actions.length) return "Show Action Ring must be the only block in a mapping.";
   return "";
 }

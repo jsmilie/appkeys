@@ -14,9 +14,12 @@ import { isWheelTrigger, sensitivityRow } from "./sensitivity.js";
 import { wheelValue } from "./wheel.js";
 import { widgetValue } from "./widgetblock.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"]];
-const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"], ["layer", "Switch layer"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring", layer: "Layer 2" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
+// A layer block runs once per press, so Hold means "layer on while held" and Toggle does not apply.
+const LAYER_MODES = [["once", "Run once"], ["hold", "Momentary (while held)"]];
+const LAYER_ACTIONS = [["on", "On"], ["off", "Off"], ["flip", "Flip"]];
 
 const KEY_BLOCKS = new Set(["tap", "down", "up"]);
 
@@ -32,7 +35,7 @@ export function macroCell(m, index, opts = {}) {
   const chips = macro.actions.map((a, i) => chip(macro, a, i, index, change));
   const add = el("select", { class: "type-select add-block", "aria-label": "Add block" },
     el("option", { value: "" }, "+ Add block"),
-    ...BLOCKS.filter(([value]) => !(opts.slot && value === "ring")).map(([value, label]) => el("option", { value }, label)));
+    ...BLOCKS.filter(([value]) => !(opts.slot && (value === "ring" || value === "layer"))).map(([value, label]) => el("option", { value }, label)));
   add.addEventListener("change", () => {
     if (!add.value) return;
     macro.actions.push(newBlock(add.value));
@@ -45,8 +48,10 @@ export function macroCell(m, index, opts = {}) {
     document.querySelector(`.macro[data-index="${index}"] .block[data-step="${last}"] input`)?.focus();
   });
 
+  const hasLayer = macro.actions.some((a) => a.type === "layer");
+  if (hasLayer && macro.mode === "toggle") macro.mode = "once";
   const mode = el("select", { class: "type-select", "aria-label": "Run mode" },
-    ...MODES.map(([value, label]) => el("option", { value, ...(value === macro.mode ? { selected: "" } : {}) }, label)));
+    ...(hasLayer ? LAYER_MODES : MODES).map(([value, label]) => el("option", { value, ...(value === macro.mode ? { selected: "" } : {}) }, label)));
   mode.addEventListener("change", () => { macro.mode = mode.value; scheduleSave(); });
 
   // A ring block is the whole macro: nothing can be added and it always runs once.
@@ -64,7 +69,7 @@ export function macroCell(m, index, opts = {}) {
 }
 
 function newBlock(type) {
-  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic" };
+  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic", layer: "on" };
   return { type, value: defaults[type] ?? "" };
 }
 
@@ -121,6 +126,12 @@ function value(a, index, macro) {
   if (a.type === "app") return appValue(a, render);
   if (a.type === "haptic") return hapticValue(a);
   if (a.type === "widget") return widgetValue(a);
+  if (a.type === "layer") {
+    const select = el("select", { class: "chip-input", "aria-label": "Layer 2 action" },
+      ...LAYER_ACTIONS.map(([v, label]) => el("option", { value: v, ...(v === a.value ? { selected: "" } : {}) }, label)));
+    select.addEventListener("change", () => { a.value = select.value; scheduleSave(); });
+    return select;
+  }
   if (a.type === "ring") {
     return el("span", { class: "ring-block" }, "Show Action Ring",
       el("button", { class: "btn", "aria-label": "Open the Action Ring editor", onclick: () => openRingEditor(state.sel) }, "Options"));

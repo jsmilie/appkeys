@@ -1005,43 +1005,43 @@
     {
       "id": "ef666234-dfcc-4b6e-bc82-194f282d8988",
       "title": "Add Layer 2: a second mapping set switched by a key",
-      "status": "backlog",
+      "status": "review",
       "spec": "Goal:\nLet a key switch to a second set of mappings (Layer 2) so one keyboard has many more commands.\n\nAgreed behavior:\n- Every profile and Global has exactly two layers. Layer 1 is the existing Remaps. Layer 2 is new and empty by default. No names, no creating or deleting layers, no layer picker.\n- A Layer 2 tab in each profile and on Global holds the second mapping list, using the same editor as Remaps.\n- A new macro block type, Layer, has one action: On, Off or Flip, applied to Layer 2. Activation comes from the macro mode: On in a Hold macro is momentary (on at key down, off at key up); Flip in a Once macro latches. Any trigger works, including combos and double tap; no extra key restriction.\n- Layer 2 is one global state shared by keys, the tray menu and the editor. It stays active across profile switches. It is not persisted: AppKeys always starts on Layer 1.\n- Manual switch: the tray context menu has a Layer submenu (Layer 1, Layer 2, check on the active one), and the editor has an always-visible Layer 1 / Layer 2 control. Both set the active layer directly and stay in sync with key-driven changes. The editor control works any time; Test mode uses the active layer.\n- While Layer 2 is active, Layer 1 does not exist. Lookup order: profile Layer 2, then Global Layer 2. A key defined in neither passes through as the raw key. Profile and Global Layer 1 remaps are ignored. Example: Global has L1 and L2, the profile has only L1; on Layer 2 in that app, Global Layer 2 applies.\n- Strict exit rule: a Flip or Off trigger only works while Layer 2 is active if it is defined in Layer 2 (profile or Global). Releasing the key of a Hold macro always ends the layer. The tray menu and editor control are the way out if no Layer 2 trigger switches back. No editor warning.\n- Feedback: tray indicator text shows the active layer (AppKeys: Profile / Layer 2); a toast shows when Layer 2 is first switched on. No toast on deactivation.\n\nOut of scope:\n- More than two layers, named layers, stacked layers, fall-through to Layer 1, tap-versus-hold on the switch key, on-screen overlay, persisting the active layer, a no-way-back warning.\n\nAcceptance criteria:\n- Holding a trigger with a Layer On block in Hold mode applies Layer 2 only while held, with no stuck state, even though Layer 1 mappings are inactive during that time.\n- Flip toggles Layer 2 on and off, given a Flip trigger defined in Layer 2.\n- While Layer 2 is active, only profile and Global Layer 2 mappings apply; Layer 1 mappings do not fire.\n- The tray menu and editor control switch layers and reflect changes made by keys.\n- Switching profiles with Layer 2 active does not error or stick keys.\n- Existing configs without Layer 2 load and behave unchanged.\n- Export and import carry Layer 2.",
       "plan": [
         {
           "text": "Add Layer 2 macros to Config, Profile, bridge DTOs, stamps and export/import; Layer block type and constants in Macro.cs and keys.js",
-          "done": false
+          "done": true
         },
         {
           "text": "Compile Layer 2 maps in TrayApp.Apply and swap them in InputEngine by the lookup order, with safe reset on SetMap",
-          "done": false
+          "done": true
         },
         {
           "text": "Add a shared host active-layer state (default Layer 1 at launch) used by Layer blocks, tray menu, editor and indicator",
-          "done": false
+          "done": true
         },
         {
           "text": "Add LayerStep (On, Off, Flip) to MacroSteps, with Hold-mode release deactivating Layer 2",
-          "done": false
+          "done": true
         },
         {
           "text": "Add the Layer 2 tab to profile and Global editors, the Layer block UI, and an always-visible Layer 1 / Layer 2 control with bridge messages in both directions",
-          "done": false
+          "done": true
         },
         {
           "text": "Add a Layer submenu (checked active layer) to the tray context menu",
-          "done": false
+          "done": true
         },
         {
           "text": "Show the active layer in the tray indicator text and a toast on switching to Layer 2",
-          "done": false
+          "done": true
         },
         {
           "text": "Validate build, config migration, and manual behavior including profile switch and Test mode",
           "done": false
         }
       ],
-      "branch": ""
+      "branch": "feat/layer-2"
     },
     {
       "id": "9da294ef-ff7e-4b5f-a95d-181ecb01bd33",

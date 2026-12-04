@@ -78,6 +78,14 @@ internal sealed partial class InputEngine : IDisposable
         ReleaseAll();
         StopMacros();
         _mods.Reconcile();
+        Install(map);
+    }
+
+    /// <summary>Replaces the map for a layer change. Unlike <see cref="SetMap"/> it leaves held triggers and running macros alone, because the macro that switches the layer is still running.</summary>
+    public void SwapMap(Dictionary<Trigger, Output> map) => Install(map);
+
+    private void Install(Dictionary<Trigger, Output> map)
+    {
         _map = map;
         foreach (var output in map.Values.Distinct())
             output.Log = text => Trace?.Invoke(new InputTrace("macro", "", true, "", "block", text));

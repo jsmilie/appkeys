@@ -164,6 +164,10 @@ internal static class MacroCompiler
                 case MacroTypes.Ring:
                     step = new RingStep(after);
                     break;
+                case MacroTypes.Layer:
+                    if (!LayerActions.IsKnown(a.Value)) return null;
+                    step = new LayerStep(a.Value, after);
+                    break;
                 default:
                     return null;
             }
@@ -173,6 +177,12 @@ internal static class MacroCompiler
         if (steps.Count == 0) return null;
         if (steps.Count == 1 && only is not null && def.Mode != MacroTypes.Hold && def.Mode != MacroTypes.Toggle)
             return new KeyOutput(only);
+        // Layer blocks run once per press; hold mode means "layer on while held" instead of repeating.
+        if (steps.Any(s => s is LayerStep))
+        {
+            var once = new MacroOutput(steps, MacroTypes.Once);
+            return def.Mode == MacroTypes.Hold && steps.Any(s => s is LayerStep { Action: LayerActions.On }) ? new LayerHoldOutput(once) : once;
+        }
         // The ring opens once per press; a looping mode would toggle it open and closed on every pass.
         var mode = steps.Any(s => s is RingStep) ? MacroTypes.Once : def.Mode;
         return new MacroOutput(steps, mode);

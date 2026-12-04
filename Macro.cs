@@ -8,7 +8,7 @@ internal sealed record MacroDef(string Mode, List<MacroAction> Actions, int Cool
 
 internal static class MacroTypes
 {
-    public const string Tap = "tap", Down = "down", Up = "up", Text = "text", Delay = "delay", Click = "click", Wheel = "wheel", App = "app", Ring = "ring", Haptic = "haptic", Widget = "widget";
+    public const string Tap = "tap", Down = "down", Up = "up", Text = "text", Delay = "delay", Click = "click", Wheel = "wheel", App = "app", Ring = "ring", Haptic = "haptic", Widget = "widget", Layer = "layer";
     public const string Once = "once", Hold = "hold", Toggle = "toggle";
     public const int DefaultDelay = 50;
     public const int MaxText = 225;

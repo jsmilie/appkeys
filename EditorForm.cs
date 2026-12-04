@@ -40,6 +40,8 @@ internal sealed partial class EditorForm : Form
 
     public void PostMediaKey(string name) => Post(new { type = "mediaKey", name });
 
+    public void PostLayer() => Post(new { type = "layer", layer = Layers.Active });
+
     public void PostWinKey(int vk, bool down) => Post(new { type = "winKey", code = vk == 0x5B ? "MetaLeft" : "MetaRight", down });
 
     public void PostForegroundStatus(string exe, string profile, bool active)
@@ -134,7 +136,7 @@ internal sealed partial class EditorForm : Form
             {
                 case "load":
                     var config = ConfigStore.Load(out _);
-                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath });
+                    Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath, layer = Layers.Active });
                                         PostBattery(BatteryMonitor.Mice);
                                         BatteryMonitor.Current?.Refresh();
                     break;
@@ -172,6 +174,9 @@ internal sealed partial class EditorForm : Form
                     if (!on) _traceBuffer.Clear();
                     var testExe = doc.RootElement.TryGetProperty("exe", out var exeProp) ? exeProp.GetString() : null;
                     TestModeRequested?.Invoke(on, doc.RootElement.GetProperty("profile").GetInt32(), testExe ?? "");
+                    break;
+                case "setLayer":
+                    Layers.Set(doc.RootElement.GetProperty("layer").GetInt32());
                     break;
                 case "captureKeys":
                     KeyCaptureRequested?.Invoke(doc.RootElement.GetProperty("on").GetBoolean());

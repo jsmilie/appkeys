@@ -11,6 +11,8 @@ internal sealed class Profile
     /// <summary>Optional full path per exe name (lowercase), used only to extract icons.</summary>
     public Dictionary<string, string> ExePaths { get; set; } = [];
     public Dictionary<string, MacroDef> Macros { get; set; } = [];
+    /// <summary>Layer 2 mappings. While layer 2 is active these replace Macros (and the global layer 2 replaces the global Macros).</summary>
+    public Dictionary<string, MacroDef> Layer2 { get; set; } = [];
     /// <summary>Overrides of the global Action Ring by position. Positions not listed show the global slot.</summary>
     public List<RingSlot> Ring { get; set; } = [];
     /// <summary>Legacy fields, read only to migrate old files into Macros on load.</summary>
@@ -22,6 +24,7 @@ internal sealed class Config
 {
     /// <summary>Mappings applied in every app unless a matching profile overrides them.</summary>
     public Dictionary<string, MacroDef> GlobalMacros { get; set; } = [];
+    public Dictionary<string, MacroDef> GlobalLayer2 { get; set; } = [];
     public DateTime GlobalModified { get; set; }
     /// <summary>Show the dot near the pointer while a repeating macro that types text runs. The tray state is not affected.</summary>
     public bool ShowMacroOverlay { get; set; } = true;
