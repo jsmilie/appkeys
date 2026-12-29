@@ -49,16 +49,13 @@ internal sealed partial class PadState
         }
     }
 
-    /// <summary>The idle screen to show now. The turns go on during activity, or a pad in constant use would only ever show the first one.</summary>
-    /// <param name="turnEnds">When the next screen is due.</param>
-    private string IdleScreen(long now, out long turnEnds)
+    /// <summary>The idle screen to show now, since when, and for how many milliseconds (0 without an end). A cycle starts over with every use of the pad.</summary>
+    private (string Screen, long Since, long Length) IdleScreen(long now)
     {
-        turnEnds = long.MaxValue;
-        if (Options.Idle != PadOptions.Cycle) return Options.Idle;
+        if (Options.Idle != PadOptions.Cycle) return (Options.Idle, _active, _config.TimeoutSeconds * 1000L);
         var length = Options.CycleSeconds * 1000L;
-        var turn = now / length;
-        turnEnds = (turn + 1) * length;
-        return (turn % 3) switch { 0 => Options.Cycle1, 1 => Options.Cycle2, _ => Options.Cycle3 };
+        var turn = Math.Max(now - _active, 0) / length;
+        return ((turn % 3) switch { 0 => Options.Cycle1, 1 => Options.Cycle2, _ => Options.Cycle3 }, _active + turn * length, length);
     }
 
     private void DrawIdle(PadCanvas canvas, string screen)

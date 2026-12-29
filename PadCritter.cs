@@ -15,8 +15,8 @@ internal static class PadCritter
     private static readonly string[] Body =
         ["00111111100", "01000000010", "01000000010", "01000000010", "01000000010", "00111111100", "00100000100", "01100000110"];
 
-    /// <param name="active">When the pad was last used.</param>
-    /// <param name="timeout">Milliseconds from then until the screen turns off, 0 for never. A short one makes it fall asleep sooner.</param>
+    /// <param name="active">When the pad was last used, or when this screen's turn in a cycle began.</param>
+    /// <param name="timeout">Milliseconds from then until the screen turns off or the turn ends, 0 for never. A short one makes it fall asleep sooner.</param>
     /// <returns>When to draw the next step. The steps are slow so the pad has time to notice every dial movement.</returns>
     public static long DrawIdle(PadCanvas canvas, long now, long active, long timeout)
     {
