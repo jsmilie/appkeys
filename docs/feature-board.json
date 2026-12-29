@@ -2002,6 +2002,59 @@
         }
       ],
       "branch": "feat/layer-2"
+    },
+    {
+      "id": "1d5d4f1d-3742-422e-8dc2-c53a1c729d50",
+      "title": "Ladispad screen support",
+      "status": "review",
+      "spec": "Goal: show useful information on the small OLED (128x32, one color) of a Ladispad macro pad.\n\nBuilt in, not a plugin: AppKeys detects a compatible pad. The pad needs firmware with screen support, flashed once by the user (repo jsmilie/Ladispad, keymaps/vial). AppKeys draws the image, the pad only displays it.\n\nFirst version (agreed):\n- Pressed key: the pad's own key (for example F14), not what it is remapped to. The pad reports its own presses, so the same key sent by another device does not show.\n- Profile name for a few seconds when the profile changes.\n- What the key does, below the pressed key (optional). Typed text is never shown, only the word Text.\n- Dial turns: the volume dial shows the Windows volume with a bar, other dials show what they send. Dials play no animation.\n- Key animation: none, ripple, burst, slide, sparkle, critter hop or random.\n- Alerts: microphone muted or unmuted, and a running repeating macro with its countdown.\n- Idle screen: profile and layer, key labels, clock, mouse battery, critter (wanders, gets sleepy, falls asleep), or blank.\n- All options are in Settings and apply to every profile (user decision, replaces the per-profile idea). They are not exported.\n- Settings also has pad on/off, brightness and screen timeout.\n\nBurn-in protection:\n- Dims after 30 seconds without activity and turns off after the timeout (default 2 minutes). Pad keys, profile, layer and microphone changes and a macro starting wake it. A macro that keeps running does not keep it on. Redraws do not count as activity.\n- Default brightness 40%.\n- The idle image moves by a pixel every minute. No permanent lines or filled areas.\n- Off when Windows locks. The firmware turns the screen off by itself when AppKeys goes silent.\n\nAppKeys pauses while the Vial app is running, because both would read each other's answers.\n\nOut of scope: flashing the pad from AppKeys.",
+      "plan": [
+        {
+          "text": "Firmware: screen protocol, key reports and failsafe in keymaps/vial, with a PC test",
+          "done": true
+        },
+        {
+          "text": "Host: pad discovery, connection and reconnect",
+          "done": true
+        },
+        {
+          "text": "Host: 128x32 drawing, idle, pressed key and profile change screens",
+          "done": true
+        },
+        {
+          "text": "Host: dim, timeout, pixel shift and lock handling",
+          "done": true
+        },
+        {
+          "text": "Config and bridge DTOs for the pad options",
+          "done": true
+        },
+        {
+          "text": "Editor: one Settings card with all options",
+          "done": true
+        },
+        {
+          "text": "Flash the real pad, connect, show the first version",
+          "done": true
+        },
+        {
+          "text": "Host: mapped action, key animations, mic and macro alerts, key labels, clock, mouse battery",
+          "done": true
+        },
+        {
+          "text": "Firmware and host: dial turns, volume level",
+          "done": true
+        },
+        {
+          "text": "Host: slide, sparkle and random animations, critter idle screen",
+          "done": true
+        },
+        {
+          "text": "Verify the added options on the real pad (dial firmware is flashed; so far tested on a PC against the firmware code)",
+          "done": false
+        }
+      ],
+      "branch": "feat/ladispad-screen"
     }
   ]
 }

@@ -43,6 +43,9 @@ internal static class MacroActivity
         return best;
     }
 
+    /// <summary>Tick count when the longest running Wait ends; in the past or 0 when none counts down.</summary>
+    public static long WaitEndTicks => Running.Count == 0 ? 0 : Running.Max(m => m.WaitEndTicks);
+
     /// <summary>One decimal up to 9.9 s, whole seconds from 10 s up.</summary>
     public static string FormatSeconds(long ms) =>
         ms <= 9_900 ? $"{Math.Ceiling(ms / 100.0) / 10:0.0}" : $"{Math.Ceiling(ms / 1000.0):0}";

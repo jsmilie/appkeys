@@ -5,7 +5,13 @@ namespace AppKeys;
 /// <summary>Mute state of every active recording device, through Core Audio. Teams and other call apps record from a different endpoint than the default one, so all of them are muted together. Every call enumerates again, so plugged or unplugged devices are picked up.</summary>
 internal static class MicMute
 {
-    public static bool IsMuted()
+    /// <summary>Raised after AppKeys itself toggled the mute.</summary>
+    public static event Action? Toggled;
+
+    public static bool IsMuted() => Read() == true;
+
+    /// <summary>Whether every recording device is muted, or null when there is none.</summary>
+    public static bool? Read()
     {
         var volumes = OpenAll();
         try
@@ -17,7 +23,7 @@ internal static class MicMute
                 if (!muted) return false;
                 any = true;
             }
-            return any;
+            return any ? true : null;
         }
         finally { Release(volumes); }
     }
@@ -32,6 +38,7 @@ internal static class MicMute
             foreach (var volume in volumes) volume.SetMute(mute, ref none);
         }
         finally { Release(volumes); }
+        Toggled?.Invoke();
     }
 
     private static bool IsMutedIn(List<IAudioEndpointVolume> volumes) =>
@@ -73,34 +80,36 @@ internal static class MicMute
         return result;
     }
 
-    private const int DataFlowCapture = 1, ClsctxAll = 23;
+    private const int DataFlowCapture = 1;
+    internal const int ClsctxAll = 23;
     private const uint DeviceStateActive = 1;
 
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumerator { }
+    internal class MMDeviceEnumerator { }
 
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
+    internal interface IMMDeviceEnumerator
     {
         [PreserveSig] int EnumAudioEndpoints(int dataFlow, uint stateMask, out IMMDeviceCollection devices);
+        [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
     }
 
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceCollection
+    internal interface IMMDeviceCollection
     {
         [PreserveSig] int GetCount(out uint count);
         [PreserveSig] int Item(uint index, out IMMDevice device);
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
+    internal interface IMMDevice
     {
         [PreserveSig] int Activate(ref Guid iid, uint clsCtx, nint activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
     }
 
-    // Only SetMute and GetMute are called; the methods before them keep the vtable order.
+    // Methods that are not called keep the vtable order.
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioEndpointVolume
+    internal interface IAudioEndpointVolume
     {
         [PreserveSig] int RegisterControlChangeNotify(nint notify);
         [PreserveSig] int UnregisterControlChangeNotify(nint notify);

@@ -1,3 +1,7 @@
 .check-row { display: flex; align-items: center; gap: var(--sp-10); font-size: var(--fs-13); cursor: pointer; }
 .check-row input { accent-color: var(--accent); cursor: pointer; }
 .probe-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pad-card { display: flex; flex-direction: column; gap: var(--sp-10); }
+.pad-card .card-head, .pad-card .test-note { margin: 0; }
+.pad-label { min-width: var(--sz-120); }
+.pad-card .range { flex: 0 1 var(--input-min); }

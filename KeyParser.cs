@@ -77,7 +77,7 @@ internal static class KeyParser
         key is >= 0x08 and <= 0xA5 or >= 0xBA and <= 0xE7;
 
     /// <summary>Hooks report left/right modifier codes, so a generic modifier key expands to both.</summary>
-    private static int[] Expand(int key) => key switch
+    internal static int[] Expand(int key) => key switch
     {
         0x10 => [0xA0, 0xA1],
         0x11 => [0xA2, 0xA3],

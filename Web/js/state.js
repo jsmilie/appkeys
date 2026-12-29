@@ -13,6 +13,7 @@ export const state = {
   layerTab: 1,
   foreground: null,
   battery: [],
+  pad: { state: "off", name: "" },
   test: { on: false, target: "global", rows: [] },
   ring: { open: false, sel: "global", slot: 0, expanded: new Set(), picker: false, pickWidget: false, pickState: null, actionChild: null, folder: null, child: null },
 };

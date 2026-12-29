@@ -1,0 +1,200 @@
+using System.Diagnostics;
+using Microsoft.Win32;
+
+namespace AppKeys;
+
+internal sealed record PadStatus(string State, string Name = "")
+{
+    public const string Off = "off", Missing = "missing", NeedsFirmware = "firmware", Paused = "paused", Connected = "connected";
+}
+
+/// <summary>Finds a macro pad with screen support and keeps its screen up to date. All device work runs off the UI thread.</summary>
+internal sealed class PadScreen : IDisposable
+{
+    private const int RescanMs = 10_000, RefusedMs = 60_000, VialCheckMs = 3000, MicCheckMs = 1000;
+    private const string VialProcess = "Vial";
+
+    private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+    private readonly PadState _state = new(Environment.TickCount64);
+    private readonly SemaphoreSlim _wake = new(0, 1);
+    private readonly CancellationTokenSource _cts = new();
+    private readonly Dictionary<string, long> _refused = [];
+    private readonly Task _run;
+    private volatile bool _enabled;
+    private long _vialChecked = long.MinValue / 2;
+    private bool _vialOpen;
+    private long _micChecked;
+
+    public PadScreen()
+    {
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        MicMute.Toggled += OnMicToggled;
+        _run = Task.Run(Run);
+    }
+
+    public static PadStatus Status { get; private set; } = new(PadStatus.Off);
+
+    /// <summary>Raised on the UI thread.</summary>
+    public static event Action<PadStatus>? StatusChanged;
+
+    public void Show(PadConfig config, string profile, int layer, IReadOnlyDictionary<Trigger, string> labels)
+    {
+        lock (_state) _state.Show(config, profile, layer, labels, Environment.TickCount64);
+        _enabled = config.Enabled;
+        Wake();
+    }
+
+    public void SetMacro(PadMacro? macro)
+    {
+        lock (_state) _state.SetMacro(macro, Environment.TickCount64);
+        Wake();
+    }
+
+    private void OnMicToggled()
+    {
+        Interlocked.Exchange(ref _micChecked, 0);
+        Wake();
+    }
+
+    private void Wake()
+    {
+        lock (_wake) if (_wake.CurrentCount == 0) _wake.Release();
+    }
+
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is not (SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock)) return;
+        lock (_state) _state.SetLocked(e.Reason == SessionSwitchReason.SessionLock, Environment.TickCount64);
+        Wake();
+    }
+
+    private async Task Run()
+    {
+        while (!_cts.IsCancellationRequested)
+        {
+            try
+            {
+                if (!_enabled) Report(new PadStatus(PadStatus.Off));
+                else if (VialOpen()) Report(new PadStatus(PadStatus.Paused));
+                else await Connect().ConfigureAwait(false);
+                await _wake.WaitAsync(_enabled && !VialOpen() ? RescanMs : VialCheckMs, _cts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                CrashLog.Write($"pad screen failed: {ex}");
+                try { await Task.Delay(RescanMs, _cts.Token).ConfigureAwait(false); } catch (OperationCanceledException) { }
+            }
+        }
+    }
+
+    private async Task Connect()
+    {
+        var found = PadChannel.Candidates();
+        var now = Environment.TickCount64;
+        foreach (var gone in _refused.Keys.Except(found.Select(d => d.Path)).ToArray()) _refused.Remove(gone);
+        foreach (var info in found)
+        {
+            // Other keyboards share this interface with their own tools, so one that said no is left alone for a while.
+            if (_refused.TryGetValue(info.Path, out var at) && now - at < RefusedMs) continue;
+            using var channel = PadChannel.Open(info);
+            if (channel is null) continue;
+            var hello = await channel.Ask(PadProtocol.Message(PadProtocol.Hello)).ConfigureAwait(false);
+            if (!PadProtocol.Supported(hello))
+            {
+                _refused[info.Path] = now;
+                continue;
+            }
+            var codes = await PadProtocol.ReadKeys(channel, hello!).ConfigureAwait(false);
+            lock (_state) _state.SetKeys(codes);
+            Report(new PadStatus(PadStatus.Connected, info.Product));
+            await Serve(channel).ConfigureAwait(false);
+            return;
+        }
+        Report(found.Count > 0 ? new PadStatus(PadStatus.NeedsFirmware, found[0].Product) : new PadStatus(PadStatus.Missing));
+    }
+
+    private async Task Serve(PadChannel channel)
+    {
+        var session = new PadSession(channel, Frame, OnPressed);
+        try
+        {
+            while (!_cts.IsCancellationRequested && _enabled && !VialOpen())
+            {
+                var alerts = CheckMic();
+                var wait = await session.Update(Environment.TickCount64).ConfigureAwait(false);
+                if (wait < 0) return;
+                await _wake.WaitAsync(alerts ? Math.Min(wait, MicCheckMs) : wait, _cts.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            session.Detach();
+            await session.Close().ConfigureAwait(false);
+        }
+    }
+
+    private PadFrame Frame()
+    {
+        bool volume;
+        lock (_state) volume = _state.WantsVolume(Environment.TickCount64);
+        var level = volume ? SystemVolume.Read() : null;
+        lock (_state)
+        {
+            _state.Volume = level;
+            _state.Battery = BatteryMonitor.Mice.FirstOrDefault();
+            _state.Time = DateTime.Now;
+            return _state.Compose(Environment.TickCount64);
+        }
+    }
+
+    // Other apps and hotkeys mute the microphone too, and Windows only reports that per device, so it is read on a timer.
+    private bool CheckMic()
+    {
+        bool alerts;
+        lock (_state) alerts = _state.Options.Alerts;
+        var now = Environment.TickCount64;
+        if (!alerts || now - Interlocked.Read(ref _micChecked) < MicCheckMs) return alerts;
+        Interlocked.Exchange(ref _micChecked, now);
+        bool? muted;
+        try { muted = MicMute.Read(); }
+        catch (System.Runtime.InteropServices.COMException) { return alerts; }
+        lock (_state) _state.SetMic(muted, now);
+        return alerts;
+    }
+
+    private void OnPressed(PadPress press)
+    {
+        lock (_state) _state.Press(press, Environment.TickCount64);
+        Wake();
+    }
+
+    // Every program with the interface open receives every answer, so AppKeys and Vial would confuse each other.
+    private bool VialOpen()
+    {
+        var now = Environment.TickCount64;
+        if (now - _vialChecked < VialCheckMs) return _vialOpen;
+        _vialChecked = now;
+        var processes = Process.GetProcessesByName(VialProcess);
+        foreach (var p in processes) p.Dispose();
+        return _vialOpen = processes.Length > 0;
+    }
+
+    private void Report(PadStatus status)
+    {
+        if (status == Status) return;
+        Status = status;
+        CrashLog.Write($"pad screen: {status.State} {status.Name}".TrimEnd());
+        _ui.Post(_ => StatusChanged?.Invoke(status), null);
+    }
+
+    public void Dispose()
+    {
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        MicMute.Toggled -= OnMicToggled;
+        _cts.Cancel();
+        // Gives the session a moment to turn the screen off; the firmware does it by itself if this fails.
+        try { _run.Wait(1500); } catch (AggregateException) { }
+    }
+}

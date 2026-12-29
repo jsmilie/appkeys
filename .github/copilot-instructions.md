@@ -32,6 +32,13 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `Layers.cs` | `Layers`: the one active-layer value (1 or 2), `Set`/`Flip`, `Changed` event; not persisted, starts on layer 1 |
 | `MacroLayer.cs` | `LayerStep` (on, off, flip) and `LayerHoldOutput` (hold-mode macro with a layer-on block turns layer 2 off on release or cancel) |
 | `TrayApp.Layers.cs` | Reacts to `Layers.Changed`: swaps the map, tells the editor, toasts on Layer 2 |
+| `PadScreen.cs` | Macro pad screen service: finds the pad, runs a session, pauses while Vial is open, reports status. `PadChannel.cs` is the raw HID I/O |
+| `PadState.cs`, `PadState.Draw.cs`, `PadAnimation.cs`, `PadCritter.cs` | What the pad shows and when it dims, shifts or turns off; its screens; key press effects. No I/O; the caller passes the time |
+| `SystemVolume.cs` | Level and mute of the default playback device, read while the pad shows the volume |
+| `PadLabels.cs` | Short text for what each trigger does. Typed text is never shown, only "Text" |
+| `PadSession.cs` | `PadProtocol` (messages shared with the firmware) and sending only changed parts of the image |
+| `PadCanvas.cs`, `PadKeys.cs`, `PadConfig.cs` | 128x32 image and font, QMK keycode names, settings |
+| `TrayApp.Pad.cs`, `TrayApp.Startup.cs` | Passes profile, layer, key labels and running macro to the pad; start with Windows |
 | `AppVersion.cs` | Version text: informational version with git hash, plus installed or dev |
 | `CrashLog.cs` | `%AppData%\AppKeys\crash.log` |
 | `installer\` | `AppKeys.iss` (Inno Setup) and `build.ps1` (publish + compile to `publish\AppKeys-Setup-<version>.exe`) |
@@ -64,6 +71,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?, args?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches; hold a modifier with `down`/`up` blocks around it), `app` (value is an exe path, env vars expanded at run time and user-folder paths tokenized on export; `args` optional; focuses the app if running, else starts it). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL`, `MAX_PATH`, `MAX_ARGS` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`. The app block's Browse uses `browseApp` and `appSelected` (separate from `browseExe`, which adds an exe to a profile).
 - Layer 2: `profile.layer2` and `config.globalLayer2` use the same row format as `map` and `global` (optional; older files lack them). JS to host `{type:"setLayer", layer}`; host to JS `{type:"layer", layer}` (also `layer` in the `config` message). The `layer` block (`value` is `on|off|flip`) is not allowed in ring slots; a hold-mode macro with an `on` block is momentary, and Toggle mode is not offered for macros with a layer block. Export/import carries `layer2` per profile and in `global`.
 - A mapping `from` value prefixed with `DoubleTap:` is a keyboard-only double-tap trigger. It requires two complete keydown/keyup cycles with matching modifiers; the global `doubleTapWindow` setting controls the gap. Mouse, wheel, HID, volume and media/browser inputs are not valid double-tap triggers.
+- Macro pad: `config.pad` `{enabled, brightness, timeoutSeconds, options}` with `options` `{showKey, showAction, showProfile, alerts, animation: none|ripple|burst|slide|sparkle|critter|random, idle: status|keys|clock|battery|critter|blank}`. The same for every profile, and not exported. Host to JS `{type:"padStatus", state: off|missing|firmware|paused|connected, name}`. Keep the defaults in `cards/pad.js` in sync with `PadConfig.cs`.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 
@@ -74,6 +82,8 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - `_held` in `InputEngine` makes key-up and repeats of a pressed trigger consumed even after a profile switch; keep that logic when changing `Handle`.
 - Remaps are suspended while the editor window is active (`TrayApp._editorActive`) so key capture sees raw input.
 - Text blocks send one character at a time with a pause (`TextStep.PaceMs`). Batched or fast Unicode input made Notepad repeat the next character; keep the pacing.
+- `PadProtocol` must match `keymaps/vial/screen.h` in jsmilie/Ladispad. Every program with the raw HID interface open receives every answer, so never talk to the pad while Vial is running.
+- On the pad, only real activity may reset the idle timer. If redraws did, the OLED would never turn off and would burn in.
 - Everything runs on the UI thread (hooks, WinEvent, timers); `FileSystemWatcher` callbacks must marshal back.
 - JS modules need HTTP(S), not `file://`. `start()` is called only at the end of `Web/js/main.js`.
 - Not supported: remapping in elevated windows (app must run elevated), mouse wheel outputs, hardware features (DPI, RGB, onboard memory).
