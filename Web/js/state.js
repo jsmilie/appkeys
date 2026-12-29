@@ -9,14 +9,23 @@ export const state = {
   saveRevision: 0,
   armedDelete: null,
   page: "profiles",
+  layer: 1,
+  layerTab: 1,
   foreground: null,
+  battery: [],
   test: { on: false, target: "global", rows: [] },
   ring: { open: false, sel: "global", slot: 0, expanded: new Set(), picker: false, pickWidget: false, pickState: null, actionChild: null, folder: null, child: null },
 };
 
 export const isGlobal = () => state.sel === "global";
 export const currentProfile = () => (isGlobal() ? null : state.config.profiles[state.sel]);
-export const currentMap = () => (isGlobal() ? state.config.global : currentProfile().map);
+export const currentMap = () => {
+  const global = isGlobal();
+  const owner = global ? state.config : currentProfile();
+  // Layer 2 lists are created on first use so older configs and new profiles need no migration.
+  if (state.layerTab === 2) return (global ? (owner.globalLayer2 ??= []) : (owner.layer2 ??= []));
+  return global ? owner.global : owner.map;
+};
 
 /** Test target values: "global", "p:<profile index>" or "x:<exe name>". Maps to what the host expects. */
 export function testPayload() {

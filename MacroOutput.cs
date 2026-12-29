@@ -9,7 +9,10 @@ internal sealed class MacroOutput(List<Step> steps, string mode) : Output
 
     private bool Loops => mode is MacroTypes.Hold or MacroTypes.Toggle;
 
-    public bool HasText { get; } = steps.Any(s => s is TextStep);
+    /// <summary>Text shown beside the overlay dot, or null when the macro has none.</summary>
+    public string? IndicatorLabel { get; } = steps.OfType<IndicatorStep>().Select(s => s.Text).FirstOrDefault(t => t.Length > 0);
+    /// <summary>The pointer overlay is for macros that type text or carry an indicator label.</summary>
+    public bool ShowsOverlay { get; } = steps.Any(s => s is TextStep) || steps.OfType<IndicatorStep>().Any(s => s.Text.Length > 0);
     /// <summary>Environment.TickCount64 when the current countdown Wait ends; 0 when not in one.</summary>
     public long WaitEndTicks { get; private set; }
 

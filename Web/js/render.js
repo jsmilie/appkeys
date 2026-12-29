@@ -1,6 +1,7 @@
 import { scheduleSave } from "./bridge.js";
 import { appsCard } from "./cards/apps.js";
 import { remapsCard } from "./cards/remaps.js";
+import { renderActiveLayer } from "./cards/layers.js";
 import { setTest } from "./cards/test.js";
 import { ICONS, el, isConnected } from "./dom.js";
 import { exportCurrent, modifiedText } from "./exchange.js";
@@ -45,6 +46,18 @@ export function renderSidebar() {
     ...state.config.profiles.map((p, i) =>
       item(i, appIcon(p), p.name || "Untitled", p.exe.join(", ") || "No apps assigned", p.map.length)));
   renderForegroundStatus();
+  renderActiveLayer();
+}
+
+export function renderBattery() {
+  const list = document.getElementById("battery");
+  if (!list) return;
+  const mice = state.battery;
+  list.hidden = mice.length === 0;
+  list.replaceChildren(...mice.map((m) =>
+    el("li", { class: m.percent <= 15 && !m.charging ? "low" : "" },
+      el("span", { class: "mouse-name" }, m.name),
+      el("span", { class: "mouse-level" }, `${m.percent}%${m.charging ? " charging" : ""}`))));
 }
 
 export function renderForegroundStatus() {

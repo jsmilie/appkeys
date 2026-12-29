@@ -11,6 +11,7 @@
 .ring-note { margin: 0; text-align: center; }
 
 .ring-stage { position: relative; flex: none; width: var(--stage-w); height: var(--stage-h); }
+.ring-stage[data-compact="true"] { --slot: var(--compact-slot); --node: var(--compact-node); --ring-limit: var(--compact-ring-limit); }
 .ring-limit { position: absolute; left: 50%; top: 50%; width: var(--ring-limit); height: var(--ring-limit); transform: translate(-50%, -50%); border: var(--bw) dashed var(--line); border-radius: var(--r-round); pointer-events: none; }
 .ring-center { position: absolute; left: 50%; top: 50%; width: var(--sz-30); height: var(--sz-30); transform: translate(-50%, -50%); border-radius: var(--r-round); background: var(--panel-2); border: var(--bw) solid var(--line-strong); }
 
@@ -66,6 +67,9 @@
 .choice-group { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
 .choice-group .btn.on { border-color: var(--accent); background: var(--accent-soft); }
 .choice-group button:disabled { opacity: 0.5; cursor: default; }
+.custom-look { display: flex; flex-direction: column; gap: var(--sp-10); padding: var(--sp-10); border: var(--bw) solid var(--line); border-radius: var(--r-8); background: var(--overlay-1); }
+.custom-look input[type="color"] { width: var(--sz-36); height: var(--sz-28); padding: 0; border: 0; background: transparent; cursor: pointer; }
+.custom-look input:disabled { opacity: 0.5; cursor: default; }
 
 .style-swatch { display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); width: var(--swatch-w); padding: var(--sp-8); font: inherit; font-size: var(--fs-12); color: var(--text); cursor: pointer; background: var(--bg); border: var(--bw) solid var(--line-strong); border-radius: var(--r-12); }
 .style-swatch:hover:not(:disabled) { border-color: var(--line-hover); }

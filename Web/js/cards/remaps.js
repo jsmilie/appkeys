@@ -1,10 +1,11 @@
 import { scheduleSave } from "../bridge.js";
 import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
-import { canonicalTrigger, compareTriggers } from "../keys.js";
+import { canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap, triggerKey } from "../keys.js";
 import { render } from "../render.js";
-import { currentMap } from "../state.js";
+import { currentMap, state } from "../state.js";
 import { keycaps } from "./keycaps.js";
+import { editLayerTabs } from "./layers.js";
 import { macroCell, newMacro } from "./macro.js";
 
 // The row being edited keeps the position of its old trigger until focus leaves it, so it does not jump mid-edit.
@@ -44,24 +45,41 @@ export function remapsCard(map) {
       el("button", { class: "icon-btn", "aria-label": "Delete remap", html: ICONS.trash, onclick: () => { map.splice(i, 1); scheduleSave(); render(); } }));
   });
 
+  const second = state.layerTab === 2;
   return el("section", { class: "card" },
     el("div", { class: "card-head" },
       el("div", { class: "card-title" }, "Remaps"),
-      el("div", { class: "card-hint" }, "Click a box, then press the input")),
+      el("div", { class: "card-hint" }, second ? "Only these apply while Layer 2 is active. Unmapped keys pass through." : "Click a box, then press the input"),
+      editLayerTabs()),
     map.length
       ? el("div", {}, el("div", { class: "row-head" }, el("span", {}, "When I press"), el("span"), el("span", {}, "Do"), el("span")), el("div", { class: "rows" }, ...rows))
-      : el("div", { class: "empty" }, "No remaps yet."),
+      : el("div", { class: "empty" }, second ? "No Layer 2 remaps yet." : "No remaps yet."),
     el("button", { class: "btn primary add-row", onclick: () => addMapping(map) }, el("span", { html: ICONS.plus }), "Add remap"));
 }
 
 function captureButton(entry, duplicate, index) {
+  const gesture = el("div", { class: "gesture", role: "group", "aria-label": "Trigger gesture" });
+  const setGesture = (value) => {
+    const key = triggerKey(entry.from);
+    entry.from = value === "double" ? DOUBLE_TAP_PREFIX + key : key;
+    scheduleSave();
+    render();
+  };
+  for (const [value, label] of [["single", "Tap"], ["double", "Double tap"]]) {
+    gesture.append(el("button", {
+      class: "gesture-option" + ((isDoubleTap(entry.from) === (value === "double")) ? " active" : ""),
+      type: "button", "aria-pressed": String(isDoubleTap(entry.from) === (value === "double")),
+      onclick: () => { if (isDoubleTap(entry.from) !== (value === "double")) setGesture(value); },
+    }, label));
+  }
   const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
+  const picker = el("div", { class: "trigger-picker" }, btn, gesture);
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     if (pinned?.entry !== entry) pinned = { entry, from: entry.from };
     startCapture(btn, "trigger",
       (v) => {
-        entry.from = v;
+        entry.from = gesture.value === "double" ? DOUBLE_TAP_PREFIX + v : v;
         scheduleSave();
         render();
         // After a new trigger, jump straight to the first block when it is still empty.
@@ -75,7 +93,7 @@ function captureButton(entry, duplicate, index) {
         render();
       });
   });
-  return btn;
+  return picker;
 }
 
 function addMapping(map) {

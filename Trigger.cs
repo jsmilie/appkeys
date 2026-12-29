@@ -6,7 +6,18 @@ namespace AppKeys;
 internal enum Mod { None = 0, Ctrl = 1, Shift = 2, Alt = 4, Win = 8 }
 
 /// <summary>A remap trigger: zero or more modifiers plus one key or mouse button. Left and right modifiers count the same.</summary>
-internal readonly record struct Trigger(Mod Mods, int Key);
+internal readonly record struct Trigger(Mod Mods, int Key, bool DoubleTap = false);
+
+internal static class TriggerSpec
+{
+    public const string DoubleTapPrefix = "DoubleTap:";
+
+    public static bool IsDoubleTap(string text) =>
+        text.StartsWith(DoubleTapPrefix, StringComparison.OrdinalIgnoreCase);
+
+    public static string KeyText(string text) =>
+        IsDoubleTap(text) ? text[DoubleTapPrefix.Length..] : text;
+}
 
 internal sealed record Combo(int[] Mods, int Key);
 

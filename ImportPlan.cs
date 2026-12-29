@@ -32,19 +32,20 @@ internal sealed class ImportPlan
                 Exe = exes,
                 ExePaths = ExchangeFormat.ResolvePaths(exes, raw.ExePaths),
                 Macros = Clean(raw.Macros),
+                Layer2 = Clean(raw.Layer2),
             };
             if (!seen.Add(profile.Id)) continue;
             _profiles.Add(profile);
             var existing = current.Profiles.FirstOrDefault(p => string.Equals(p.Id, profile.Id, StringComparison.OrdinalIgnoreCase));
             Items.Add(Compare(profile.Id, "profile", profile.Name, existing is null ? null : Same(existing, profile), existing?.Modified,
-                profile.Modified, existing?.Macros.Count ?? 0, profile.Macros.Count));
+                profile.Modified, Rows(existing?.Macros, existing?.Layer2), Rows(profile.Macros, profile.Layer2)));
         }
 
         if (file.Global is not null)
         {
-            _global = new ExchangeGlobal(file.Global.Modified == default ? file.ExportedAt : file.Global.Modified, Clean(file.Global.Macros));
-            var same = Fingerprint(_global.Macros) == Fingerprint(current.GlobalMacros);
-            Items.Insert(0, Compare(GlobalKey, "global", "Global", same, current.GlobalModified, _global.Modified, current.GlobalMacros.Count, _global.Macros.Count));
+            _global = new ExchangeGlobal(file.Global.Modified == default ? file.ExportedAt : file.Global.Modified, Clean(file.Global.Macros), Clean(file.Global.Layer2));
+            var same = Fingerprint(_global.Macros, _global.Layer2) == Fingerprint(current.GlobalMacros, current.GlobalLayer2);
+            Items.Insert(0, Compare(GlobalKey, "global", "Global", same, current.GlobalModified, _global.Modified, Rows(current.GlobalMacros, current.GlobalLayer2), Rows(_global.Macros, _global.Layer2)));
         }
     }
 
@@ -66,6 +67,7 @@ internal sealed class ImportPlan
             if (item.Kind == "global" && _global is not null)
             {
                 config.GlobalMacros = _global.Macros;
+                config.GlobalLayer2 = _global.Layer2 ?? [];
                 config.GlobalModified = _global.Modified;
             }
             else
@@ -82,9 +84,11 @@ internal sealed class ImportPlan
     private static Dictionary<string, MacroDef> Clean(Dictionary<string, MacroDef>? macros) =>
         ConfigMapper.ToMacros(ConfigMapper.ToRows(macros ?? []));
 
-    private static string Fingerprint(Dictionary<string, MacroDef> macros) => JsonSerializer.Serialize(macros);
+    private static string Fingerprint(Dictionary<string, MacroDef> macros, Dictionary<string, MacroDef>? layer2) => JsonSerializer.Serialize(new { macros, layer2 });
+
+    private static int Rows(Dictionary<string, MacroDef>? macros, Dictionary<string, MacroDef>? layer2) => (macros?.Count ?? 0) + (layer2?.Count ?? 0);
 
     // Icon paths differ between machines, so they do not count as a content difference.
     private static bool Same(Profile a, Profile b) =>
-        JsonSerializer.Serialize(new { a.Name, a.Exe, a.Macros }) == JsonSerializer.Serialize(new { b.Name, b.Exe, b.Macros });
+        JsonSerializer.Serialize(new { a.Name, a.Exe, a.Macros, a.Layer2 }) == JsonSerializer.Serialize(new { b.Name, b.Exe, b.Macros, b.Layer2 });
 }

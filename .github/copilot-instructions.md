@@ -19,7 +19,7 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `AppIcon.cs` | Loads the embedded `assets\AppKeys.ico` at the system icon size (tray and editor window) |
 | `AppMenuRenderer.cs` | `ToolStripProfessionalRenderer` that paints the menu from a `MenuPalette` |
 | `MenuPalette.cs` | Dark and light menu colors (mirror `tokens.css`) and the Windows app-theme read, done on every menu open |
-| `InputEngine.cs` | Matching and held-key state; swallows mapped triggers and injects replacements via `SendInput` |
+| `InputEngine.cs` | Matching, held-key and keyboard double-tap state; swallows mapped triggers and injects replacements via `SendInput` |
 | `InputEngine.Hooks.cs` | `WH_KEYBOARD_LL` and `WH_MOUSE_LL` callbacks, wheel and XButton handling |
 | `BurstFilter.cs` | Drops duplicate downs and ups of the same key within 30 ms (one mechanism for all mapped keys) |
 | `ForegroundWatcher.cs` | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`; reports the foreground exe name (lowercase) |
@@ -29,13 +29,16 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `MacroSteps.cs` | Step classes per block type and `MacroCompiler`; a single key tap compiles to `KeyOutput` |
 | `MacroWheel.cs` | `WheelStep`: scrolls in notches (sent by `Injector.SendWheel`) |
 | `MacroApp.cs` | `AppStep`: focuses a running app (restoring a minimized window) or starts it; failures go to `AppStep.Failed` (tray balloon) |
+| `Layers.cs` | `Layers`: the one active-layer value (1 or 2), `Set`/`Flip`, `Changed` event; not persisted, starts on layer 1 |
+| `MacroLayer.cs` | `LayerStep` (on, off, flip) and `LayerHoldOutput` (hold-mode macro with a layer-on block turns layer 2 off on release or cancel) |
+| `TrayApp.Layers.cs` | Reacts to `Layers.Changed`: swaps the map, tells the editor, toasts on Layer 2 |
 | `AppVersion.cs` | Version text: informational version with git hash, plus installed or dev |
 | `CrashLog.cs` | `%AppData%\AppKeys\crash.log` |
 | `installer\` | `AppKeys.iss` (Inno Setup) and `build.ps1` (publish + compile to `publish\AppKeys-Setup-<version>.exe`) |
 | `MacroOutput.cs` | Async macro runner with once, hold and toggle modes; cancel releases every held key and button |
 | `Trigger.cs` | `Combo`, `InputTrace`, `Trigger` (modifier mask plus key), `ModKeys` helpers |
 | `ModifierState.cs` | Physical modifier state from non-injected hook events |
-| `Config.cs` | `Config`/`Profile` models; `Macros` maps a trigger to its macro (`Map`/`Types` are legacy, read only to migrate) |
+| `Config.cs` | `Config`/`Profile` models; `Macros` maps a trigger to its macro (`Map`/`Types` are legacy, read only to migrate); `DoubleTapWindow` is the global keyboard gesture interval |
 | `KeyParser.cs` | Key names to VK codes, combo parsing |
 | `ConfigStore.cs` | JSON at `%AppData%\AppKeys\profiles.json` |
 | `ConfigMapper.cs` | Config <-> bridge DTOs |
@@ -49,7 +52,7 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `NativeMethods.cs` | All P/Invoke declarations |
 | `assets/` | `AppKeys.ico` (exe, tray, window, installer icon) and `make_icon.py`, which regenerates it from the editor logo gradient |
 
-Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges `global` map then the profile map, and calls `InputEngine.SetMap`.
+Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges `global` map then the profile map, and calls `InputEngine.SetMap`. While Layer 2 is active the maps come from `GlobalLayer2` then the profile's `Layer2` instead (no fall-through to layer 1; unmapped keys pass through), and a layer change calls `InputEngine.SwapMap`, which keeps held triggers and running macros.
 
 ## Editor bridge
 
@@ -59,6 +62,8 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
 - Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
 - Mappings cross the bridge as arrays of `{from, macro:{mode, actions:[{type, value, delay?, amount?, args?}]}}` rows, not objects, because JS reorders integer-like keys such as `"1"`. Modes: `once`, `hold`, `toggle`. Block types: `tap`, `down`, `up`, `text`, `delay`, `click`, `wheel` (value is `up|down|left|right`, `amount` is 1-100 notches; hold a modifier with `down`/`up` blocks around it), `app` (value is an exe path, env vars expanded at run time and user-folder paths tokenized on export; `args` optional; focuses the app if running, else starts it). A plain remap is a once-mode macro with one `tap`. Keep `MAX_TEXT`, `MAX_WHEEL`, `MAX_PATH`, `MAX_ARGS` and `DEFAULT_DELAY` in `keys.js` in sync with `MacroTypes`. The app block's Browse uses `browseApp` and `appSelected` (separate from `browseExe`, which adds an exe to a profile).
+- Layer 2: `profile.layer2` and `config.globalLayer2` use the same row format as `map` and `global` (optional; older files lack them). JS to host `{type:"setLayer", layer}`; host to JS `{type:"layer", layer}` (also `layer` in the `config` message). The `layer` block (`value` is `on|off|flip`) is not allowed in ring slots; a hold-mode macro with an `on` block is momentary, and Toggle mode is not offered for macros with a layer block. Export/import carries `layer2` per profile and in `global`.
+- A mapping `from` value prefixed with `DoubleTap:` is a keyboard-only double-tap trigger. It requires two complete keydown/keyup cycles with matching modifiers; the global `doubleTapWindow` setting controls the gap. Mouse, wheel, HID, volume and media/browser inputs are not valid double-tap triggers.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 

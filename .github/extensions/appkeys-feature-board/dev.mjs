@@ -65,7 +65,10 @@ export async function installer(ver) {
   if (!/^\d+\.\d+\.\d+$/.test(ver ?? "")) return { ok: false, message: "Version must look like 1.2.3." };
   const first = await buildScript(["-Version", ver]);
   const second = first.ok ? await buildScript(["-SelfContained"]) : first;
-  if (second.ok) return { ok: true, message: `Built AppKeys-Setup-${ver}.exe and the self-contained installer in publish\\.` };
+  if (second.ok) {
+    spawn("explorer.exe", [path.join(ROOT, "publish")], { detached: true, stdio: "ignore" }).unref();
+    return { ok: true, message: `Built AppKeys-Setup-${ver}.exe and the self-contained installer in publish\\.` };
+  }
   const lines = (second.out ?? second.message ?? "").split(/\r?\n/).filter(Boolean);
   const errs = lines.filter((l) => /^\s*(Error|ERROR)|Error on line|The process cannot access/i.test(l));
   return { ok: false, message: (errs.length ? errs.slice(0, 4) : lines.slice(-5)).join("\n") };

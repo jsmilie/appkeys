@@ -7,6 +7,7 @@ import { openRingEditor } from "../ring/editor.js";
 import { state } from "../state.js";
 import { appValue } from "./appblock.js";
 import { hapticValue } from "./hapticblock.js";
+import { indicatorValue, syncIndicator } from "./indicatorblock.js";
 import { keycaps } from "./keycaps.js";
 import { keyPicker } from "./keypicker.js";
 import { clipButtons } from "./macroclip.js";
@@ -14,9 +15,12 @@ import { isWheelTrigger, sensitivityRow } from "./sensitivity.js";
 import { wheelValue } from "./wheel.js";
 import { widgetValue } from "./widgetblock.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"]];
-const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"], ["layer", "Switch layer"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring", layer: "Layer 2", indicator: "Label" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
+// A layer block runs once per press, so Hold means "layer on while held" and Toggle does not apply.
+const LAYER_MODES = [["once", "Run once"], ["hold", "Momentary (while held)"]];
+const LAYER_ACTIONS = [["on", "On"], ["off", "Off"], ["flip", "Flip"]];
 
 const KEY_BLOCKS = new Set(["tap", "down", "up"]);
 
@@ -27,12 +31,13 @@ export function newMacro() {
 /** The chip row for one mapping: one chip per block, an add menu, and the run mode. A ring slot's macro (opts.slot) has no ring block and always runs once. */
 export function macroCell(m, index, opts = {}) {
   const macro = m.macro;
+  if (!opts.slot) syncIndicator(macro);
   const change = () => { scheduleSave(); render(); };
 
   const chips = macro.actions.map((a, i) => chip(macro, a, i, index, change));
   const add = el("select", { class: "type-select add-block", "aria-label": "Add block" },
     el("option", { value: "" }, "+ Add block"),
-    ...BLOCKS.filter(([value]) => !(opts.slot && value === "ring")).map(([value, label]) => el("option", { value }, label)));
+    ...BLOCKS.filter(([value]) => !(opts.slot && (value === "ring" || value === "layer"))).map(([value, label]) => el("option", { value }, label)));
   add.addEventListener("change", () => {
     if (!add.value) return;
     macro.actions.push(newBlock(add.value));
@@ -45,9 +50,11 @@ export function macroCell(m, index, opts = {}) {
     document.querySelector(`.macro[data-index="${index}"] .block[data-step="${last}"] input`)?.focus();
   });
 
+  const hasLayer = macro.actions.some((a) => a.type === "layer");
+  if (hasLayer && macro.mode === "toggle") macro.mode = "once";
   const mode = el("select", { class: "type-select", "aria-label": "Run mode" },
-    ...MODES.map(([value, label]) => el("option", { value, ...(value === macro.mode ? { selected: "" } : {}) }, label)));
-  mode.addEventListener("change", () => { macro.mode = mode.value; scheduleSave(); });
+    ...(hasLayer ? LAYER_MODES : MODES).map(([value, label]) => el("option", { value, ...(value === macro.mode ? { selected: "" } : {}) }, label)));
+  mode.addEventListener("change", () => { macro.mode = mode.value; scheduleSave(); render(); });
 
   // A ring block is the whole macro: nothing can be added and it always runs once.
   if (macro.actions.some((a) => a.type === "ring")) {
@@ -64,11 +71,15 @@ export function macroCell(m, index, opts = {}) {
 }
 
 function newBlock(type) {
-  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic" };
+  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic", layer: "on" };
   return { type, value: defaults[type] ?? "" };
 }
 
 function chip(macro, a, i, index, change) {
+  if (a.type === "indicator") {
+    const label = el("span", { class: "chip-type", title: "Shows this label next to the pointer dot while the macro runs" }, LABELS.indicator);
+    return el("div", { class: "block", "data-step": String(i) }, el("span", { "aria-hidden": "true" }), label, indicatorValue(a));
+  }
   const remove = el("button", { class: "chip-x", "aria-label": "Remove block", html: ICONS.x, onclick: () => { macro.actions.splice(i, 1); change(); } });
   const unreleased = a.type === "down" && a.value && !macro.actions.slice(i + 1).some((b) => b.type === "up" && b.value === a.value);
   const type = el("span", { class: unreleased ? "chip-type warn" : "chip-type" }, LABELS[a.type]);
@@ -121,6 +132,12 @@ function value(a, index, macro) {
   if (a.type === "app") return appValue(a, render);
   if (a.type === "haptic") return hapticValue(a);
   if (a.type === "widget") return widgetValue(a);
+  if (a.type === "layer") {
+    const select = el("select", { class: "chip-input", "aria-label": "Layer 2 action" },
+      ...LAYER_ACTIONS.map(([v, label]) => el("option", { value: v, ...(v === a.value ? { selected: "" } : {}) }, label)));
+    select.addEventListener("change", () => { a.value = select.value; scheduleSave(); });
+    return select;
+  }
   if (a.type === "ring") {
     return el("span", { class: "ring-block" }, "Show Action Ring",
       el("button", { class: "btn", "aria-label": "Open the Action Ring editor", onclick: () => openRingEditor(state.sel) }, "Options"));

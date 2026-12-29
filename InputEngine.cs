@@ -6,17 +6,39 @@ namespace AppKeys;
 
 internal sealed partial class InputEngine : IDisposable
 {
+    public const int DefaultDoubleTapWindow = 250;
+    public const int MinDoubleTapWindow = 100;
+    public const int MaxDoubleTapWindow = 1000;
+
     private sealed record Active(Output Output, bool Suppressed);
+    private sealed class PendingTap(int vk, Mod mods, Output? single, Output doubleTap)
+    {
+        public int Vk { get; } = vk;
+        public Mod Mods { get; } = mods;
+        public Output? Single { get; } = single;
+        public Output DoubleTap { get; } = doubleTap;
+        public bool Released { get; set; }
+        public bool SecondDown { get; set; }
+        public System.Threading.Timer? Timer { get; set; }
+    }
 
     private readonly HookProc _kbProc;
     private readonly HookProc _msProc;
     private readonly Dictionary<int, Active> _held = [];
+    private readonly Dictionary<int, PendingTap> _pending = [];
     private readonly BurstFilter _burst = new();
     private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     private readonly ModifierState _mods = new();
     private Dictionary<Trigger, Output> _map = [];
     private nint _kbHook;
     private nint _msHook;
+    private int _doubleTapWindow = DefaultDoubleTapWindow;
+
+    public int DoubleTapWindow
+    {
+        get => _doubleTapWindow;
+        set => _doubleTapWindow = Math.Clamp(value, MinDoubleTapWindow, MaxDoubleTapWindow);
+    }
 
     public bool Enabled
     {
@@ -24,7 +46,11 @@ internal sealed partial class InputEngine : IDisposable
         set
         {
             _enabled = value;
-            if (!value) StopMacros();
+            if (!value)
+            {
+                CancelPending();
+                StopMacros();
+            }
         }
     }
     private bool _enabled = true;
@@ -48,9 +74,18 @@ internal sealed partial class InputEngine : IDisposable
 
     public void SetMap(Dictionary<Trigger, Output> map)
     {
+        CancelPending();
         ReleaseAll();
         StopMacros();
         _mods.Reconcile();
+        Install(map);
+    }
+
+    /// <summary>Replaces the map for a layer change. Unlike <see cref="SetMap"/> it leaves held triggers and running macros alone, because the macro that switches the layer is still running.</summary>
+    public void SwapMap(Dictionary<Trigger, Output> map) => Install(map);
+
+    private void Install(Dictionary<Trigger, Output> map)
+    {
         _map = map;
         foreach (var output in map.Values.Distinct())
             output.Log = text => Trace?.Invoke(new InputTrace("macro", "", true, "", "block", text));
@@ -73,6 +108,35 @@ internal sealed partial class InputEngine : IDisposable
         if (Enabled && !_burst.Accept(vk, down))
         {
             Emit(kind, vk, down, "consumed", "duplicate burst", null);
+            return true;
+        }
+
+        if (kind == "key" && _pending.TryGetValue(vk, out var pending))
+            return HandlePending(vk, down, pending);
+
+        // Another key while a double-tap trigger is pending means it was a combo (Win+P), not a gesture.
+        if (kind == "key" && down && _pending.Count > 0 && Enabled)
+        {
+            var aborted = _pending.Values.ToArray();
+            CancelPending();
+            Defer(() =>
+            {
+                foreach (var p in aborted)
+                {
+                    SendKey(p.Vk, false);
+                    if (p.Released) SendKey(p.Vk, true);
+                }
+                SendKey(vk, false);
+            });
+            Emit(kind, vk, down, "consumed", "double-tap aborted, replayed", null);
+            return true;
+        }
+
+        if (Enabled && kind == "key" && down && KeyParser.IsKeyboardKey(vk) && !_held.ContainsKey(vk) &&
+            TryMatch(vk, doubleTap: true, out _, out var doubleOutput))
+        {
+            TryMatch(vk, doubleTap: false, out _, out var singleOutput);
+            _pending[vk] = new PendingTap(vk, _mods.Mask, singleOutput, doubleOutput);
             return true;
         }
 
@@ -99,7 +163,7 @@ internal sealed partial class InputEngine : IDisposable
             return true;
         }
 
-        if (!down || !Enabled || !TryMatch(vk, out var mods, out var output))
+        if (!down || !Enabled || !TryMatch(vk, doubleTap: false, out var mods, out var output))
         {
             Emit(kind, vk, down, "passed", down && !Enabled ? "AppKeys disabled" : "", null);
             return false;
@@ -132,11 +196,61 @@ internal sealed partial class InputEngine : IDisposable
     }, null);
 
     /// <summary>Exact modifier mask first, then the most specific subset, so a plain F22 still fires with Ctrl held.</summary>
-    private bool TryMatch(int vk, out Mod matched, out Output output)
+    private bool HandlePending(int vk, bool down, PendingTap pending)
+    {
+        if (!down)
+        {
+            if (pending.SecondDown)
+            {
+                _pending.Remove(vk);
+                pending.Timer?.Dispose();
+                Defer(() => Fire(pending.DoubleTap));
+            }
+            else
+            {
+                pending.Released = true;
+                pending.Timer = new System.Threading.Timer(_ => Defer(() => ExpirePending(pending)), null, DoubleTapWindow, Timeout.Infinite);
+            }
+            return true;
+        }
+
+        if (pending.Released && !pending.SecondDown && _mods.Mask == pending.Mods)
+        {
+            pending.SecondDown = true;
+            pending.Timer?.Dispose();
+        }
+        return true;
+    }
+
+    private void ExpirePending(PendingTap pending)
+    {
+        if (!_pending.Remove(pending.Vk) || pending.SecondDown) return;
+        pending.Timer?.Dispose();
+        if (pending.Single is { } single) Fire(single);
+        else
+        {
+            SendKey(pending.Vk, false);
+            SendKey(pending.Vk, true);
+        }
+    }
+
+    private static void Fire(Output output)
+    {
+        output.Down();
+        output.Up(static () => { });
+    }
+
+    private void CancelPending()
+    {
+        foreach (var pending in _pending.Values) pending.Timer?.Dispose();
+        _pending.Clear();
+    }
+
+    private bool TryMatch(int vk, bool doubleTap, out Mod matched, out Output output)
     {
         foreach (var sub in ModKeys.Subsets(_mods.Mask))
         {
-            if (_map.TryGetValue(new Trigger(sub, vk), out output!))
+            if (_map.TryGetValue(new Trigger(sub, vk, doubleTap), out output!))
             {
                 matched = sub;
                 return true;
@@ -183,6 +297,7 @@ internal sealed partial class InputEngine : IDisposable
     {
         if (_kbHook == 0 && _msHook == 0) return;
         ReleaseAll();
+        CancelPending();
         StopMacros();
         if (_kbHook != 0) UnhookWindowsHookEx(_kbHook);
         if (_msHook != 0) UnhookWindowsHookEx(_msHook);

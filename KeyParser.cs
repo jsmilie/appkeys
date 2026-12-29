@@ -52,13 +52,16 @@ internal static class KeyParser
         return true;
     }
 
-    /// <summary>Parses "Ctrl+Shift+F22" style triggers. Modifier order is free; the key may itself be a modifier.</summary>
-    public static bool TryTrigger(string text, out Mod mods, out int key)
+    /// <summary>Parses normal and DoubleTap: prefixed triggers. Modifier order is free.</summary>
+    public static bool TryTrigger(string text, out Mod mods, out int key, out bool doubleTap)
     {
         mods = Mod.None;
         key = 0;
+        doubleTap = TriggerSpec.IsDoubleTap(text);
+        text = TriggerSpec.KeyText(text);
         var parts = text.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0 || !TryKey(parts[^1], out key)) return false;
+        if (doubleTap && !IsKeyboardKey(key)) return false;
         for (int i = 0; i < parts.Length - 1; i++)
         {
             if (!TryKey(parts[i], out var mod) || !Modifiers.Contains(mod)) return false;
@@ -66,6 +69,12 @@ internal static class KeyParser
         }
         return true;
     }
+
+    public static bool TryTrigger(string text, out Mod mods, out int key) =>
+        TryTrigger(text, out mods, out key, out _);
+
+    internal static bool IsKeyboardKey(int key) =>
+        key is >= 0x08 and <= 0xA5 or >= 0xBA and <= 0xE7;
 
     /// <summary>Hooks report left/right modifier codes, so a generic modifier key expands to both.</summary>
     private static int[] Expand(int key) => key switch
@@ -82,8 +91,8 @@ internal static class KeyParser
         foreach (var (from, def) in source)
         {
             var output = MacroCompiler.Build(def);
-            if (output is not null && TryTrigger(from, out var mods, out var key))
-                foreach (var vk in Expand(key)) target[new Trigger(mods, vk)] = output;
+            if (output is not null && TryTrigger(from, out var mods, out var key, out var doubleTap))
+                foreach (var vk in Expand(key)) target[new Trigger(mods, vk, doubleTap)] = output;
             else
                 warnings.Add($"Ignored '{from}'");
         }

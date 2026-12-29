@@ -2,8 +2,8 @@ import { scheduleSave } from "../bridge.js";
 import { ICONS, el } from "../dom.js";
 import { state } from "../state.js";
 import { iconContent } from "./icons.js";
-import { MAX_CHILDREN, arcPoints } from "./layout.js";
-import { addChild, swapChildren } from "./model.js";
+import { MAX_CHILDREN, arcPoints, scalePoint } from "./layout.js";
+import { addChild, globalRing, swapChildren } from "./model.js";
 import { enableDrag } from "./drag.js";
 
 const FOLDER_AT = { x: 0, y: -110 };
@@ -26,7 +26,8 @@ export function renderFolderStage(host, rerender, info) {
   if (canAdd && kids.length) slots.push({ add: "start" });
   kids.forEach((child, index) => slots.push({ child, index }));
   if (canAdd) slots.push({ add: "end" });
-  const points = arcPoints(FOLDER_AT, slots.length, Math.PI / 2).reverse(); // angles grow clockwise, so flip to read left to right
+  const compact = globalRing().compact === true;
+  const points = arcPoints(FOLDER_AT, slots.length, Math.PI / 2).map((p) => scalePoint(p, compact)).reverse(); // angles grow clockwise, so flip to read left to right
 
   const crumb = el("div", { class: "ring-crumb" },
     el("button", { class: "icon-btn", "aria-label": "Back to the ring", title: "Back to the ring", html: ICONS.back, onclick: () => leaveFolder(rerender) }),
@@ -35,7 +36,7 @@ export function renderFolderStage(host, rerender, info) {
 
   const head = el("button", { class: "node full own selected folder", "aria-label": `${folder.label || "Folder"}, folder` }, iconContent(folder));
   head.addEventListener("click", () => { state.ring.child = null; rerender(); });
-  place(head, FOLDER_AT);
+  place(head, scalePoint(FOLDER_AT, compact));
 
   const nodes = slots.map((s, i) => {
     let node;

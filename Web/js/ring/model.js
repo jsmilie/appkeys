@@ -4,8 +4,14 @@ import { RING_COUNT, circlePoints } from "./layout.js";
 /** Global ring data, created on first use so older configs and the browser preview work. */
 export function globalRing() {
   const c = state.config;
-  c.ring ??= { layout: "circle", style: "glass", motion: true, haptics: true, hapticWave: 1, slots: [], points: [] };
+  c.ring ??= { layout: "circle", style: "glass", compact: false, customTop: "#7C6CFF", customBottom: "#38BDF8", customGradient: true, customTransparency: 15, motion: true, haptics: true, hapticWave: 1, slots: [], points: [] };
   c.ring.style ??= "glass";
+  if (c.ring.style === "violet") c.ring.style = "custom";
+  c.ring.compact ??= false;
+  c.ring.customTop ??= "#7C6CFF";
+  c.ring.customBottom ??= "#38BDF8";
+  c.ring.customGradient ??= true;
+  c.ring.customTransparency ??= 15;
   c.ring.motion ??= true;
   c.ring.haptics ??= true;
   c.ring.hapticWave ??= 1;

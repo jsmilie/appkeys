@@ -47,10 +47,15 @@ internal sealed partial class RingOverlay : Form
     public void ShowAt(Point pointer, RingView view)
     {
         _view = view;
-        _look = RingLook.Get(view.Style);
+        _look = RingLook.For(new RingConfig
+        {
+            Style = view.Style, Compact = view.Compact, CustomTop = view.CustomTop, CustomBottom = view.CustomBottom,
+            CustomGradient = view.CustomGradient, CustomTransparency = view.CustomTransparency,
+        });
         _pointer = pointer;
         _hover = null;
         _hoverCenter = false;
+        BatteryMonitor.Current?.Refresh();
         ResetFolders();
         LoadWindows();
         Location = pointer;
@@ -97,19 +102,20 @@ internal sealed partial class RingOverlay : Form
     private void Fit()
     {
         float s = DeviceDpi / 96f;
-        var points = Enumerable.Range(0, RingLayout.Count).Where(i => _view.Slots[i] is not null)
-            .Select(i => (i, p: RingLayout.At(_view.Layout, i, _view.Points))).ToList();
+        var slotSize = RingLayout.SlotSizeFor(_view.Compact);
+        var points = Enumerable.Range(0, RingLayout.Count).Where(i => _view.Slots[i] is { } slot && !RingWidgets.Hidden(slot))
+            .Select(i => (i, p: RingLayout.Scale(RingLayout.At(_view.Layout, i, _view.Points), _view.Compact))).ToList();
         double ringExtent = points.Count == 0 ? 0 : points.Max(t => Math.Max(Math.Abs(t.p.X), Math.Abs(t.p.Y)));
         double extent = Math.Max(FolderExtent(), ringExtent);
-        int half = (int)Math.Ceiling((Math.Max(extent + RingLayout.SlotSize / 2, CenterSize) + EdgePad) * s);
+        int half = (int)Math.Ceiling((Math.Max(extent + slotSize / 2, CenterSize) + EdgePad) * s);
         // Only the ring itself is kept on screen, so it stays centered on the cursor. The window is sized for the folder arcs
         // and may overhang the screen edge; it is transparent, and an arc that would leave the screen is the only part lost.
-        int keep = (int)Math.Ceiling((Math.Max(ringExtent + RingLayout.SlotSize / 2, CenterSize) + EdgePad) * s);
+        int keep = (int)Math.Ceiling((Math.Max(ringExtent + slotSize / 2, CenterSize) + EdgePad) * s);
         var area = Screen.FromPoint(_pointer).WorkingArea;
         var cx = Math.Clamp(_pointer.X, area.Left + Math.Min(keep, area.Width / 2), area.Right - Math.Min(keep, area.Width / 2));
         var cy = Math.Clamp(_pointer.Y, area.Top + Math.Min(keep, area.Height / 2), area.Bottom - Math.Min(keep, area.Height / 2));
         Bounds = new Rectangle(cx - half, cy - half, 2 * half, 2 * half);
-        _nodes = [.. points.Select(t => new Node(_view.Slots[t.i]!, new PointF(half + (float)t.p.X * s, half + (float)t.p.Y * s), (float)RingLayout.SlotSize / 2 * s))];
+        _nodes = [.. points.Select(t => new Node(_view.Slots[t.i]!, new PointF(half + (float)t.p.X * s, half + (float)t.p.Y * s), (float)slotSize / 2 * s))];
     }
 
     private PointF CenterPoint => new(Width / 2f, Height / 2f);

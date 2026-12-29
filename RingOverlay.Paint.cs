@@ -69,7 +69,19 @@ internal sealed partial class RingOverlay
             g.DrawEllipse(glow, RectangleF.Inflate(rect, 3 * s, 3 * s));
         }
         var box = (float)IconSize * s * (r / n.Radius);
-        RingIcons.Draw(g, new RectangleF(c.X - box / 2, c.Y - box / 2, box, box), n.Slot.ShownIcon(), n.Slot.Label, Fade(look.Ink, alpha));
+        var badge = RingWidgets.BadgeOf(n.Slot);
+        if (badge is null)
+        {
+            RingIcons.Draw(g, new RectangleF(c.X - box / 2, c.Y - box / 2, box, box), n.Slot.ShownIcon(), n.Slot.Label, Fade(look.Ink, alpha));
+            return;
+        }
+        // Icon above, percentage below, both inside the circle.
+        var small = box * 0.62f;
+        RingIcons.Draw(g, new RectangleF(c.X - small / 2, c.Y - r * 0.62f, small, small), n.Slot.ShownIcon(), n.Slot.Label, Fade(look.Ink, alpha));
+        using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        using var font = new Font(Font.FontFamily, box * 0.38f, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var ink = new SolidBrush(Fade(look.Ink, alpha));
+        g.DrawString(badge, font, ink, new RectangleF(c.X - r, c.Y + r * 0.1f, 2 * r, r * 0.5f), format);
     }
 
     private void DrawLabel(Graphics g, float s, Node n)

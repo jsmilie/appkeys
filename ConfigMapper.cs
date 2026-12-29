@@ -2,8 +2,8 @@ namespace AppKeys;
 
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
 internal sealed record MappingDto(string From, MacroDef Macro);
-internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null);
-internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null);
+internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null, List<MappingDto>? Layer2 = null);
+internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null, int? DoubleTapWindow = null, List<MappingDto>? GlobalLayer2 = null, bool? LayerNotice = null);
 
 /// <summary>Converts between the stored config and the shape sent over the editor bridge.</summary>
 internal static class ConfigMapper
@@ -13,29 +13,37 @@ internal static class ConfigMapper
         [.. c.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
-            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths), p.Id, p.Modified, p.Ring);
+            return new ProfileDto(p.Name, exes, ToRows(p.Macros), KeepPaths(exes, p.ExePaths), p.Id, p.Modified, p.Ring, ToRows(p.Layer2));
         })],
         c.GlobalModified,
         c.ShowMacroOverlay,
         c.ActionsRing,
         c.Ring,
-        c.TodoPath);
+        c.TodoPath,
+        c.ThumbSensitivity,
+        c.DoubleTapWindow,
+        ToRows(c.GlobalLayer2),
+        c.LayerNotice);
 
     public static Config FromDto(ConfigDto d) => new()
     {
         GlobalMacros = ToMacros(d.Global),
+        GlobalLayer2 = ToMacros(d.GlobalLayer2 ?? []),
         GlobalModified = d.GlobalModified ?? default,
         ShowMacroOverlay = d.ShowMacroOverlay ?? true,
+        LayerNotice = d.LayerNotice ?? true,
         ActionsRing = d.ActionsRing ?? true,
         Ring = CleanRing(d.Ring),
         TodoPath = d.TodoPath?.Trim() ?? "",
+        ThumbSensitivity = Math.Clamp(d.ThumbSensitivity ?? SwipeDetector.DefaultSensitivity, SwipeDetector.MinSensitivity, SwipeDetector.MaxSensitivity),
+        DoubleTapWindow = Math.Clamp(d.DoubleTapWindow ?? InputEngine.DefaultDoubleTapWindow, InputEngine.MinDoubleTapWindow, InputEngine.MaxDoubleTapWindow),
         Profiles = [.. d.Profiles.Select(p =>
         {
             var exes = ExeCatalog.NormalizeExes(p.Exe);
             return new Profile
             {
                 Id = p.Id ?? "", Modified = p.Modified ?? default,
-                Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), ExePaths = KeepPaths(exes, p.ExePaths),
+                Name = p.Name, Exe = exes, Macros = ToMacros(p.Map), Layer2 = ToMacros(p.Layer2 ?? []), ExePaths = KeepPaths(exes, p.ExePaths),
                 Ring = RingLayout.CleanSlots(p.Ring ?? [], keepBlank: true),
             };
         })],
@@ -66,16 +74,9 @@ internal static class ConfigMapper
 
     private static RingConfig CleanRing(RingConfig? ring)
     {
-        var clean = new RingConfig
-        {
-            Layout = ring?.Layout ?? RingLayout.Circle, Points = ring?.Points ?? [],
-            Style = RingLook.IsPreset(ring?.Style) ? ring!.Style : RingLook.Default, Motion = ring?.Motion ?? true,
-            Haptics = ring?.Haptics ?? true,
-            HapticWave = Math.Clamp(ring?.HapticWave ?? 1, 0, MacroTypes.MaxWaveform),
-            HapticLevel = Math.Clamp(ring?.HapticLevel ?? MacroTypes.DefaultHapticLevel, 0, 100),
-        };
+        var clean = new RingConfig();
+        RingLookStore.Clean(ring, clean);
         clean.Slots = RingLayout.CleanSlots(ring?.Slots ?? [], keepBlank: false);
-        RingLayout.Sanitize(clean);
         return clean;
     }
 

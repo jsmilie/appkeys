@@ -12,7 +12,7 @@ internal static class ChainResolver
     {
         var original = new Dictionary<Trigger, Output>(map);
         foreach (var (trigger, output) in original)
-            if (output is KeyOutput && Follow(trigger, output, original) is { } resolved)
+            if (!trigger.DoubleTap && output is KeyOutput && Follow(trigger, output, original) is { } resolved)
                 map[trigger] = output.Throttle is { } throttle ? new GatedOutput(resolved, throttle) : resolved;
         CarryModifiers(original, map);
     }
@@ -22,10 +22,10 @@ internal static class ChainResolver
     {
         foreach (var (trigger, output) in original)
         {
-            if (trigger.Mods != Mod.None || output is not KeyOutput { Combo.Mods.Length: 0 } alias) continue;
+            if (trigger.DoubleTap || trigger.Mods != Mod.None || output is not KeyOutput { Combo.Mods.Length: 0 } alias) continue;
             foreach (var (target, resolved) in original)
             {
-                if (target.Mods == Mod.None || target.Key != alias.Combo.Key) continue;
+                if (target.DoubleTap || target.Mods == Mod.None || target.Key != alias.Combo.Key) continue;
                 var carried = new Trigger(target.Mods, trigger.Key);
                 if (!original.ContainsKey(carried)) map[carried] = resolved;
             }

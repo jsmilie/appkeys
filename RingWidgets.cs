@@ -5,7 +5,7 @@ internal sealed record WidgetKind(string Id, Func<bool, string> Icon, Action<boo
 
 internal static class RingWidgets
 {
-    public const string Mic = "mic", AppKeysEditor = "appkeys", Minimize = "minimize", Lock = "lock", Todo = "todo";
+    public const string Mic = "mic", AppKeysEditor = "appkeys", Minimize = "minimize", Lock = "lock", Todo = "todo", RingLook = "ringlook", Battery = "battery", Layer = "layer";
 
     /// <summary>Set by the tray app; opens the editor window.</summary>
     public static Action? OpenEditor { get; set; }
@@ -19,6 +19,9 @@ internal static class RingWidgets
         [AppKeysEditor] = new(AppKeysEditor, _ => RingIcons.AppIcon, _ => OpenEditor?.Invoke()),
         [Lock] = new(Lock, _ => "lock", _ => NativeMethods.LockWorkStation()),
         [Todo] = new(Todo, _ => "list-todo", _ => OpenTodo?.Invoke()),
+        [RingLook] = new(RingLook, _ => "palette", _ => RingLookForm.Open()),
+        [Battery] = new(Battery, _ => BatteryIcon(), _ => { }),
+        [Layer] = new(Layer, _ => Layers.Active == Layers.Second ? "layers-2" : "layers", _ => Layers.Flip()),
         // Top level: a click minimizes and the restore choices open as an arc. A folder has no room for that arc, so there it restores the newest window.
         [Minimize] = new(Minimize, inFolder => inFolder && MinimizedWindows.Valid() is [{ } next, ..] ? RingIcons.ExePrefix + next.Exe : "minimize",
             inFolder =>
@@ -29,6 +32,23 @@ internal static class RingWidgets
     };
 
     public static bool IsKnown(string? id) => id is not null && Kinds.ContainsKey(id);
+
+    /// <summary>The battery widget has nothing to show without a mouse, so the ring leaves it out.</summary>
+    public static bool Hidden(RingSlot slot) => slot.Widget == Battery && BatteryMonitor.Mice.Count == 0;
+
+    /// <summary>Text drawn under the widget's icon, or null for widgets that have none.</summary>
+    public static string? BadgeOf(RingSlot slot) =>
+        slot.Widget == Battery && BatteryMonitor.Mice is [{ } lowest, ..] ? $"{lowest.Percent}%" : null;
+
+    private static string BatteryIcon() => BatteryMonitor.Mice switch
+    {
+        [] => "battery",
+        [{ Charging: true }, ..] => "battery-charging",
+        [{ Percent: <= BatteryMonitor.LowPercent }, ..] => "battery-warning",
+        [{ Percent: < 35 }, ..] => "battery-low",
+        [{ Percent: < 70 }, ..] => "battery-medium",
+        _ => "battery-full",
+    };
 
     // Render runs every animation frame and mouse move; reading the live state is a COM call, so reuse it briefly.
     private static readonly Dictionary<string, (long At, string Icon)> Cache = [];

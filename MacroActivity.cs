@@ -11,7 +11,14 @@ internal static class MacroActivity
     public static event Action? Changed;
 
     public static bool Any => Running.Count > 0;
-    public static bool AnyWithText => Running.Any(m => m.HasText);
+    public static bool AnyOverlay => Running.Any(m => m.ShowsOverlay);
+
+    /// <summary>Labels of the running macros that show the overlay, joined; null when there are none.</summary>
+    public static string? OverlayLabels()
+    {
+        var labels = Running.Where(m => m.IndicatorLabel is not null).Select(m => m.IndicatorLabel!).Distinct().ToList();
+        return labels.Count == 0 ? null : string.Join(", ", labels);
+    }
 
     public static void Add(MacroOutput macro)
     {
@@ -23,14 +30,14 @@ internal static class MacroActivity
         if (Running.Remove(macro)) Changed?.Invoke();
     }
 
-    /// <summary>Longest time left on a running Wait, or 0 when none counts down. With textOnly, only macros that type text are considered.</summary>
-    public static long RemainingWaitMs(bool textOnly)
+    /// <summary>Longest time left on a running Wait, or 0 when none counts down. With overlayOnly, only macros that show the overlay are considered.</summary>
+    public static long RemainingWaitMs(bool overlayOnly)
     {
         var now = Environment.TickCount64;
         long best = 0;
         foreach (var m in Running)
         {
-            if (textOnly && !m.HasText) continue;
+            if (overlayOnly && !m.ShowsOverlay) continue;
             best = Math.Max(best, m.WaitEndTicks - now);
         }
         return best;

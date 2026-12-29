@@ -4,10 +4,11 @@ import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
+import { renderActiveLayer } from "./cards/layers.js";
 import { applyStamps, showImportDialog, toast } from "./exchange.js";
 import { receiveIcons } from "./icons.js";
 import { renderRing } from "./ring/editor.js";
-import { render, renderForegroundStatus, renderSidebar } from "./render.js";
+import { render, renderBattery, renderForegroundStatus, renderSidebar } from "./render.js";
 import { leaveSettings, openSettings } from "./settings.js";
 import { MAX_TEST_ROWS, currentProfile, state } from "./state.js";
 
@@ -17,6 +18,8 @@ const SAMPLE = {
   globalModified: "2026-01-05T14:30:00Z",
   showMacroOverlay: true,
   actionsRing: true,
+  thumbSensitivity: 5,
+  doubleTapWindow: 250,
   global: [tap("CapsLock", "Escape"), { from: "MxRed", macro: { mode: "once", actions: [{ type: "ring", value: "ring" }] } }],
   ring: {
     layout: "circle", points: [],
@@ -43,8 +46,12 @@ if (bridge) {
       state.config = e.data.config;
       state.processes = e.data.processes;
       state.todoDefault = e.data.todoDefault;
+      state.layer = e.data.layer ?? 1;
       if (e.data.version) document.getElementById("version").textContent = e.data.version;
       render();
+    } else if (e.data.type === "layer") {
+      state.layer = e.data.layer;
+      renderActiveLayer();
     } else if (e.data.type === "stamps") {
       applyStamps(e.data);
       confirmSave(e.data.revision);
@@ -74,6 +81,9 @@ if (bridge) {
     } else if (e.data.type === "foregroundStatus") {
       state.foreground = { exe: e.data.exe, profile: e.data.profile, active: e.data.active };
       renderForegroundStatus();
+    } else if (e.data.type === "battery") {
+      state.battery = e.data.mice;
+      renderBattery();
     } else if (e.data.type === "probeLog" || e.data.type === "probeState") {
       receiveProbe(e.data);
     } else if (e.data.type === "error") {
@@ -102,6 +112,8 @@ function start() {
     // Opened in a plain browser (design preview): use sample data.
     state.config = structuredClone(SAMPLE);
     state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"].map((exe) => ({ exe, label: exe }));
+    state.battery = [{ name: "MX Master 4", percent: 12, charging: false }, { name: "Bluetooth Mouse", percent: 64, charging: false }];
+    renderBattery();
     render();
   }
 }

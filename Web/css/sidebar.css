@@ -11,6 +11,12 @@
   background: var(--grad-accent);
   box-shadow: var(--shadow-logo);
 }
+.battery { list-style: none; margin: 0; padding: 0 var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-4); font-size: var(--fs-12); color: var(--muted); }
+.battery[hidden] { display: none; }
+.battery li { display: flex; justify-content: space-between; gap: var(--sp-8); }
+.battery .mouse-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.battery .mouse-level { flex: none; font-variant-numeric: tabular-nums; }
+.battery .low { color: var(--danger); }
 .version { padding: 0 var(--sp-10); font-size: var(--fs-11); color: var(--muted); overflow-wrap: anywhere; }
 .side-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
 .icon-btn {
