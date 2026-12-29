@@ -36,6 +36,7 @@ internal sealed class Config
     /// <summary>Maximum gap between the first release and second press of a double-tap trigger.</summary>
     public int DoubleTapWindow { get; set; } = InputEngine.DefaultDoubleTapWindow;
     public RingConfig Ring { get; set; } = new();
+    public PadConfig Pad { get; set; } = new();
     /// <summary>Todo markdown file chosen in Settings. Empty means %AppData%\AppKeys\todo.md.</summary>
     public string TodoPath { get; set; } = "";
     public Dictionary<string, string> Global { get; set; } = [];

@@ -64,6 +64,7 @@ internal sealed partial class EditorForm : Form
         _traceTimer.Tick += (_, _) => FlushTraces();
         _traceTimer.Start();
         StartBattery();
+        StartPad();
         Load += async (_, _) => await InitAsync();
     }
 
@@ -73,6 +74,7 @@ internal sealed partial class EditorForm : Form
         {
             _probe?.Dispose();
             StopBattery();
+            StopPad();
             _traceTimer.Dispose();
         }
         base.Dispose(disposing);
@@ -138,6 +140,7 @@ internal sealed partial class EditorForm : Form
                     var config = ConfigStore.Load(out _);
                     Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath, layer = Layers.Active });
                                         PostBattery(BatteryMonitor.Mice);
+                    PostPad(PadScreen.Status);
                                         BatteryMonitor.Current?.Refresh();
                     break;
                 case "browseExe":

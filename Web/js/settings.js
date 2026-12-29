@@ -5,6 +5,7 @@ import { exportScope, startImport } from "./exchange.js";
 import { hapticCard } from "./cards/haptic.js";
 import { indicatorCard } from "./cards/indicators.js";
 import { layerNoticeCard } from "./cards/layers.js";
+import { padCard } from "./cards/pad.js";
 import { probeCard, stopProbe } from "./cards/probe.js";
 import { ringCard } from "./cards/ring.js";
 import { thumbWheelCard } from "./cards/thumbwheel.js";
@@ -47,6 +48,7 @@ export function renderSettings(main) {
     ringCard(),
     thumbWheelCard(),
     doubleTapCard(),
+    padCard(rerender),
     todoCard(rerender),
     hapticCard(),
     probeCard(),

@@ -2,6 +2,7 @@ import { bridge, confirmSave, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
+import { receivePad } from "./cards/pad.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
 import { renderActiveLayer } from "./cards/layers.js";
@@ -81,6 +82,8 @@ if (bridge) {
     } else if (e.data.type === "foregroundStatus") {
       state.foreground = { exe: e.data.exe, profile: e.data.profile, active: e.data.active };
       renderForegroundStatus();
+    } else if (e.data.type === "padStatus") {
+      receivePad(e.data);
     } else if (e.data.type === "battery") {
       state.battery = e.data.mice;
       renderBattery();
@@ -112,6 +115,7 @@ function start() {
     // Opened in a plain browser (design preview): use sample data.
     state.config = structuredClone(SAMPLE);
     state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"].map((exe) => ({ exe, label: exe }));
+    state.pad = { state: "connected", name: "LadisPad" };
     state.battery = [{ name: "MX Master 4", percent: 12, charging: false }, { name: "Bluetooth Mouse", percent: 64, charging: false }];
     renderBattery();
     render();

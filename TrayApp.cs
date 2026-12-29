@@ -1,13 +1,7 @@
-using Microsoft.Win32;
-
 namespace AppKeys;
 
 internal sealed partial class TrayApp : ApplicationContext
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string StartupArg = "--startup";
-    private const string RunValue = "AppKeys";
-
     private readonly NotifyIcon _tray;
     private readonly MacroIndicator _indicator;
     private readonly TodoHost _todo;
@@ -53,6 +47,7 @@ internal sealed partial class TrayApp : ApplicationContext
 
         _ui = SynchronizationContext.Current;
         Layers.Changed += OnLayerChanged;
+        StartPad();
         AppStep.Failed = message => _ui?.Post(_ => _tray.ShowBalloonTip(5000, "AppKeys", message, ToolTipIcon.Error), null);
         Directory.CreateDirectory(ConfigStore.Directory);
         _fileWatcher = new FileSystemWatcher(ConfigStore.Directory, "profiles.json")
@@ -111,6 +106,7 @@ internal sealed partial class TrayApp : ApplicationContext
         _ring.Enabled = config.ActionsRing;
         _ring.ThumbSensitivity = config.ThumbSensitivity;
         _engine.DoubleTapWindow = config.DoubleTapWindow;
+        UpdatePad();
         if (fingerprint == _engineFingerprint) return;
         _engineFingerprint = fingerprint;
         _watcher.Raise();
@@ -215,6 +211,7 @@ internal sealed partial class TrayApp : ApplicationContext
 
         if (_editorActive && !_testMode)
         {
+            UpdatePad();
             if (swap) return;
             _engine.SetMap([]);
             _indicator.BaseText = "AppKeys: editing";
@@ -224,6 +221,7 @@ internal sealed partial class TrayApp : ApplicationContext
         var profile = !_editorActive ? MatchProfile(_currentExe)
             : _testProfile >= 0 ? _config.Profiles.ElementAtOrDefault(_testProfile)
             : MatchProfile(_testExe);
+        UpdatePad(profile);
 
         var layer = Layers.Active;
         var cacheKey = ((object?)profile ?? _maps, layer);
@@ -249,23 +247,7 @@ internal sealed partial class TrayApp : ApplicationContext
     {
         _enabledItem.Checked = !_enabledItem.Checked;
         _engine.Enabled = _enabledItem.Checked;
-    }
-
-    private void ToggleStartup()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
-        if (key is null) return;
-        if (IsStartupEnabled())
-            key.DeleteValue(RunValue, throwOnMissingValue: false);
-        else
-            key.SetValue(RunValue, $"\"{Environment.ProcessPath}\" {StartupArg}");
-        _startupItem.Checked = IsStartupEnabled();
-    }
-
-    private static bool IsStartupEnabled()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(RunValue) is not null;
+        UpdatePad();
     }
 
     private static void OpenConfig()
@@ -286,6 +268,7 @@ internal sealed partial class TrayApp : ApplicationContext
         _reloadTimer.Dispose();
         _watcher.Dispose();
         _ring.Dispose();
+        StopPad();
         _engine.Dispose();
         base.ExitThreadCore();
     }

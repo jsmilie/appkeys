@@ -66,6 +66,18 @@ internal static partial class LogiDevices
         return result;
     }
 
+    /// <summary>HID interfaces of every other vendor, without logging.</summary>
+    public static List<HidInfo> ListOthers()
+    {
+        uint count = 0;
+        var entrySize = (uint)Marshal.SizeOf<RAWINPUTDEVICELIST>();
+        GetRawInputDeviceList(null, ref count, entrySize);
+        var devices = new RAWINPUTDEVICELIST[count];
+        if (count == 0 || GetRawInputDeviceList(devices, ref count, entrySize) == uint.MaxValue) return [];
+        return [.. devices.Take((int)count).Where(d => d.dwType == RIM_TYPEHID).Select(d => NameOf(d.hDevice)).OfType<string>()
+            .Where(path => !IsLogitech(path)).Distinct(StringComparer.OrdinalIgnoreCase).Select(Describe)];
+    }
+
     private static HidInfo Describe(string path)
     {
         ushort page = 0, usage = 0;
