@@ -146,12 +146,17 @@ internal sealed partial class PadState
                 if (_macro.WaitEnd > now) Until(now + CountdownStepMs);
                 DrawMacro(canvas, _macro, now);
             }
-            else if (Options.Idle == PadOptions.Blank) on = false;
-            else if (Options.Idle == PadOptions.Critter) Until(PadCritter.DrawIdle(canvas, now, _active, timeout));
+            else if (IdleScreen(now, out var turnEnds) is var screen && screen == PadOptions.Blank) on = false;
+            else if (screen == PadOptions.Critter)
+            {
+                Until(turnEnds);
+                Until(PadCritter.DrawIdle(canvas, now, _active, timeout));
+            }
             else
             {
-                if (Options.Idle == PadOptions.Clock) Until(now + 60_000 - Time.Second * 1000 - Time.Millisecond);
-                DrawIdle(canvas);
+                Until(turnEnds);
+                if (screen == PadOptions.Clock) Until(now + 60_000 - Time.Second * 1000 - Time.Millisecond);
+                DrawIdle(canvas, screen);
             }
         }
 
