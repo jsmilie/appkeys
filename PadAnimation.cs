@@ -4,7 +4,8 @@ namespace AppKeys;
 internal static class PadAnimation
 {
     public const double HopSeconds = 0.8;
-    private const int StepMs = 25, EffectMs = 900, SlideInMs = 280, SlideOutMs = 1000;
+    // The pad needs about 60 ms for a full image, so anything much faster only shows a few frames.
+    private const int StepMs = 25, EffectMs = 900, SlideInMs = 400, LinesGoneMs = 600, SlideOutMs = 1000;
 
     private static readonly string[] Pool = [PadOptions.Slide, PadOptions.Sparkle, PadOptions.Ripple, PadOptions.Burst];
 
@@ -21,7 +22,7 @@ internal static class PadAnimation
     public static long? NextMs(string effect, long pressed) => effect switch
     {
         PadOptions.None => null,
-        PadOptions.Slide => pressed is >= SlideInMs and < SlideOutMs ? SlideOutMs : pressed + StepMs,
+        PadOptions.Slide => pressed is >= LinesGoneMs and < SlideOutMs ? SlideOutMs : pressed + StepMs,
         PadOptions.Critter => pressed < HopSeconds * 1000 ? pressed + StepMs : null,
         _ => pressed < EffectMs ? pressed + StepMs : null,
     };
@@ -38,12 +39,16 @@ internal static class PadAnimation
         return -(int)Math.Round(leaving * leaving * PadCanvas.Width);
     }
 
-    /// <summary>Lines trailing behind a name that slides in.</summary>
+    /// <summary>Lines trailing behind a name that slides in; they catch up with it once it stops. All of them are drawn or none, because one alone looks like a glitch.</summary>
     /// <param name="right">Where the name ends.</param>
     public static void SpeedLines(PadCanvas canvas, long pressed, int right)
     {
-        if (pressed >= SlideInMs) return;
-        for (var i = 0; i < 4; i++) canvas.Fill(right + 4 + i * 9, 7 + i * 5, 14, 1);
+        const int gap = 4, longest = 18, shortest = 4;
+        int[] indent = [0, 7, 3, 10];
+        var room = PadCanvas.Width - (right + canvas.OffsetX + gap + indent.Max());
+        var length = Math.Min(room, pressed < SlideInMs ? longest : (int)(longest * (LinesGoneMs - pressed) / (LinesGoneMs - SlideInMs)));
+        if (length < shortest) return;
+        for (var i = 0; i < indent.Length; i++) canvas.Fill(right + gap + indent[i], 7 + i * 5, length, 1);
     }
 
     /// <param name="t">Seconds since the press.</param>

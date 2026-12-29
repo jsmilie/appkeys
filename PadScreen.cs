@@ -122,8 +122,11 @@ internal sealed class PadScreen : IDisposable
             while (!_cts.IsCancellationRequested && _enabled && !VialOpen())
             {
                 var alerts = CheckMic();
-                var wait = await session.Update(Environment.TickCount64).ConfigureAwait(false);
+                var started = Environment.TickCount64;
+                var wait = await session.Update(started).ConfigureAwait(false);
                 if (wait < 0) return;
+                // The wait counts from when the image was drawn, and sending it can take longer than an animation step.
+                if (wait > 0) wait = (int)Math.Max(wait - (Environment.TickCount64 - started), 1);
                 await _wake.WaitAsync(alerts ? Math.Min(wait, MicCheckMs) : wait, _cts.Token).ConfigureAwait(false);
             }
         }
