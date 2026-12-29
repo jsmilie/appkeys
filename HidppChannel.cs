@@ -61,7 +61,7 @@ internal sealed class HidppChannel : IDisposable
                 if (!Complete(buffer)) Notification?.Invoke(buffer);
             }
         }
-        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException) { }
+        catch (Exception) { }
         if (!_disposed) Closed?.Invoke();
     }
 
@@ -99,7 +99,7 @@ internal sealed class HidppChannel : IDisposable
             using var expire = timeout.Token.Register(() => reply.TrySetResult(null));
             return await reply.Task.ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException) { return null; }
+        catch (Exception) { return null; }
         finally
         {
             lock (_lock) _pending = null;

@@ -6,6 +6,7 @@ export const WIDGETS = [
   { id: "todo", name: "Todo list", hint: "Click opens a small notepad window with your todo list, kept in a markdown file you can change in Settings. Items can have a reminder.", states: [["Always", "list-todo"]] },
   { id: "ringlook", name: "Ring look", hint: "Click opens a small window to change the ring style, compact size and Customize colors. Changes apply to the live ring.", states: [["Always", "palette"]] },
   { id: "battery", name: "Mouse battery", hint: "Shows the battery of your connected mouse, with its percentage. The icon follows the level. A click does nothing, and the node is left out while no mouse is found.", states: [["Full", "battery-full"], ["Medium", "battery-medium"], ["Low", "battery-low"], ["Critical", "battery-warning"], ["Charging", "battery-charging"]] },
+  { id: "layer", name: "Layer toggle", hint: "Click switches between Layer 1 and Layer 2. The icon follows the active layer.", states: [["Layer 1", "layers"], ["Layer 2", "layers-2"]] },
   { id: "minimize", name: "Minimize window", hint: "Click minimizes the window you are in. Hover to restore one of the last 3 minimized windows. Inside a folder a click restores the newest one.", states: [["Minimize", "minimize"]] },
 ];
 

@@ -1,4 +1,4 @@
-import { send } from "../bridge.js";
+import { send, scheduleSave } from "../bridge.js";
 import { el } from "../dom.js";
 import { render } from "../render.js";
 import { state } from "../state.js";
@@ -25,6 +25,19 @@ export function setActiveLayer(layer) {
 export function renderActiveLayer() {
   const host = document.getElementById("layer-active");
   if (host) host.replaceChildren(segmented("Active layer", state.layer, setActiveLayer));
+}
+
+/** Settings card: the notification shown on every layer change. */
+export function layerNoticeCard() {
+  const box = el("input", { type: "checkbox", id: "layer-notice-toggle" });
+  box.checked = state.config.layerNotice !== false;
+  box.addEventListener("change", () => {
+    state.config.layerNotice = box.checked;
+    scheduleSave();
+  });
+  return el("section", { class: "card" },
+    el("div", { class: "card-head" }, el("div", { class: "card-title" }, "Layer notification")),
+    el("label", { class: "check-row", for: "layer-notice-toggle" }, box, "Show a notification when the layer changes"));
 }
 
 /** Tabs above the remaps list: which layer's mappings are being edited. */

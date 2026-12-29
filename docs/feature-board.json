@@ -1973,6 +1973,35 @@
         }
       ],
       "branch": "feat/thumbwheel-sensitivity"
+    },
+    {
+      "id": "5e40b31f-ebe4-4542-a859-90b17e84c424",
+      "title": "Custom label on the macro indicator",
+      "status": "review",
+      "spec": "Goal:\nLet a Toggle or Hold macro show custom text (for example \"Hit G1 to end\") next to the pointer dot while it runs.\n\nFollow-up to the completed card \"Show indicator while a macro is running\", which left text on the dot out of scope.\n\nAgreed behavior:\n- When a macro's mode is Toggle or Hold, the editor adds an automatic Indicator block (\"Show indicator\") to the DO list with an optional label field. Switching back to Once removes it.\n- The block is created and removed by the mode, not picked from Add block, and it cannot be deleted or reordered while the mode needs it.\n- The label shows in the pointer overlay next to the dot for the whole run, and joins the Wait countdown when one is active (for example \"4.6 - Hit G1 to end\").\n- The label appears only in the overlay. The tray tooltip is unchanged.\n- Empty label: overlay behaves as before.\n- Label is capped in length (new MAX_LABEL, kept in sync between keys.js and MacroTypes) and is carried through save, export and import.\n- The existing Settings toggle for the overlay still hides it.\n\nAssumptions to confirm at review:\n- Applies to Hold as well as Toggle.\n- A macro with a non-empty label shows the overlay even without a Text block.\n\nOut of scope: changing the label mid-run, Once macros, tray text, per-block icons or colors.\n\nAcceptance criteria:\n- Selecting Toggle or Hold adds the Indicator block; selecting Once removes it.\n- A running macro with label \"Hit G1 to end\" shows that text beside the dot; stopping the macro hides it.\n- During a 5 s Wait the overlay shows the countdown and the label together.\n- Label survives save, reload, export and import.\n- Macros without a label look and behave as before.",
+      "plan": [
+        {
+          "text": "Add MacroTypes.Indicator and MaxLabel; compile the block to a no-op step that exposes the label on MacroOutput",
+          "done": true
+        },
+        {
+          "text": "Show the label in MacroActivity/MacroIndicator/MacroOverlay, with the countdown",
+          "done": true
+        },
+        {
+          "text": "Editor: auto-add and remove the Indicator block on mode change, label input, MAX_LABEL in keys.js",
+          "done": true
+        },
+        {
+          "text": "Config mapper, export/import and clipboard handling for the new block",
+          "done": true
+        },
+        {
+          "text": "Build and verify in the running app",
+          "done": false
+        }
+      ],
+      "branch": "feat/layer-2"
     }
   ]
 }

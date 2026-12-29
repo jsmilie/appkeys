@@ -4,6 +4,7 @@ import { el } from "./dom.js";
 import { exportScope, startImport } from "./exchange.js";
 import { hapticCard } from "./cards/haptic.js";
 import { indicatorCard } from "./cards/indicators.js";
+import { layerNoticeCard } from "./cards/layers.js";
 import { probeCard, stopProbe } from "./cards/probe.js";
 import { ringCard } from "./cards/ring.js";
 import { thumbWheelCard } from "./cards/thumbwheel.js";
@@ -42,6 +43,7 @@ export function renderSettings(main) {
     el("p", { class: "subtitle" }, "Tools that apply to AppKeys as a whole, not to one profile."),
     testCard(rerender),
     indicatorCard(),
+    layerNoticeCard(),
     ringCard(),
     thumbWheelCard(),
     doubleTapCard(),

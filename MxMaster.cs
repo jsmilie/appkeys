@@ -1,3 +1,5 @@
+using Microsoft.Win32;
+
 namespace AppKeys;
 
 /// <summary>
@@ -17,8 +19,10 @@ internal sealed partial class MxMaster : IDisposable
     private const ushort ReprogControlsV4 = 0x1B04;
     private const ushort ThumbWheel = 0x2150;
     private const int ReassertMs = 10_000;
-    private const int RescanMs = 30_000;
+    private const int RescanMs = 10_000;
+    private const int ResumeSettleMs = 3000;
 
+    private TaskCompletionSource _nudge = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     private readonly Action<int, bool> _changed;
     private readonly HashSet<int> _down = [];
@@ -57,17 +61,39 @@ internal sealed partial class MxMaster : IDisposable
     {
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
+        SystemEvents.PowerModeChanged += OnPowerMode;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
         _run = Task.Run(() => Run(token));
     }
 
     private void Stop()
     {
+        SystemEvents.PowerModeChanged -= OnPowerMode;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
         _cts?.Cancel();
         // The session clears the diverts on its way out; wait briefly so exit never leaves a control diverted.
         try { _run?.Wait(3000); } catch (AggregateException) { }
         _cts?.Dispose();
         _cts = null;
         _run = null;
+    }
+
+    private void OnPowerMode(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume) _ = Reconnect();
+    }
+
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteDisconnect) _ = Reconnect();
+    }
+
+    // After wake or unlock (undocking, dock reconnect) the old channel is likely dead. Give Bluetooth a moment to bring the mouse back, then rebuild the session.
+    private async Task Reconnect()
+    {
+        await Task.Delay(ResumeSettleMs).ConfigureAwait(false);
+        var old = Interlocked.Exchange(ref _nudge, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        old.TrySetResult();
     }
 
     public void Dispose()
@@ -82,7 +108,7 @@ internal sealed partial class MxMaster : IDisposable
         {
             try { await Session(ct).ConfigureAwait(false); }
             catch (Exception ex) { CrashLog.Write($"mx master session failed: {ex}"); }
-            try { await Task.Delay(RescanMs, ct).ConfigureAwait(false); }
+            try { await Task.WhenAny(Task.Delay(RescanMs, ct), _nudge.Task).ConfigureAwait(false); }
             catch (OperationCanceledException) { }
         }
     }
@@ -91,22 +117,32 @@ internal sealed partial class MxMaster : IDisposable
     {
         var channel = await Locate(ct).ConfigureAwait(false);
         if (channel is null) return;
+        var nudged = _nudge.Task;
         _channel = channel;
         var closed = new TaskCompletionSource();
         channel.Closed += () => closed.TrySetResult();
         channel.Notification += OnNotification;
+        var stale = false;
         try
         {
-            while (!ct.IsCancellationRequested && !closed.Task.IsCompleted)
+            var silent = 0;
+            while (!ct.IsCancellationRequested && !closed.Task.IsCompleted && !nudged.IsCompleted)
             {
                 // Repeating the diverts also recovers from the mouse reconnecting, which resets a temporary divert.
-                await SetDiverts(true).ConfigureAwait(false);
-                await Task.WhenAny(Task.Delay(ReassertMs, ct), closed.Task).ConfigureAwait(false);
+                silent = await SetDiverts(true).ConfigureAwait(false) ? 0 : silent + 1;
+                // A channel that stops answering is stale (the Bluetooth device came back under a new handle); drop it and locate again.
+                if (silent >= 2)
+                {
+                    Diagnose("device stopped answering, reconnecting");
+                    stale = true;
+                    break;
+                }
+                await Task.WhenAny(Task.Delay(ReassertMs, ct), closed.Task, nudged).ConfigureAwait(false);
             }
         }
         finally
         {
-            await SetDiverts(false).ConfigureAwait(false);
+            if (!stale && !nudged.IsCompleted) await SetDiverts(false).ConfigureAwait(false);
             channel.Dispose();
             _channel = null;
             foreach (var vk in _down.ToArray()) Report(vk, false);
@@ -115,11 +151,16 @@ internal sealed partial class MxMaster : IDisposable
 
     private async Task<HidppChannel?> Locate(CancellationToken ct)
     {
-        var all = LogiDevices.List(_ => { }).Where(d => d.CanQueryHidpp);
+        var all = LogiDevices.List(_ => { }).Where(d => d.CanQueryHidpp).ToList();
+        if (all.Count == 0) Diagnose("no HID++ capable Logitech interface found");
         foreach (var info in all)
         {
             var channel = HidppChannel.Open(info);
-            if (channel is null) continue;
+            if (channel is null)
+            {
+                Diagnose($"could not open {info.Product} ({info.Connection}): {LogiDevices.Win32Message()}");
+                continue;
+            }
             // A receiver hosts up to six devices at indexes 1-6; a direct (wired or Bluetooth) device answers on 0xFF.
             byte[] indexes = info.IsReceiver ? [1, 2, 3, 4, 5, 6] : [0xFF, 0x00];
             foreach (var index in indexes)
@@ -131,9 +172,19 @@ internal sealed partial class MxMaster : IDisposable
                 _haptic = await FeatureIndex(channel, index, HapticFeature).ConfigureAwait(false) ?? 0;
                 return channel;
             }
+            Diagnose($"{info.Product} ({info.Connection}) did not report the Actions Ring");
             channel.Dispose();
         }
         return null;
+    }
+
+    // Logs once per distinct message so the 30 s rescan does not flood the log.
+    private string? _lastDiagnosis;
+    private void Diagnose(string message)
+    {
+        if (message == _lastDiagnosis) return;
+        _lastDiagnosis = message;
+        CrashLog.Write($"mx master: {message}");
     }
 
     internal static async Task<byte?> FeatureIndex(HidppChannel channel, byte device, ushort id)
@@ -156,12 +207,15 @@ internal sealed partial class MxMaster : IDisposable
 
     // Button flags: bit 0 is the temporary divert, bit 1 says bit 0 is valid, so 0x02 clears it.
     // Thumb wheel setThumbwheelReporting (function 2): reporting mode 1 diverts, 0 restores normal scrolling.
-    private async Task SetDiverts(bool on)
+    // Returns false when the device answered none of the requests (asleep, or the channel went stale after a reconnect).
+    private async Task<bool> SetDiverts(bool on)
     {
-        if (_channel is not { } channel) return;
+        if (_channel is not { } channel) return false;
+        var answered = false;
         foreach (var cid in ButtonTriggers.Keys)
-            await channel.Request(_device, _buttons, 3, (byte)(cid >> 8), (byte)(cid & 0xFF), on ? (byte)0x03 : (byte)0x02, 0, 0).ConfigureAwait(false);
-        if (_wheel != 0) await channel.Request(_device, _wheel, 2, on ? (byte)1 : (byte)0, 0).ConfigureAwait(false);
+            answered |= await channel.Request(_device, _buttons, 3, (byte)(cid >> 8), (byte)(cid & 0xFF), on ? (byte)0x03 : (byte)0x02, 0, 0).ConfigureAwait(false) is not null;
+        if (_wheel != 0) answered |= await channel.Request(_device, _wheel, 2, on ? (byte)1 : (byte)0, 0).ConfigureAwait(false) is not null;
+        return answered;
     }
 
     // Events carry software ID 0; a nonzero ID is a reply to some other channel's request.

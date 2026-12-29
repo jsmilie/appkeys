@@ -6,7 +6,7 @@ internal sealed partial class TrayApp
     {
         Apply(swap: true);
         _editor?.PostLayer();
-        if (Layers.Active == Layers.Second && !_editorActive)
-            _tray.ShowBalloonTip(1500, "AppKeys", "Layer 2", ToolTipIcon.None);
+        if (_config.LayerNotice)
+            _tray.ShowBalloonTip(1500, "AppKeys", $"Layer {Layers.Active}", ToolTipIcon.None);
     }
 }

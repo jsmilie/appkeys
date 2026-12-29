@@ -1,5 +1,6 @@
 // Names written by the UI must parse with KeyParser in Config.cs; keep NAMED_CODES and its aliases in sync.
 export const MAX_TEXT = 225; // keep in sync with MacroTypes.MaxText
+export const MAX_LABEL = 60; // keep in sync with MacroTypes.MaxLabel
 export const DEFAULT_DELAY = 50; // keep in sync with MacroTypes.DefaultDelay
 export const DEFAULT_DOUBLE_TAP_WINDOW = 250; // keep in sync with InputEngine.DefaultDoubleTapWindow
 export const CLICK_BUTTONS = [["Left", "Left click"], ["Right", "Right click"], ["MButton", "Middle click"], ["XButton1", "Mouse back"], ["XButton2", "Mouse forward"]];

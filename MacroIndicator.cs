@@ -40,14 +40,15 @@ internal sealed class MacroIndicator : IDisposable
     private void Refresh()
     {
         var running = MacroActivity.Any;
-        var trayWait = running ? MacroActivity.RemainingWaitMs(textOnly: false) : 0;
+        var trayWait = running ? MacroActivity.RemainingWaitMs(overlayOnly: false) : 0;
         SetTray(running ? _activeIcon : _normalIcon,
             !running ? _baseText : trayWait > 0 ? $"AppKeys: waiting {MacroActivity.FormatSeconds(trayWait)} s" : "AppKeys: macro running");
 
-        if (running && MacroActivity.AnyWithText && _overlayEnabled())
+        if (running && MacroActivity.AnyOverlay && _overlayEnabled())
         {
-            var wait = MacroActivity.RemainingWaitMs(textOnly: true);
-            _overlay.ShowAt(wait > 0 ? MacroActivity.FormatSeconds(wait) : null, Cursor.Position);
+            var wait = MacroActivity.RemainingWaitMs(overlayOnly: true);
+            var parts = new[] { wait > 0 ? MacroActivity.FormatSeconds(wait) : null, MacroActivity.OverlayLabels() }.Where(p => p is not null);
+            _overlay.ShowAt(parts.Any() ? string.Join(" - ", parts) : null, Cursor.Position);
         }
         else _overlay.HideOverlay();
     }

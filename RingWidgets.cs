@@ -5,7 +5,7 @@ internal sealed record WidgetKind(string Id, Func<bool, string> Icon, Action<boo
 
 internal static class RingWidgets
 {
-    public const string Mic = "mic", AppKeysEditor = "appkeys", Minimize = "minimize", Lock = "lock", Todo = "todo", RingLook = "ringlook", Battery = "battery";
+    public const string Mic = "mic", AppKeysEditor = "appkeys", Minimize = "minimize", Lock = "lock", Todo = "todo", RingLook = "ringlook", Battery = "battery", Layer = "layer";
 
     /// <summary>Set by the tray app; opens the editor window.</summary>
     public static Action? OpenEditor { get; set; }
@@ -21,6 +21,7 @@ internal static class RingWidgets
         [Todo] = new(Todo, _ => "list-todo", _ => OpenTodo?.Invoke()),
         [RingLook] = new(RingLook, _ => "palette", _ => RingLookForm.Open()),
         [Battery] = new(Battery, _ => BatteryIcon(), _ => { }),
+        [Layer] = new(Layer, _ => Layers.Active == Layers.Second ? "layers-2" : "layers", _ => Layers.Flip()),
         // Top level: a click minimizes and the restore choices open as an arc. A folder has no room for that arc, so there it restores the newest window.
         [Minimize] = new(Minimize, inFolder => inFolder && MinimizedWindows.Valid() is [{ } next, ..] ? RingIcons.ExePrefix + next.Exe : "minimize",
             inFolder =>

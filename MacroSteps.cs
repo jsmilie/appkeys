@@ -164,6 +164,9 @@ internal static class MacroCompiler
                 case MacroTypes.Ring:
                     step = new RingStep(after);
                     break;
+                case MacroTypes.Indicator:
+                    step = new IndicatorStep(a.Value.Length > MacroTypes.MaxLabel ? a.Value[..MacroTypes.MaxLabel] : a.Value);
+                    break;
                 case MacroTypes.Layer:
                     if (!LayerActions.IsKnown(a.Value)) return null;
                     step = new LayerStep(a.Value, after);
@@ -174,7 +177,8 @@ internal static class MacroCompiler
             steps.Add(step);
             if (a.Type == MacroTypes.Tap) only = combo;
         }
-        if (steps.Count == 0) return null;
+        steps.RemoveAll(s => s is IndicatorStep && def.Mode is not (MacroTypes.Hold or MacroTypes.Toggle));
+        if (steps.All(s => s is IndicatorStep)) return null;
         if (steps.Count == 1 && only is not null && def.Mode != MacroTypes.Hold && def.Mode != MacroTypes.Toggle)
             return new KeyOutput(only);
         // Layer blocks run once per press; hold mode means "layer on while held" instead of repeating.

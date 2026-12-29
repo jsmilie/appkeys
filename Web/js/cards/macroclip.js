@@ -34,9 +34,9 @@ export function parseActions(text) {
 /** Why the blocks cannot be added to this macro, or "" when they can. A ring block is the whole macro and a ring slot cannot hold one. */
 export function pasteBlocker(macro, blocks, slot) {
   if (macro.actions.some((a) => a.type === "ring")) return "This mapping is a Show Action Ring block and takes no more blocks.";
+  if (blocks.some((b) => b.type === "ring") && macro.actions.some((a) => a.type !== "indicator")) return "Show Action Ring must be the only block in a mapping.";
   if (slot && blocks.some((b) => b.type === "ring")) return "A ring slot cannot hold a Show Action Ring block.";
   if (slot && blocks.some((b) => b.type === "layer")) return "A ring slot cannot hold a Switch Layer block.";
-  if (blocks.some((b) => b.type === "ring") && macro.actions.length) return "Show Action Ring must be the only block in a mapping.";
   return "";
 }
 
@@ -44,10 +44,11 @@ export function pasteBlocker(macro, blocks, slot) {
 export function clipButtons(macro, slot) {
   const copy = el("button", { class: "icon-chip", type: "button", title: "Copy these actions", "aria-label": "Copy actions" }, glyph(57502));
   const paste = el("button", { class: "icon-chip", type: "button", title: "Paste copied actions", "aria-label": "Paste actions" }, glyph(58344));
-  copy.disabled = macro.actions.length === 0;
+  const real = macro.actions.filter((a) => a.type !== "indicator");
+  copy.disabled = real.length === 0;
 
   copy.addEventListener("click", () => {
-    navigator.clipboard.writeText(JSON.stringify({ kind: KIND, version: 1, actions: macro.actions })).then(() => {
+    navigator.clipboard.writeText(JSON.stringify({ kind: KIND, version: 1, actions: real })).then(() => {
       render();
       const status = document.getElementById("status");
       if (status) status.textContent = "Actions copied";

@@ -3,7 +3,7 @@ namespace AppKeys;
 // Arrays of pairs keep mapping order stable; JS objects reorder integer-like keys such as "1".
 internal sealed record MappingDto(string From, MacroDef Macro);
 internal sealed record ProfileDto(string Name, List<string> Exe, List<MappingDto> Map, Dictionary<string, string>? ExePaths = null, string? Id = null, DateTime? Modified = null, List<RingSlot>? Ring = null, List<MappingDto>? Layer2 = null);
-internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null, int? DoubleTapWindow = null, List<MappingDto>? GlobalLayer2 = null);
+internal sealed record ConfigDto(List<MappingDto> Global, List<ProfileDto> Profiles, DateTime? GlobalModified = null, bool? ShowMacroOverlay = null, bool? ActionsRing = null, RingConfig? Ring = null, string? TodoPath = null, int? ThumbSensitivity = null, int? DoubleTapWindow = null, List<MappingDto>? GlobalLayer2 = null, bool? LayerNotice = null);
 
 /// <summary>Converts between the stored config and the shape sent over the editor bridge.</summary>
 internal static class ConfigMapper
@@ -22,7 +22,8 @@ internal static class ConfigMapper
         c.TodoPath,
         c.ThumbSensitivity,
         c.DoubleTapWindow,
-        ToRows(c.GlobalLayer2));
+        ToRows(c.GlobalLayer2),
+        c.LayerNotice);
 
     public static Config FromDto(ConfigDto d) => new()
     {
@@ -30,6 +31,7 @@ internal static class ConfigMapper
         GlobalLayer2 = ToMacros(d.GlobalLayer2 ?? []),
         GlobalModified = d.GlobalModified ?? default,
         ShowMacroOverlay = d.ShowMacroOverlay ?? true,
+        LayerNotice = d.LayerNotice ?? true,
         ActionsRing = d.ActionsRing ?? true,
         Ring = CleanRing(d.Ring),
         TodoPath = d.TodoPath?.Trim() ?? "",

@@ -12,7 +12,10 @@
 .layer-switch { display: flex; width: auto; }
 .layer-switch .gesture-option { flex: 1; }
 .layer-active { padding: 0 var(--sp-10); }
-.card-head .layer-switch { display: inline-flex; margin-left: auto; }
+.card-head { gap: var(--sp-12); }
+.card-head .card-hint { flex: 1; min-width: 0; }
+.card-head .layer-switch { display: inline-flex; flex: none; }
+.layer-switch .gesture-option { white-space: nowrap; }
 .row > .arrow, .row > .icon-btn { margin-top: var(--sp-5); }
 .arrow { color: var(--muted); display: grid; place-items: center; }
 
