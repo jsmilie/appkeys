@@ -12,7 +12,7 @@ internal sealed class BatteryMonitor : IDisposable
     private const int RefreshMs = 5 * 60_000, MinGapMs = 60_000;
 
     private readonly NotifyIcon _tray;
-    private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+    private readonly SynchronizationContext _ui = UiThread.Context();
     private readonly CancellationTokenSource _cts = new();
     private readonly HashSet<string> _warned = [];
     private int _busy;

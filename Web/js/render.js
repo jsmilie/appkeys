@@ -1,5 +1,6 @@
 import { scheduleSave } from "./bridge.js";
 import { appsCard } from "./cards/apps.js";
+import { dpiCard } from "./cards/dpi.js";
 import { remapsCard } from "./cards/remaps.js";
 import { renderActiveLayer } from "./cards/layers.js";
 import { setTest } from "./cards/test.js";
@@ -105,7 +106,7 @@ export function renderMain() {
 
   const profileHead = el("div", { class: "profile-head" }, header, subtitle);
   main.replaceChildren(...[profileHead,
-    profile ? appsCard(profile) : null, remapsCard(map)].filter(Boolean));
+    profile ? appsCard(profile) : null, profile ? dpiCard(profile, renderMain) : null, remapsCard(map)].filter(Boolean));
 }
 
 function deleteButton() {

@@ -16,6 +16,18 @@ internal static class PadProtocol
     public const byte Command = 0xA0, Hello = 0, Chunk = 1, Display = 2, Key = 3;
     /// <summary>State byte of a Key message for one step of a dial.</summary>
     public const byte Turned = 2;
+    private const int Attempts = 5;
+
+    /// <summary>
+    /// Asks until an answer comes. The pad holds one outgoing message, so an answer is lost when a key report goes out at the same moment.
+    /// The question did arrive, and every message can be repeated safely.
+    /// </summary>
+    public static async Task<byte[]?> Request(this IPadLink link, byte[] message)
+    {
+        for (var i = 0; i < Attempts; i++)
+            if (await link.Ask(message).ConfigureAwait(false) is { } reply) return reply;
+        return null;
+    }
 
     public static byte[] Message(byte sub, params byte[] args)
     {
@@ -36,7 +48,7 @@ internal static class PadProtocol
         {
             var message = new byte[MessageBytes];
             (message[0], message[3]) = (ViaGetKeycode, (byte)i);
-            if (await link.Ask(message).ConfigureAwait(false) is not { } reply || reply[3] != i) return null;
+            if (await link.Request(message).ConfigureAwait(false) is not { } reply || reply[3] != i) return null;
             codes[i] = reply[4] << 8 | reply[5];
         }
         return codes;
@@ -80,13 +92,17 @@ internal sealed class PadSession
         var display = (frame.On, frame.Brightness);
         if (_display != display || now - _lastDisplay >= KeepAliveMs)
         {
-            var reply = await _link.Ask(PadProtocol.Message(PadProtocol.Display, (byte)(frame.On ? 1 : 0), frame.Brightness)).ConfigureAwait(false);
+            var message = PadProtocol.Message(PadProtocol.Display, (byte)(frame.On ? 1 : 0), frame.Brightness);
+            var reply = await _link.Ask(message).ConfigureAwait(false);
+            // The pad reports a new session only once, so a lost answer may have been that report.
+            var lost = reply is null;
+            reply ??= await _link.Request(message).ConfigureAwait(false);
             if (reply is null) return -1;
             var first = _display is null;
             (_display, _lastDisplay) = (display, now);
             await CheckPresses(reply[5]).ConfigureAwait(false);
             // The pad gave up on us in between (for example during sleep) and may have drawn its logo over the image.
-            if (reply[4] == 1 && !first && _sent is not null)
+            if ((reply[4] == 1 || lost) && !first && _sent is not null)
             {
                 _sent = null;
                 return 0;
@@ -96,7 +112,7 @@ internal sealed class PadSession
     }
 
     /// <summary>Turns the screen off when AppKeys lets go of the pad.</summary>
-    public Task Close() => _link.Ask(PadProtocol.Message(PadProtocol.Display, 0, 0));
+    public Task Close() => _link.Request(PadProtocol.Message(PadProtocol.Display, 0, 0));
 
     private async Task<bool> SendImage(byte[] image)
     {
@@ -111,7 +127,7 @@ internal sealed class PadSession
             part.CopyTo(message.AsSpan(4));
             // Unknown until the whole image arrived, so a failure halfway leads to a full resend.
             _sent = null;
-            if (await _link.Ask(message).ConfigureAwait(false) is not { } reply) return false;
+            if (await _link.Request(message).ConfigureAwait(false) is not { } reply) return false;
             await CheckPresses(reply[3]).ConfigureAwait(false);
         }
         _sent = image;
@@ -127,7 +143,7 @@ internal sealed class PadSession
             missed = _pressCount >= 0 && _pressCount != count;
             if (_pressCount < 0) _pressCount = count;
         }
-        if (missed && await _link.Ask(PadProtocol.Message(PadProtocol.Key)).ConfigureAwait(false) is { } key) OnReceived(key);
+        if (missed && await _link.Request(PadProtocol.Message(PadProtocol.Key)).ConfigureAwait(false) is { } key) OnReceived(key);
     }
 
     private void OnReceived(byte[] message)

@@ -31,6 +31,10 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `MacroApp.cs` | `AppStep`: focuses a running app (restoring a minimized window) or starts it; failures go to `AppStep.Failed` (tray balloon) |
 | `Layers.cs` | `Layers`: the one active-layer value (1 or 2), `Set`/`Flip`, `Changed` event; not persisted, starts on layer 1 |
 | `MacroLayer.cs` | `LayerStep` (on, off, flip) and `LayerHoldOutput` (hold-mode macro with a layer-on block turns layer 2 off on release or cancel) |
+| `GMouse.cs` | Mouse service: takes over the buttons and speed of a mouse with a device profile over HID++ (host mode), hands them back on stop, pauses while G HUB runs |
+| `DeviceProfile.cs`, `DeviceMap.cs`, `DeviceFile.cs` | `DeviceCatalog`: known mice, their factory defaults and cleaning; compiles a profile into mappings (held clicks and scrolling); `.appkeys-device.json` import and export |
+| `MouseDpi.cs`, `MacroDpi.cs` | The current mouse speed and the levels it steps through; the `dpi` block and `DpiShiftOutput` (shifted speed lasts while held) |
+| `TrayApp.GMouse.cs`, `EditorForm.GMouse.cs` | Picks the mouse in use and the speeds; passes its status and pressed buttons to the editor, device file dialogs |
 | `TrayApp.Layers.cs` | Reacts to `Layers.Changed`: swaps the map, tells the editor, toasts on Layer 2 |
 | `PadScreen.cs` | Macro pad screen service: finds the pad, runs a session, pauses while Vial is open, reports status. `PadChannel.cs` is the raw HID I/O |
 | `PadState.cs`, `PadState.Draw.cs`, `PadAnimation.cs`, `PadCritter.cs` | What the pad shows and when it dims, shifts or turns off; its screens; key press effects. No I/O; the caller passes the time |
@@ -59,12 +63,12 @@ Windows tray app that remaps keyboard keys and mouse buttons per active applicat
 | `NativeMethods.cs` | All P/Invoke declarations |
 | `assets/` | `AppKeys.ico` (exe, tray, window, installer icon) and `make_icon.py`, which regenerates it from the editor logo gradient |
 
-Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges `global` map then the profile map, and calls `InputEngine.SetMap`. While Layer 2 is active the maps come from `GlobalLayer2` then the profile's `Layer2` instead (no fall-through to layer 1; unmapped keys pass through), and a layer change calls `InputEngine.SwapMap`, which keeps held triggers and running macros.
+Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe` list matches, merges the device profile, then the `global` map, then the profile map, and calls `InputEngine.SetMap`. While Layer 2 is active the maps come from `GlobalLayer2` then the profile's `Layer2` instead (no fall-through to layer 1; unmapped keys pass through; the device profile stays), and a layer change calls `InputEngine.SwapMap`, which keeps held triggers and running macros.
 
 ## Editor bridge
 
 - JS to host: `{type:"load"}`, `{type:"save", config}`, `{type:"captureKeys", on}`, `{type:"testMode", on, profile, exe}`. Host to JS: `{type:"config", config, processes}`, `{type:"mediaKey", name}`.
-- Settings (gear in the sidebar footer, `Web/js/settings.js`) holds Test and Import/Export. Test simulates a foreground app: `profile` is a profile index, or -1 to match `exe` against profile exe lists (no match means Global only). Leaving Settings stops testing.
+- Settings (gear in the sidebar footer, `Web/js/settings.js`) has the tabs General, Devices, Import and export, and Troubleshooting (Test, haptic bench, Logitech probe). Test simulates a foreground app: `profile` is a profile index, or -1 to match `exe` against profile exe lists (no match means Global only). Leaving the tab stops testing.
 - WebView2 never delivers browser and media keys (VK 0xA6 to 0xB3) to the page. While a capture is active the hook swallows them and posts `mediaKey` with the `Keys` name.
 - Profiles carry host-owned `id` and `modified` (and `globalModified` on the config). The UI sends them back unchanged; after each save the host replies `{type:"stamps", globalModified, profiles:[{id, modified}]}` by index. Never set these in JS.
 - Exchange: JS `exportProfiles {scope: "all"|"global"|profileId}`, `importProfiles`, `applyImport {keys}`, `cancelImport`. Host `importPreview {file, items}`, `exchangeDone {message}`, `exchangeError {message}`. Import keys are `"global"` or a profile id. Every applied import first copies `profiles.json` to `profiles.backup.json`.
@@ -72,6 +76,7 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - Layer 2: `profile.layer2` and `config.globalLayer2` use the same row format as `map` and `global` (optional; older files lack them). JS to host `{type:"setLayer", layer}`; host to JS `{type:"layer", layer}` (also `layer` in the `config` message). The `layer` block (`value` is `on|off|flip`) is not allowed in ring slots; a hold-mode macro with an `on` block is momentary, and Toggle mode is not offered for macros with a layer block. Export/import carries `layer2` per profile and in `global`.
 - A mapping `from` value prefixed with `DoubleTap:` is a keyboard-only double-tap trigger. It requires two complete keydown/keyup cycles with matching modifiers; the global `doubleTapWindow` setting controls the gap. Mouse, wheel, HID, volume and media/browser inputs are not valid double-tap triggers.
 - Macro pad: `config.pad` `{enabled, brightness, timeoutSeconds, options}` with `options` `{showKey, showAction, showProfile, alerts, animation: none|ripple|burst|slide|sparkle|critter|random, idle: status|keys|clock|battery|critter|cycle|blank, cycle1, cycle2, cycle3, cycleSeconds}` (the cycle screens can be any idle screen except cycle and blank). The same for every profile, and not exported. Host to JS `{type:"padStatus", state: off|missing|firmware|paused|connected, name}`. Keep the defaults in `cards/pad.js` in sync with `PadConfig.cs`.
+- Device profiles: `config.devices` `[{model, name, enabled, builtIn, dpi: {levels, start}, defaultDpi, buttons: [{number, trigger, label, default, action}]}]`, one per mouse and the same in every app. `action` null means `default`; both are `{type: tap|click|wheel|dpi, value, amount?}`. Buttons send shared keys (F13 to F24) so app profiles work with any device; `ChainResolver` makes a button that sends F13 run what F13 does. Not part of the profile export: JS `exportDevice {device}`, `importDevice`; host `devicePreview {file, device}`, and the page applies it. `profile.dpi` `{levels, start}` is optional (exported; null uses the device). The `dpi` block has `value` `next|up|down|set|shift` and `amount` as the speed for `set` and `shift`; it always runs once per press and is not allowed in ring slots. Triggers `G3` to `G20` use codes above 0xFF, and reach a capture as `mediaKey`. Host to JS `{type:"gmouseStatus", state: off|missing|ghub|connected, name}` (name is the model) and `{type:"mouseButton", name}` while the editor is active. Keep `cards/dpi.js` in sync with `MouseDpi.cs`.
 - The UI autosaves (debounced) and the host writes `profiles.json`; the file watcher then reloads the engine.
 - Key names written by the UI must parse with `KeyParser` (`System.Windows.Forms.Keys` names plus aliases like `Ctrl`, `LCtrl`, `XButton1`). Update `NAMED_CODES` in `Web/js/keys.js` and the aliases in `KeyParser.cs` together.
 
@@ -83,10 +88,11 @@ Flow: foreground change -> `TrayApp.Apply()` picks the first profile whose `exe`
 - Remaps are suspended while the editor window is active (`TrayApp._editorActive`) so key capture sees raw input.
 - Text blocks send one character at a time with a pause (`TextStep.PaceMs`). Batched or fast Unicode input made Notepad repeat the next character; keep the pacing.
 - `PadProtocol` must match `keymaps/vial/screen.h` in jsmilie/Ladispad. Every program with the raw HID interface open receives every answer, so never talk to the pad while Vial is running.
+- `GMouse` never writes the G604's memory. Host mode, silenced buttons and speed are lost when the mouse is switched off, so they are repeated on a timer and on reconnect events. HID++ root answers do not name the feature asked for, so another program's answer can be mistaken for ours; feature indexes are asked twice.
 - On the pad, only real activity may reset the idle timer. If redraws did, the OLED would never turn off and would burn in.
-- Everything runs on the UI thread (hooks, WinEvent, timers); `FileSystemWatcher` callbacks must marshal back.
+- Everything runs on the UI thread (hooks, WinEvent, timers); `FileSystemWatcher` callbacks must marshal back. Capture the way back with `UiThread.Context()`, not `SynchronizationContext.Current`, which is not the WinForms one yet while `TrayApp` starts.
 - JS modules need HTTP(S), not `file://`. `start()` is called only at the end of `Web/js/main.js`.
-- Not supported: remapping in elevated windows (app must run elevated), mouse wheel outputs, hardware features (DPI, RGB, onboard memory).
+- Not supported: remapping in elevated windows (app must run elevated), mouse wheel outputs, hardware features (RGB, onboard memory, DPI other than the G604).
 
 ## Conventions
 

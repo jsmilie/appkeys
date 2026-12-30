@@ -23,7 +23,7 @@ internal sealed partial class MxMaster : IDisposable
     private const int ResumeSettleMs = 3000;
 
     private TaskCompletionSource _nudge = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+    private readonly SynchronizationContext _ui = UiThread.Context();
     private readonly Action<int, bool> _changed;
     private readonly HashSet<int> _down = [];
     private readonly SwipeDetector _swipe = new();

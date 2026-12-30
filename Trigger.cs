@@ -33,8 +33,15 @@ internal static class ModKeys
     /// <summary>More MX Master 4 controls that only reach us over HID++ (see MxMaster).</summary>
     public const int MxRed = 0x9C, MxButton1 = 0x9D, MxButton2 = 0x9E, ThumbWheelLeft = 0x9F, ThumbWheelRight = 0xE8;
 
+    // Past the range of real keys, so nothing Windows reports can be mistaken for a G button.
+    private const int GBase = 0x100, GFirst = 3, GLast = 20;
+    /// <summary>A G button of a Logitech mouse, which only reaches us over HID++ (see GMouse).</summary>
+    public static int GButton(int number) => GBase + number;
+    public static IEnumerable<int> GButtons => Enumerable.Range(GBase + GFirst, GLast - GFirst + 1);
+
     public static string KeyName(int vk) => vk switch
     {
+        >= GBase + GFirst and <= GBase + GLast => $"G{vk - GBase}",
         ActionsRing => "ActionsRing",
         MxRed => "MxRed",
         MxButton1 => "MxButton1",

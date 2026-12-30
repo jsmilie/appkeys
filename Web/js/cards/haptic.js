@@ -16,7 +16,7 @@ export function hapticCard() {
   slider.addEventListener("change", () => send({ type: "haptic", waveform: -1, level }));
   return el("section", { class: "card" },
     el("div", { class: "card-head" }, el("div", { class: "card-title" }, "Haptic test bench")),
-    el("p", { class: "test-note" }, "Feel the MX Master 4 haptic motor. Pick an intensity, then press a waveform to play it. Settings here are not saved and do not change the ring or any remap. Needs the MX Master 4 controls switch above turned on."),
+    el("p", { class: "test-note" }, "Feel the MX Master 4 haptic motor. Pick an intensity, then press a waveform to play it. Settings here are not saved and do not change the ring or any remap. Needs the MX Master 4 controls turned on in the Devices tab."),
     el("label", { class: "check-row", for: "haptic-level" }, "Intensity", slider, readout),
     el("div", { class: "test-actions" },
       ...WAVEFORM_NAMES.map((name, waveform) =>

@@ -1,7 +1,7 @@
 import { scheduleSave } from "../bridge.js";
 import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
-import { canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap, triggerKey } from "../keys.js";
+import { MOUSE_LABELS, canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap, triggerKey } from "../keys.js";
 import { render } from "../render.js";
 import { currentMap, state } from "../state.js";
 import { keycaps } from "./keycaps.js";
@@ -73,7 +73,9 @@ function captureButton(entry, duplicate, index) {
     }, label));
   }
   const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
-  const picker = el("div", { class: "trigger-picker" }, btn, gesture);
+  // Double tap works for keyboard keys only; the choice stays visible where it is already set so it can be undone.
+  const keyboard = isDoubleTap(entry.from) || !MOUSE_LABELS[entry.from?.split("+").pop()];
+  const picker = el("div", { class: "trigger-picker" }, btn, keyboard ? gesture : null);
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     if (pinned?.entry !== entry) pinned = { entry, from: entry.from };

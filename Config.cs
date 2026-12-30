@@ -15,6 +15,8 @@ internal sealed class Profile
     public Dictionary<string, MacroDef> Layer2 { get; set; } = [];
     /// <summary>Overrides of the global Action Ring by position. Positions not listed show the global slot.</summary>
     public List<RingSlot> Ring { get; set; } = [];
+    /// <summary>Mouse speeds of this profile; null uses the ones from the device profile.</summary>
+    public DpiSetup? Dpi { get; set; }
     /// <summary>Legacy fields, read only to migrate old files into Macros on load.</summary>
     public Dictionary<string, string> Map { get; set; } = [];
     public Dictionary<string, string> Types { get; set; } = [];
@@ -37,6 +39,10 @@ internal sealed class Config
     public int DoubleTapWindow { get; set; } = InputEngine.DefaultDoubleTapWindow;
     public RingConfig Ring { get; set; } = new();
     public PadConfig Pad { get; set; } = new();
+    /// <summary>What the buttons and speeds of each mouse do in every app; see DeviceCatalog.</summary>
+    public List<DeviceProfile> Devices { get; set; } = [];
+    /// <summary>Legacy, read only to migrate old files into Devices on load.</summary>
+    public GMouseConfig? Mouse { get; set; }
     /// <summary>Todo markdown file chosen in Settings. Empty means %AppData%\AppKeys\todo.md.</summary>
     public string TodoPath { get; set; } = "";
     public Dictionary<string, string> Global { get; set; } = [];

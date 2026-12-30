@@ -14,6 +14,11 @@ export const state = {
   foreground: null,
   battery: [],
   pad: { state: "off", name: "" },
+  gmouse: { state: "off", name: "" },
+  settingsTab: "general",
+  device: null,
+  deviceRevert: false,
+  devicePreview: null,
   test: { on: false, target: "global", rows: [] },
   ring: { open: false, sel: "global", slot: 0, expanded: new Set(), picker: false, pickWidget: false, pickState: null, actionChild: null, folder: null, child: null },
 };

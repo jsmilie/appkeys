@@ -9,7 +9,8 @@ const GROUPS = [
     ["VolumeUp", "Volume up"], ["VolumeDown", "Volume down"], ["VolumeMute", "Volume mute"]]],
   ["Launch", [["LaunchMail", "Mail"], ["SelectMedia", "Media player"], ["LaunchApplication1", "My Computer"], ["LaunchApplication2", "Calculator"]]],
   ["Logitech", [["ActionsRing", "Actions Ring button"], ["MxRed", "MX Red"], ["MxButton1", "MX button1"], ["MxButton2", "MX button2"],
-    ["ThumbWheelLeft", "Thumb wheel left"], ["ThumbWheelRight", "Thumb wheel right"]]],
+    ["ThumbWheelLeft", "Thumb wheel left"], ["ThumbWheelRight", "Thumb wheel right"],
+    ...Array.from({ length: 8 }, (_, i) => [`G${i + 4}`, `G${i + 4}`])]],
   ["Other", [["Sleep", "Sleep"], ["Apps", "Menu key"], ["PrintScreen", "Print Screen"], ["Pause", "Pause"], ["Help", "Help"]]],
 ];
 

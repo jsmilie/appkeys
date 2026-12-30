@@ -33,6 +33,7 @@ internal sealed class ImportPlan
                 ExePaths = ExchangeFormat.ResolvePaths(exes, raw.ExePaths),
                 Macros = Clean(raw.Macros),
                 Layer2 = Clean(raw.Layer2),
+                Dpi = raw.Dpi?.Clean(),
             };
             if (!seen.Add(profile.Id)) continue;
             _profiles.Add(profile);
@@ -90,5 +91,5 @@ internal sealed class ImportPlan
 
     // Icon paths differ between machines, so they do not count as a content difference.
     private static bool Same(Profile a, Profile b) =>
-        JsonSerializer.Serialize(new { a.Name, a.Exe, a.Macros, a.Layer2 }) == JsonSerializer.Serialize(new { b.Name, b.Exe, b.Macros, b.Layer2 });
+        JsonSerializer.Serialize(new { a.Name, a.Exe, a.Macros, a.Layer2, a.Dpi }) == JsonSerializer.Serialize(new { b.Name, b.Exe, b.Macros, b.Layer2, b.Dpi });
 }

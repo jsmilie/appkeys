@@ -27,7 +27,7 @@ internal sealed partial class InputEngine : IDisposable
     private readonly Dictionary<int, Active> _held = [];
     private readonly Dictionary<int, PendingTap> _pending = [];
     private readonly BurstFilter _burst = new();
-    private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+    private readonly SynchronizationContext _ui = UiThread.Context();
     private readonly ModifierState _mods = new();
     private Dictionary<Trigger, Output> _map = [];
     private nint _kbHook;

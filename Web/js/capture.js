@@ -1,10 +1,10 @@
 import { el } from "./dom.js";
 import { bridge, send } from "./bridge.js";
-import { MODIFIER_CODES, canonicalTrigger, keyName } from "./keys.js";
+import { MODIFIER_CODES, MOUSE_LABELS, canonicalTrigger, keyName } from "./keys.js";
 
 export function startCapture(button, kind, onDone, onCancel, onMouse) {
   button.className = "capture capturing";
-  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a keyboard key…" : onMouse ? "Key, click or scroll (left click cancels)" : "Press a key (left click cancels)"));
+  button.replaceChildren(el("span", {}, kind === "trigger" ? "Hold modifiers, press a key, mouse button or scroll…" : onMouse ? "Key, click or scroll (left click cancels)" : "Press a key (left click cancels)"));
 
   let pendingModifier = null;
   let lastModifier = null;
@@ -28,7 +28,9 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
   let winHeld = false;
   const onHostMessage = (e) => {
     if (e.data.type === "mediaKey") {
-      if (kind !== "trigger") done([...(kind === "trigger" ? liveMods : []), e.data.name].join("+"));
+      // Media keys cannot be triggers, but mouse buttons that only the host can see arrive the same way and can.
+      if (kind !== "trigger") done(e.data.name);
+      else if (MOUSE_LABELS[e.data.name]) done([...liveMods, e.data.name].join("+"));
     }
     if (e.data.type === "winKey") {
       winHeld = e.data.down;
@@ -78,7 +80,6 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
   function onMouseDown(e) {
     if (e.button === 0) return cancel();
     e.preventDefault();
-    if (kind === "trigger") return;
     if (kind === "output") {
       const button = { 1: "MButton", 2: "Right", 3: "XButton1", 4: "XButton2" }[e.button];
       if (onMouse && button) { stop(); onMouse({ type: "click", value: button }); }
@@ -95,7 +96,7 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
     const delta = horizontal ? e.deltaX : e.deltaY;
     if (delta === 0) return;
     const direction = horizontal ? (delta > 0 ? "right" : "left") : (delta > 0 ? "down" : "up");
-    if (kind === "trigger") return;
+    if (kind === "trigger") return done([...heldMods(e), "Wheel" + direction[0].toUpperCase() + direction.slice(1)].join("+"));
     stop();
     onMouse({ type: "wheel", value: direction });
   }

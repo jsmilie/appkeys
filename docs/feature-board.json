@@ -2059,6 +2059,47 @@
         }
       ],
       "branch": "feat/ladispad-screen"
+    },
+    {
+      "id": "932f1b7b-9a11-4b7b-ac34-b364d0af2d43",
+      "title": "Logitech G604 without G HUB",
+      "status": "in-progress",
+      "spec": "Goal: use the G604 with AppKeys alone, without installing Logitech G HUB.\n\nAgreed:\n- Taken over live, like the MX Master 4. Nothing is written to the mouse's memory, and the mouse goes back to its own settings when AppKeys closes.\n- G4 to G11 work as triggers by name. Left and right click are never taken over.\n- Off by default, one switch in Settings. Paused while G HUB runs.\n- DPI per app profile, with a default in the device profile. Actions: shift (while held), next speed (back to the lowest after the highest), up, down and set.\n- Import of G HUB profiles that finds the data by itself.\n- Settings page split into General, Devices, Import and export, Troubleshooting.\n- Device profile per mouse in Settings, Devices: each button sends a shared F-key (or click, scroll, speed or any key), app profiles only use the F-keys. The pressed button is highlighted. Import, export and revert to default. Later: save to the mouse, and the MX Master 4.\n- A generic mouse picture with a button layout per model.\n\nOut of scope: MX Master 4 changes, G-Shift.",
+      "plan": [
+        {
+          "text": "G buttons as triggers and a switch in Settings",
+          "done": true
+        },
+        {
+          "text": "DPI per profile and the Mouse speed block",
+          "done": true
+        },
+        {
+          "text": "Verify each G button, sleep and reconnect in the installed app",
+          "done": false
+        },
+        {
+          "text": "Split the Settings page into sections",
+          "done": true
+        },
+          {
+          "text": "Device profiles with import, export and revert",
+          "done": true
+        },
+          {
+          "text": "Save a device profile to the mouse, with backup and restore",
+          "done": false
+        },
+        {
+          "text": "Import G HUB profiles",
+          "done": false
+        },
+        {
+          "text": "Generic mouse picture with button layouts",
+          "done": false
+        }
+      ],
+      "branch": "feat/g604"
     }
   ]
 }
