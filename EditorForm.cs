@@ -143,6 +143,7 @@ internal sealed partial class EditorForm : Form
                     Post(new { type = "config", config = ConfigMapper.ToDto(config), processes = ExeCatalog.RunningProcesses(), version = AppVersion.Text, todoDefault = TodoStore.DefaultPath, layer = Layers.Active });
                                         PostBattery(BatteryMonitor.Mice);
                     PostPad(PadScreen.Status);
+                    PostPadLayout();
                     PostGMouse(GMouse.Status);
                                         BatteryMonitor.Current?.Refresh();
                     break;
@@ -204,6 +205,9 @@ internal sealed partial class EditorForm : Form
                         var stamps = incoming.Profiles.Select(p => new { p.Id, p.Modified });
                         Post(new { type = "stamps", revision, globalModified = incoming.GlobalModified, profiles = stamps });
                     }
+                    break;
+                case "pad":
+                    HandlePad(doc.RootElement);
                     break;
                 case "exportDevice":
                     ExportDevice(doc.RootElement.GetProperty("device"));

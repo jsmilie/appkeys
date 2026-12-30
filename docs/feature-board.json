@@ -2121,6 +2121,31 @@
                      }
                  ],
         "branch":  "feat/press-to-find"
+    },
+    {
+        "id":  "5d5c9b29-3dfb-444b-ac59-a8c3be88922e",
+        "title":  "Change the Ladispad's keys in AppKeys",
+        "status":  "review",
+        "spec":  "Goal: set what the Ladispad's keys and dials send from Settings, Devices instead of Vial.\n\nAgreed:\n- A picture of the pad. Click a key or dial, or press it on the pad, and choose what it sends. Dials have press, turn left and turn right.\n- Saved on the pad itself. AppKeys keeps a copy, and when a pad differs from it (a new controller) asks whether to restore the copy or keep what is on the pad.\n- The pad's screen options move to this page. Export, import and revert to default.\n- Paused while Vial is open. What only Vial can set shows as Set in Vial and is left alone.\n\nOut of scope: the second pad layer, Vial macros, tap dance and combos, other Vial keyboards.",
+        "plan":  [
+                     {
+                         "text":  "Read and write the layout, with a saved copy",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Ladispad page with the picture and the screen options",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Restore offer, export, import and revert",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Check with the pad in the installed app",
+                         "done":  true
+                     }
+                 ],
+        "branch":  "feat/ladispad-device"
     }
   ]
 }

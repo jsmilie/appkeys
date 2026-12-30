@@ -37,22 +37,8 @@ internal static class PadProtocol
         return message;
     }
 
-    /// <summary>VIA's own command: the keycode a key sends on a layer.</summary>
-    public const byte ViaGetKeycode = 0x04;
-
-    /// <summary>Keycodes of the pad's keys, which come before the knobs in its single row; null when the pad does not tell.</summary>
-    public static async Task<int[]?> ReadKeys(IPadLink link, byte[] hello)
-    {
-        var codes = new int[Math.Max(hello[7] - hello[8], 0)];
-        for (var i = 0; i < codes.Length; i++)
-        {
-            var message = new byte[MessageBytes];
-            (message[0], message[3]) = (ViaGetKeycode, (byte)i);
-            if (await link.Request(message).ConfigureAwait(false) is not { } reply || reply[3] != i) return null;
-            codes[i] = reply[4] << 8 | reply[5];
-        }
-        return codes;
-    }
+    /// <summary>Vial's command to read a dial. Its answer holds keycodes from the first byte on, instead of repeating the command.</summary>
+    public const byte Vial = 0xFE, VialGetDial = 3;
 
     /// <summary>True when the answer to Hello describes a pad this version can draw on.</summary>
     public static bool Supported(byte[]? hello) =>

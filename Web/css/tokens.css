@@ -155,6 +155,11 @@
   --compact-slot: 40px;
   --compact-ring-limit: 240px;
 
+  /* Macro pad picture */
+  --pad-key: 74px;
+  --pad-key-h: 60px;
+  --pad-oled-h: 34px;
+
   /* Test log columns */
   --trace-cols: 96px 56px 150px 48px 84px 1fr;
 

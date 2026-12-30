@@ -26,18 +26,23 @@ internal sealed partial class EditorForm
     private void ExportDevice(JsonElement element)
     {
         if (element.Deserialize<DeviceProfile>(Json) is not { } raw || DeviceCatalog.Clean(raw) is not { } device) return;
+        SaveDeviceFile(device.Name, DeviceFile.Write(device));
+    }
+
+    private void SaveDeviceFile(string name, string text)
+    {
         var invalid = Path.GetInvalidFileNameChars();
         using var dialog = new SaveFileDialog
         {
             Filter = DeviceFile.DialogFilter,
             Title = "Export device profile",
-            FileName = new string([.. device.Name.Select(c => invalid.Contains(c) ? '_' : c)]) + DeviceFile.Extension,
+            FileName = new string([.. name.Select(c => invalid.Contains(c) ? '_' : c)]) + DeviceFile.Extension,
             OverwritePrompt = true,
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try
         {
-            File.WriteAllText(dialog.FileName, DeviceFile.Write(device));
+            File.WriteAllText(dialog.FileName, text);
             Post(new { type = "exchangeDone", message = $"Exported to {Path.GetFileName(dialog.FileName)}" });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -52,8 +57,10 @@ internal sealed partial class EditorForm
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try
         {
-            var device = DeviceFile.Read(File.ReadAllText(dialog.FileName));
-            Post(new { type = "devicePreview", file = Path.GetFileName(dialog.FileName), device });
+            var text = File.ReadAllText(dialog.FileName);
+            var file = Path.GetFileName(dialog.FileName);
+            if (DeviceFile.ReadPad(text) is { } pad) Post(new { type = "padPreview", file, pad });
+            else Post(new { type = "devicePreview", file, device = DeviceFile.Read(text) });
         }
         catch (Exception ex) when (ex is ExchangeException or IOException or UnauthorizedAccessException)
         {

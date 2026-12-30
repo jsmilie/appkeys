@@ -70,6 +70,8 @@ internal sealed class PadChannel : IPadLink, IDisposable
     {
         lock (_lock)
         {
+            if (_pending is not null && _asked[0] == PadProtocol.Vial && _asked[1] == PadProtocol.VialGetDial)
+                return message[0] != PadProtocol.Command && _pending.TrySetResult(message);
             if (_pending is null || message[1] != _asked[1] || (message[0] != _asked[0] && message[0] != 0xFF)) return false;
             // A late answer to the previous part of the image.
             if (message[0] == PadProtocol.Command && message[1] == PadProtocol.Chunk && message[2] != _asked[2]) return true;
