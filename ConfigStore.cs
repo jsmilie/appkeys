@@ -27,6 +27,7 @@ internal sealed class ConfigStore
             using (var stream = File.OpenRead(Path_))
                 config = JsonSerializer.Deserialize<Config>(stream, Options) ?? new Config();
             MacroMigration.Apply(config);
+            DeviceCatalog.Migrate(config);
             if (ConfigStamp.Fill(config, File.GetLastWriteTimeUtc(Path_))) Save(config);
             return config;
         }

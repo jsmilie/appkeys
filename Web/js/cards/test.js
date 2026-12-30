@@ -54,7 +54,7 @@ export function testCard(rerender) {
       el("div", { class: "card-hint" }, on ? "Logging while this window is focused" : "Off. Nothing is logged")),
     el("p", { class: "test-note" },
       on
-        ? "Logging is on. Remaps for the simulated app are live in this window, and every key and mouse event is shown below. The log is never saved. Testing stops when you leave Settings."
+        ? "Logging is on. Remaps for the simulated app are live in this window, and every key and mouse event is shown below. The log is never saved. Testing stops when you leave this tab."
         : "Pick the app to simulate, then start testing to see each key and mouse event, which remap matched, and what was sent. Typed keys are shown, so the log is kept in memory only and cleared when this window closes."),
     el("div", { class: "test-actions" }, targetSelect(rerender), refresh),
     el("div", { class: "test-actions" }, toggle, clear),

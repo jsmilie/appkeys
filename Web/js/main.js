@@ -2,6 +2,7 @@ import { bridge, confirmSave, scheduleSave, send } from "./bridge.js";
 import { addExe } from "./cards/apps.js";
 import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
+import { receiveDevicePreview, receiveGMouse, receiveMouseButton } from "./cards/devices.js";
 import { receivePad } from "./cards/pad.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
@@ -21,6 +22,18 @@ const SAMPLE = {
   actionsRing: true,
   thumbSensitivity: 5,
   doubleTapWindow: 250,
+  devices: [{
+    model: "G604", name: "Logitech G604", enabled: true, builtIn: true,
+    dpi: { levels: [800, 1600], start: 1600 }, defaultDpi: { levels: [400, 800, 1600, 3200], start: 1600 },
+    buttons: [
+      { number: 4, trigger: "G4", label: "G4", default: { type: "dpi", value: "shift", amount: 800 }, action: { type: "tap", value: "F15" } },
+      { number: 5, trigger: "G5", label: "G5", default: { type: "click", value: "XButton1" }, action: { type: "tap", value: "F14" } },
+      { number: 6, trigger: "G6", label: "G6", default: { type: "click", value: "XButton2" }, action: { type: "tap", value: "F13" } },
+      { number: 7, trigger: "G7", label: "G7", default: { type: "tap", value: "3" }, action: { type: "tap", value: "F18" } },
+      { number: 12, trigger: "G12", label: "Wheel left (G12)", default: { type: "wheel", value: "left" }, action: null },
+      { number: 13, trigger: "G13", label: "Wheel right (G13)", default: { type: "wheel", value: "right" }, action: null },
+    ],
+  }],
   global: [tap("CapsLock", "Escape"), { from: "MxRed", macro: { mode: "once", actions: [{ type: "ring", value: "ring" }] } }],
   ring: {
     layout: "circle", points: [],
@@ -31,7 +44,7 @@ const SAMPLE = {
     ],
   },
   profiles: [
-    { id: "p1", modified: "2026-02-01T09:00:00Z", name: "Browser", exe: ["chrome.exe", "msedge.exe"], ring: [{ pos: 1, label: "New tab", icon: "plus", macro: { mode: "once", actions: [{ type: "tap", value: "Ctrl+T" }] } }, { pos: 3, blank: true, label: "", icon: "", macro: null }], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W")] },
+    { id: "p1", modified: "2026-02-01T09:00:00Z", name: "Browser", exe: ["chrome.exe", "msedge.exe"], ring: [{ pos: 1, label: "New tab", icon: "plus", macro: { mode: "once", actions: [{ type: "tap", value: "Ctrl+T" }] } }, { pos: 3, blank: true, label: "", icon: "", macro: null }], map: [tap("XButton1", "Ctrl+Shift+Tab"), tap("XButton2", "Ctrl+Tab"), tap("MButton", "Ctrl+W"), { from: "G10", macro: { mode: "once", actions: [{ type: "dpi", value: "shift", amount: 800 }] } }] },
     {
       id: "p2", modified: "2026-03-10T17:45:00Z", name: "Notepad", exe: ["notepad.exe"],
       map: [{ from: "Ctrl+Shift+P", macro: { mode: "once", actions: [{ type: "text", value: "hello my dude" }, { type: "tap", value: "Enter" }, { type: "click", value: "Left" }, { type: "wheel", value: "down", amount: 3 }] } }],
@@ -84,6 +97,12 @@ if (bridge) {
       renderForegroundStatus();
     } else if (e.data.type === "padStatus") {
       receivePad(e.data);
+    } else if (e.data.type === "gmouseStatus") {
+      receiveGMouse(e.data);
+    } else if (e.data.type === "mouseButton") {
+      receiveMouseButton(e.data.name);
+    } else if (e.data.type === "devicePreview") {
+      receiveDevicePreview(e.data, render);
     } else if (e.data.type === "battery") {
       state.battery = e.data.mice;
       renderBattery();
@@ -116,6 +135,7 @@ function start() {
     state.config = structuredClone(SAMPLE);
     state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"].map((exe) => ({ exe, label: exe }));
     state.pad = { state: "connected", name: "LadisPad" };
+    state.gmouse = { state: "connected", name: "G604" };
     state.battery = [{ name: "MX Master 4", percent: 12, charging: false }, { name: "Bluetooth Mouse", percent: 64, charging: false }];
     renderBattery();
     render();

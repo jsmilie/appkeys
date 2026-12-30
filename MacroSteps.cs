@@ -171,6 +171,10 @@ internal static class MacroCompiler
                     if (!LayerActions.IsKnown(a.Value)) return null;
                     step = new LayerStep(a.Value, after);
                     break;
+                case MacroTypes.Dpi:
+                    if (!DpiActions.IsKnown(a.Value)) return null;
+                    step = new DpiStep(a.Value, a.Amount, after);
+                    break;
                 default:
                     return null;
             }
@@ -186,6 +190,12 @@ internal static class MacroCompiler
         {
             var once = new MacroOutput(steps, MacroTypes.Once);
             return def.Mode == MacroTypes.Hold && steps.Any(s => s is LayerStep { Action: LayerActions.On }) ? new LayerHoldOutput(once) : once;
+        }
+        // DPI blocks run once per press too; a shift block then lasts until the release.
+        if (steps.Any(s => s is DpiStep))
+        {
+            var once = new MacroOutput(steps, MacroTypes.Once);
+            return steps.Any(s => s is DpiStep { Action: DpiActions.Shift }) ? new DpiShiftOutput(once) : once;
         }
         // The ring opens once per press; a looping mode would toggle it open and closed on every pass.
         var mode = steps.Any(s => s is RingStep) ? MacroTypes.Once : def.Mode;

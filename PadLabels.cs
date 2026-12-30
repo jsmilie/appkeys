@@ -56,6 +56,7 @@ internal static class PadLabels
         MacroTypes.Click => $"{action.Value} click",
         MacroTypes.Wheel => $"Wheel {action.Value}",
         MacroTypes.Layer => action.Value switch { LayerActions.On => "Layer 2", LayerActions.Off => "Layer 1", _ => "Layer" },
+        MacroTypes.Dpi => DpiActions.Label(action.Value, action.Amount),
         MacroTypes.Widget => action.Value == RingWidgets.RingLook ? "Look" : action.Value,
         _ => action.Type,
     };

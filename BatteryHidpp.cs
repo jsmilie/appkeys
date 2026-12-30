@@ -53,7 +53,7 @@ internal static class BatteryHidpp
         return new BatteryInfo($"{info.Path}#{device}", text, percent, report[6] is 1 or 2 or 3 or 4);
     }
 
-    private static async Task<(int Type, string Text)?> NameOf(HidppChannel channel, byte device)
+    internal static async Task<(int Type, string Text)?> NameOf(HidppChannel channel, byte device)
     {
         if (await MxMaster.FeatureIndex(channel, device, DeviceName).ConfigureAwait(false) is not { } feature) return null;
         var count = (int)((await channel.Request(device, feature, 0).ConfigureAwait(false))?[4] ?? 0);

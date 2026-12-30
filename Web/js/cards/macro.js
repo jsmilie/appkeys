@@ -6,6 +6,7 @@ import { render } from "../render.js";
 import { openRingEditor } from "../ring/editor.js";
 import { state } from "../state.js";
 import { appValue } from "./appblock.js";
+import { dpiValue } from "./dpiblock.js";
 import { hapticValue } from "./hapticblock.js";
 import { indicatorValue, syncIndicator } from "./indicatorblock.js";
 import { keycaps } from "./keycaps.js";
@@ -15,8 +16,8 @@ import { isWheelTrigger, sensitivityRow } from "./sensitivity.js";
 import { wheelValue } from "./wheel.js";
 import { widgetValue } from "./widgetblock.js";
 
-const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"], ["layer", "Switch layer"]];
-const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring", layer: "Layer 2", indicator: "Label" };
+const BLOCKS = [["tap", "Tap key"], ["down", "Hold key"], ["up", "Release key"], ["text", "Type text"], ["delay", "Wait"], ["click", "Mouse click"], ["wheel", "Mouse wheel"], ["app", "Run or focus app"], ["haptic", "Haptic pulse"], ["widget", "Run widget"], ["ring", "Show action ring"], ["layer", "Switch layer"], ["dpi", "Mouse speed (DPI)"]];
+const LABELS = { tap: "Tap", down: "Hold", up: "Release", text: "Type", delay: "Wait", click: "Click", wheel: "Wheel", app: "App", haptic: "Haptic", widget: "Widget", ring: "Ring", layer: "Layer 2", dpi: "DPI", indicator: "Label" };
 const MODES = [["once", "Run once"], ["hold", "Repeat while held"], ["toggle", "Toggle on or off"]];
 // A layer block runs once per press, so Hold means "layer on while held" and Toggle does not apply.
 const LAYER_MODES = [["once", "Run once"], ["hold", "Momentary (while held)"]];
@@ -37,7 +38,7 @@ export function macroCell(m, index, opts = {}) {
   const chips = macro.actions.map((a, i) => chip(macro, a, i, index, change));
   const add = el("select", { class: "type-select add-block", "aria-label": "Add block" },
     el("option", { value: "" }, "+ Add block"),
-    ...BLOCKS.filter(([value]) => !(opts.slot && (value === "ring" || value === "layer"))).map(([value, label]) => el("option", { value }, label)));
+    ...BLOCKS.filter(([value]) => !(opts.slot && (value === "ring" || value === "layer" || value === "dpi"))).map(([value, label]) => el("option", { value }, label)));
   add.addEventListener("change", () => {
     if (!add.value) return;
     macro.actions.push(newBlock(add.value));
@@ -64,6 +65,13 @@ export function macroCell(m, index, opts = {}) {
     mode.disabled = true;
   }
 
+  // Speed changes happen once per press. With a layer block, "while held" still makes sense for the layer.
+  if (macro.actions.some((a) => a.type === "dpi") && !hasLayer) {
+    macro.mode = "once";
+    mode.value = "once";
+    mode.disabled = true;
+  }
+
   return el("div", { class: "macro", "data-index": String(index) },
     el("div", { class: "blocks" }, ...chips),
     el("div", { class: "macro-foot" }, add, ...clipButtons(macro, opts.slot), opts.slot ? null : mode),
@@ -71,7 +79,7 @@ export function macroCell(m, index, opts = {}) {
 }
 
 function newBlock(type) {
-  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic", layer: "on" };
+  const defaults = { delay: "100", click: CLICK_BUTTONS[0][0], wheel: "down", ring: "ring", haptic: "1", widget: "mic", layer: "on", dpi: "next" };
   return { type, value: defaults[type] ?? "" };
 }
 
@@ -132,6 +140,7 @@ function value(a, index, macro) {
   if (a.type === "app") return appValue(a, render);
   if (a.type === "haptic") return hapticValue(a);
   if (a.type === "widget") return widgetValue(a);
+  if (a.type === "dpi") return dpiValue(a, render);
   if (a.type === "layer") {
     const select = el("select", { class: "chip-input", "aria-label": "Layer 2 action" },
       ...LAYER_ACTIONS.map(([v, label]) => el("option", { value: v, ...(v === a.value ? { selected: "" } : {}) }, label)));

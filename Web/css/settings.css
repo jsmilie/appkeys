@@ -5,3 +5,22 @@
 .pad-card .card-head, .pad-card .test-note { margin: 0; }
 .pad-label { min-width: var(--sz-120); }
 .pad-card .range { flex: 0 1 var(--input-min); }
+.dpi-chip.active { background: var(--accent-soft); border-color: var(--accent-line); }
+.chip .dpi-level { display: inline; width: auto; height: auto; color: var(--text); font: inherit; }
+.chip .dpi-level:hover { background: transparent; color: var(--accent-2); }
+.pad-card .test-actions { margin: 0; }
+.pad-card p { margin: 0; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin: var(--sp-14) 0 var(--sp-20); padding-bottom: var(--sp-10); border-bottom: var(--bw) solid var(--line); }
+.tab { padding: var(--sp-7) var(--sp-14); border: var(--bw) solid transparent; border-radius: var(--r-8); background: transparent; color: var(--muted); font: inherit; font-weight: var(--fw-550); cursor: pointer; }
+.tab:hover { color: var(--text); background: var(--overlay-1); }
+.tab.active { color: var(--text); background: var(--accent-soft); border-color: var(--accent-line); }
+.tab:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.device-card { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); }
+.device-back { margin-bottom: var(--sp-14); }
+.device-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--select-max), 1fr)); gap: var(--sp-4) var(--sp-22); }
+.device-button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-10); padding: var(--sp-5) var(--sp-8); border: var(--bw) solid transparent; border-radius: var(--r-8); font-size: var(--fs-13); }
+.device-button.hit { background: var(--accent-soft); border-color: var(--accent); }
+.device-action { display: flex; align-items: center; gap: var(--sp-6); }
+.device-action .capture { min-height: 0; font-size: var(--fs-13); }

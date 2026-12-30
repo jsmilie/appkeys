@@ -15,6 +15,11 @@ internal static class KeyParser
         ["ThumbWheelLeft"] = ModKeys.ThumbWheelLeft, ["ThumbWheelRight"] = ModKeys.ThumbWheelRight,
     };
 
+    static KeyParser()
+    {
+        foreach (var vk in ModKeys.GButtons) Aliases[ModKeys.KeyName(vk)] = vk;
+    }
+
     private static readonly HashSet<int> Modifiers = [0x10, 0x11, 0x12, 0x5B];
 
     public static bool TryKey(string text, out int vk)

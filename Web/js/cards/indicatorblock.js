@@ -4,7 +4,7 @@ import { MAX_LABEL } from "../keys.js";
 
 /** True when this macro repeats, so it shows the pointer indicator. Ring and layer macros run once. */
 function repeats(macro) {
-  return (macro.mode === "hold" || macro.mode === "toggle") && !macro.actions.some((a) => a.type === "ring" || a.type === "layer");
+  return (macro.mode === "hold" || macro.mode === "toggle") && !macro.actions.some((a) => a.type === "ring" || a.type === "layer" || a.type === "dpi");
 }
 
 /** Keeps exactly one Indicator block, first in the list, while the macro repeats; none otherwise. Edits the list in place. */

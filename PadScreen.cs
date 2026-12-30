@@ -14,7 +14,7 @@ internal sealed class PadScreen : IDisposable
     private const int RescanMs = 10_000, ReconnectMs = 500, RefusedMs = 60_000, VialCheckMs = 3000, MicCheckMs = 1000;
     private const string VialProcess = "Vial";
 
-    private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+    private readonly SynchronizationContext _ui = UiThread.Context();
     private readonly PadState _state = new(Environment.TickCount64);
     private readonly SemaphoreSlim _wake = new(0, 1);
     private readonly CancellationTokenSource _cts = new();

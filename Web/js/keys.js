@@ -10,6 +10,8 @@ export const MOUSE_LABELS = {
   ActionsRing: "Actions Ring button",
   MxRed: "MX Red", MxButton1: "MX button1", MxButton2: "MX button2",
   ThumbWheelLeft: "Thumb wheel left", ThumbWheelRight: "Thumb wheel right",
+  // Buttons of a mouse with a device profile; keep in sync with ModKeys.GButtons. G12 and G13 are the G604's sideways wheel pushes.
+  ...Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`G${i + 3}`, `G${i + 3}`])),
 };
 export const MAX_WHEEL = 100; // keep in sync with MacroTypes.MaxWheel
 export const MAX_PATH = 260; // keep in sync with MacroTypes.MaxPath

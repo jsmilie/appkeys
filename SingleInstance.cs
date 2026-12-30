@@ -22,7 +22,7 @@ internal static class SingleInstance
     /// <summary>Runs onSignal on the calling thread's UI context each time a later launch signals this instance.</summary>
     public static IDisposable Listen(Action onSignal)
     {
-        var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+        var ui = UiThread.Context();
         var signal = new EventWaitHandle(false, EventResetMode.AutoReset, EventName);
         var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => ui.Post(_ => onSignal(), null), null, Timeout.Infinite, executeOnlyOnce: false);
         return new Listener(signal, wait);

@@ -31,6 +31,8 @@ internal sealed partial class TrayApp : ApplicationContext
     public TrayApp()
     {
         _ring = new MxMaster((vk, down) => _engine.HandleVirtual(vk, down));
+        _gmouse = new GMouse(OnGMouse);
+        GMouse.StatusChanged += OnGMouseStatus;
         RingLookForm.HapticRequested = (waveform, level) => _ring.Haptic(waveform, level);
         _menu = new TrayMenu(ToggleEnabled, ShowEditor, OpenConfig, Reload, ToggleStartup, ExitThread, IsStartupEnabled());
 
@@ -100,16 +102,22 @@ internal sealed partial class TrayApp : ApplicationContext
             return;
         }
         var fingerprint = ConfigStamp.EngineFingerprint(config);
+        UseConfig(config);
+        UpdatePad();
+        if (fingerprint == _engineFingerprint) return;
+        _engineFingerprint = fingerprint;
+        _watcher.Raise();
+    }
+
+    private void UseConfig(Config config)
+    {
         _config = config;
         _todo.PathChanged(config.TodoPath);
         _maps.Clear();
         _ring.Enabled = config.ActionsRing;
         _ring.ThumbSensitivity = config.ThumbSensitivity;
         _engine.DoubleTapWindow = config.DoubleTapWindow;
-        UpdatePad();
-        if (fingerprint == _engineFingerprint) return;
-        _engineFingerprint = fingerprint;
-        _watcher.Raise();
+        UpdateGMouse();
     }
 
     internal void ShowTodo() => _todo.Show();
@@ -129,12 +137,7 @@ internal sealed partial class TrayApp : ApplicationContext
         _editor.ConfigSaved += config =>
         {
             _reloadTimer.Stop();
-            _config = config;
-            _todo.PathChanged(config.TodoPath);
-            _maps.Clear();
-            _ring.Enabled = config.ActionsRing;
-            _ring.ThumbSensitivity = config.ThumbSensitivity;
-            _engine.DoubleTapWindow = config.DoubleTapWindow;
+            UseConfig(config);
             _engineFingerprint = ConfigStamp.EngineFingerprint(config);
             Apply();
         };
@@ -229,6 +232,7 @@ internal sealed partial class TrayApp : ApplicationContext
         {
             var warnings = new List<string>();
             map = new Dictionary<Trigger, Output>();
+            if (ActiveDevice is { } device) DeviceMap.Add(device, map);
             // Layer 2 replaces layer 1 entirely: unmapped keys pass through, they do not fall back to layer 1.
             KeyParser.Compile(layer == Layers.Second ? _config.GlobalLayer2 : _config.GlobalMacros, map, warnings);
             if (profile is not null) KeyParser.Compile(layer == Layers.Second ? profile.Layer2 : profile.Macros, map, warnings);
@@ -247,6 +251,7 @@ internal sealed partial class TrayApp : ApplicationContext
     {
         _enabledItem.Checked = !_enabledItem.Checked;
         _engine.Enabled = _enabledItem.Checked;
+        UpdateGMouse();
         UpdatePad();
     }
 
@@ -268,6 +273,8 @@ internal sealed partial class TrayApp : ApplicationContext
         _reloadTimer.Dispose();
         _watcher.Dispose();
         _ring.Dispose();
+        GMouse.StatusChanged -= OnGMouseStatus;
+        _gmouse.Dispose();
         StopPad();
         _engine.Dispose();
         base.ExitThreadCore();

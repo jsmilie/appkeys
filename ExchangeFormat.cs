@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace AppKeys;
 
-internal sealed record ExchangeProfile(string Id, string Name, DateTime Modified, List<string> Exe, Dictionary<string, string> ExePaths, Dictionary<string, MacroDef> Macros, Dictionary<string, MacroDef>? Layer2 = null);
+internal sealed record ExchangeProfile(string Id, string Name, DateTime Modified, List<string> Exe, Dictionary<string, string> ExePaths, Dictionary<string, MacroDef> Macros, Dictionary<string, MacroDef>? Layer2 = null, DpiSetup? Dpi = null);
 internal sealed record ExchangeGlobal(DateTime Modified, Dictionary<string, MacroDef> Macros, Dictionary<string, MacroDef>? Layer2 = null);
 internal sealed record ExchangeFile(string Format, int Version, DateTime ExportedAt, ExchangeGlobal? Global, List<ExchangeProfile>? Profiles);
 
@@ -56,7 +56,7 @@ internal static class ExchangeFormat
 
     private static ExchangeProfile ToExchange(Profile p) => new(
         p.Id, p.Name, p.Modified, p.Exe,
-        p.ExePaths.ToDictionary(kv => kv.Key, kv => Tokenize(kv.Value)), TokenizeApps(p.Macros), TokenizeApps(p.Layer2));
+        p.ExePaths.ToDictionary(kv => kv.Key, kv => Tokenize(kv.Value)), TokenizeApps(p.Macros), TokenizeApps(p.Layer2), p.Dpi);
 
     // App blocks hold exe paths, so they get the same user-folder tokens as profile exe paths.
     private static Dictionary<string, MacroDef> TokenizeApps(Dictionary<string, MacroDef> macros) =>

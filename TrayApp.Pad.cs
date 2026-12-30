@@ -48,6 +48,7 @@ internal sealed partial class TrayApp
     private void UpdatePad()
     {
         var profile = _config.Profiles.FirstOrDefault(p => p.Id != "" && p.Id == _padProfileId);
+        UpdateDpi(profile);
         var config = _config.Pad.Clean();
         var name = profile is null ? "Global" : string.IsNullOrWhiteSpace(profile.Name) ? "Untitled" : profile.Name;
         // With AppKeys turned off the keys do what the pad sends, so there is nothing to label.
