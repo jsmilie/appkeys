@@ -120,7 +120,7 @@ function slotRow(layout, label, slot, locked, redraw) {
 function screenCard(rerender, redraw) {
   const toggle = el("button", { class: "btn", id: "pad-screen-toggle", "aria-expanded": String(screenOpen), onclick: () => { screenOpen = !screenOpen; redraw(); } }, screenOpen ? "Hide" : "Show");
   const head = el("div", { class: "device-card" },
-    el("div", {}, el("div", { class: "card-title" }, "Screen"), el("div", { class: "card-hint" }, "Animation, idle screen, brightness and turn-off time")), toggle);
+    el("div", {}, el("div", { class: "card-title" }, "Screen"), el("div", { class: "card-hint" }, "Live preview, animation, idle screen, brightness and turn-off time")), toggle);
   return screenOpen ? padCard(rerender, head) : el("section", { class: "card pad-card" }, head);
 }
 

@@ -44,7 +44,7 @@ Any keyboard and mouse works. These get extra features, under **Settings > Devic
 |---|---|
 | Logitech G604 | Remaps the G buttons and sets the mouse speed, without G HUB. AppKeys pauses this while G HUB is running. |
 | Logitech MX Master 4 | Uses the extra buttons and thumb wheel as triggers, and plays haptic feedback. |
-| [Ladispad](https://github.com/jsmilie/Ladispad) macro pad | Sets what its keys and dials send, and shows keys, profile, volume and more on its screen. Needs the `ladis_vial_screen.hex` firmware from that repo. Only one pad at a time. |
+| [Ladispad](https://github.com/jsmilie/Ladispad) macro pad | Sets what its keys and dials send, and shows keys, profile, volume and more on its screen, with a live preview in Settings. Needs the `ladis_vial_screen.hex` firmware from that repo. Only one pad at a time. |
 
 ## Good to know
 

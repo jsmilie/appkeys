@@ -8,6 +8,12 @@ internal sealed record PadStatus(string State, string Name = "")
     public const string Off = "off", Missing = "missing", NeedsFirmware = "firmware", Paused = "paused", Connected = "connected";
 }
 
+/// <summary>What the pad has to show besides its settings: the profile in use, the layer, and what each trigger does.</summary>
+internal sealed record PadView(string Profile, int Layer, IReadOnlyDictionary<Trigger, string> Labels)
+{
+    public static readonly PadView Empty = new("Global", Layers.Base, PadLabels.Empty);
+}
+
 /// <summary>Finds a macro pad with screen support and keeps its screen up to date. All device work runs off the UI thread.</summary>
 internal sealed class PadScreen : IDisposable
 {
@@ -41,10 +47,14 @@ internal sealed class PadScreen : IDisposable
     /// <summary>Raised on the UI thread for every key and dial step, while the screen is in use.</summary>
     public static event Action<PadPress>? Pressed;
 
+    /// <summary>Set on the UI thread.</summary>
+    public static PadView View { get; private set; } = PadView.Empty;
+
     public static PadLayoutSync Layout { get; } = new(Path.Combine(ConfigStore.Directory, "pad-layout.json"));
 
     public void Show(PadConfig config, string profile, int layer, IReadOnlyDictionary<Trigger, string> labels)
     {
+        View = new PadView(profile, layer, labels);
         lock (_state) _state.Show(config, profile, layer, labels, Environment.TickCount64);
         _enabled = config.Enabled;
         Wake();

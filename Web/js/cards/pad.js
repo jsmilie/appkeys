@@ -1,6 +1,7 @@
 import { scheduleSave } from "../bridge.js";
 import { el } from "../dom.js";
 import { state } from "../state.js";
+import { padDemo, paintDemo, playDemo } from "./paddemo.js";
 
 // Keep in sync with PadConfig and PadOptions.
 const DEFAULTS = { enabled: true, brightness: 40, timeoutSeconds: 120 };
@@ -43,21 +44,21 @@ function dropdown(id, label, choices, value, change) {
 
 function optionRows(options, rerender) {
   return [
-    checkbox("pad-key", "Show pressed pad keys, dial turns and volume", options.showKey, (on) => { options.showKey = on; rerender(); }),
-    options.showKey ? checkbox("pad-action", "Show what the key does below it", options.showAction, (on) => { options.showAction = on; }) : null,
-    checkbox("pad-profile", "Show the profile name when it changes", options.showProfile, (on) => { options.showProfile = on; }),
-    checkbox("pad-alerts", "Show microphone and running macro alerts", options.alerts, (on) => { options.alerts = on; }),
-    dropdown("pad-animation", "Key animation", ANIMATIONS, options.animation, (v) => { options.animation = v; }),
-    dropdown("pad-idle", "Idle screen", IDLE, options.idle, (v) => { options.idle = v; rerender(); }),
+    checkbox("pad-key", "Show pressed pad keys, dial turns and volume", options.showKey, (on) => { options.showKey = on; rerender(); playDemo("key"); }),
+    options.showKey ? checkbox("pad-action", "Show what the key does below it", options.showAction, (on) => { options.showAction = on; playDemo("key"); }) : null,
+    checkbox("pad-profile", "Show the profile name when it changes", options.showProfile, (on) => { options.showProfile = on; playDemo("profile"); }),
+    checkbox("pad-alerts", "Show microphone and running macro alerts", options.alerts, (on) => { options.alerts = on; playDemo("mic"); }),
+    dropdown("pad-animation", "Key animation", ANIMATIONS, options.animation, (v) => { options.animation = v; playDemo("key"); }),
+    dropdown("pad-idle", "Idle screen", IDLE, options.idle, (v) => { options.idle = v; rerender(); playDemo("idle"); }),
     ...(options.idle === "cycle" ? cycleRows(options) : []),
   ];
 }
 
 function cycleRows(options) {
   return [
-    dropdown("pad-cycle1", "First screen", SCREENS, options.cycle1, (v) => { options.cycle1 = v; }),
-    dropdown("pad-cycle2", "Second screen", SCREENS, options.cycle2, (v) => { options.cycle2 = v; }),
-    dropdown("pad-cycle3", "Third screen", SCREENS, options.cycle3, (v) => { options.cycle3 = v; }),
+    dropdown("pad-cycle1", "First screen", SCREENS, options.cycle1, (v) => { options.cycle1 = v; playDemo("idle"); }),
+    dropdown("pad-cycle2", "Second screen", SCREENS, options.cycle2, (v) => { options.cycle2 = v; playDemo("idle"); }),
+    dropdown("pad-cycle3", "Third screen", SCREENS, options.cycle3, (v) => { options.cycle3 = v; playDemo("idle"); }),
     dropdown("pad-cycle-time", "Switch every", withCurrent(CYCLE_TIMES, options.cycleSeconds), options.cycleSeconds, (v) => { options.cycleSeconds = Number(v); }),
   ];
 }
@@ -69,6 +70,7 @@ function brightnessRow(config) {
   slider.addEventListener("input", () => {
     config.brightness = Number(slider.value);
     readout.textContent = `${config.brightness}%`;
+    paintDemo();
     scheduleSave();
   });
   return el("label", { class: "check-row", for: "pad-brightness" }, el("span", { class: "pad-label" }, "Brightness"), slider, readout);
@@ -87,6 +89,7 @@ export function padCard(rerender, head) {
     head,
     checkbox("pad-enabled", "Show AppKeys on the pad's screen", config.enabled, (on) => { config.enabled = on; redraw(); }),
     ...(config.enabled ? [
+      padDemo(),
       ...optionRows(config.options, redraw),
       brightnessRow(config),
       dropdown("pad-timeout", "Turn off after", withCurrent(TIMEOUTS, config.timeoutSeconds), config.timeoutSeconds, (v) => { config.timeoutSeconds = Number(v); redraw(); }),

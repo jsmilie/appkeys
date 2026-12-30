@@ -2146,6 +2146,27 @@
                      }
                  ],
         "branch":  "feat/ladispad-device"
+    },
+    {
+        "id":  "8c0f1d3e-6b52-4f0a-9d37-2a4be5c71f96",
+        "title":  "Live preview of the pad's screen",
+        "status":  "review",
+        "spec":  "Goal: see what the Ladispad's screen options do while choosing them.\n\nAgreed:\n- A simulated screen on top of the Screen card, also without a pad connected.\n- Changing an option plays what it affects. Buttons play a key press, the volume dial, a profile change, Mic off and a running macro. An event that is turned off says so.\n- Drawn by the same code as the real screen, with the real profile name, key labels, time and battery. The real pad is not affected.\n- The idle screens cycle every 3 seconds and the preview never turns off. Brightness is only approximate.",
+        "plan":  [
+                     {
+                         "text":  "Play events on a second PadState",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Simulated screen and buttons on the Screen card",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Check in the installed app",
+                         "done":  false
+                     }
+                 ],
+        "branch":  "feat/pad-screen-preview"
     }
   ]
 }

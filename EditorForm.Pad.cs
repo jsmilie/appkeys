@@ -16,6 +16,8 @@ internal sealed partial class EditorForm
 
     private void StopPad()
     {
+        StopPadDemo();
+        _demoTimer.Dispose();
         PadScreen.StatusChanged -= PostPad;
         PadScreen.Pressed -= PostPadPress;
         PadScreen.Layout.Changed -= OnPadLayoutChanged;

@@ -159,6 +159,9 @@
   --pad-key: 74px;
   --pad-key-h: 60px;
   --pad-oled-h: 34px;
+  --pad-demo-w: 512px;
+  --pad-glass: #000;
+  --pad-pixel: #bee6ff;
 
   /* Test log columns */
   --trace-cols: 96px 56px 150px 48px 84px 1fr;

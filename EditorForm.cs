@@ -209,6 +209,9 @@ internal sealed partial class EditorForm : Form
                 case "pad":
                     HandlePad(doc.RootElement);
                     break;
+                case "padDemo":
+                    HandlePadDemo(doc.RootElement);
+                    break;
                 case "exportDevice":
                     ExportDevice(doc.RootElement.GetProperty("device"));
                     break;

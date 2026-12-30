@@ -5,6 +5,7 @@ import { receiveProbe } from "./cards/probe.js";
 import { receiveDevicePreview, receiveGMouse, receiveMouseButton } from "./cards/devices.js";
 import { findButton, startFind } from "./cards/find.js";
 import { receivePad, receivePadLayout, receivePadPress, receivePadPreview, samplePad } from "./cards/padpage.js";
+import { receiveDemoFrame } from "./cards/paddemo.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
 import { renderActiveLayer } from "./cards/layers.js";
@@ -102,6 +103,8 @@ if (bridge) {
       receivePadLayout(e.data, render);
     } else if (e.data.type === "padPress") {
       receivePadPress(e.data, render);
+    } else if (e.data.type === "padFrame") {
+      receiveDemoFrame(e.data);
     } else if (e.data.type === "padPreview") {
       receivePadPreview(e.data, render);
     } else if (e.data.type === "gmouseStatus") {
