@@ -50,7 +50,7 @@ export function importDeviceCard(rerender) {
   const found = state.devicePreview;
   const head = [
     el("div", { class: "card-head" }, el("div", { class: "card-title" }, "Add a device")),
-    el("p", { class: "test-note" }, "Import a device profile file to add another mouse, or to replace the buttons and speeds of one listed here. Your app profiles are not changed."),
+    el("p", { class: "test-note" }, "Import a device profile file to add another mouse, or to replace the settings of a device listed here. Your app profiles are not changed."),
   ];
   if (!found) return el("section", { class: "card" }, ...head, el("button", { class: "btn", id: "device-import", onclick: () => send({ type: "importDevice" }) }, "Import device profile…"));
 

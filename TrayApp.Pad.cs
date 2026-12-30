@@ -10,19 +10,31 @@ internal sealed partial class TrayApp
     private readonly System.Windows.Forms.Timer _padMacroTimer = new() { Interval = 100 };
     private long _padMacroSince;
     private string _padProfileId = "";
+    private bool _padDiffers;
 
     private void StartPad()
     {
         MacroActivity.Changed += OnPadMacroChanged;
+        PadScreen.Layout.Changed += OnPadLayoutChanged;
         _padMacroTimer.Tick += (_, _) => UpdatePadMacro();
     }
 
     private void StopPad()
     {
         MacroActivity.Changed -= OnPadMacroChanged;
+        PadScreen.Layout.Changed -= OnPadLayoutChanged;
         _padMacroTimer.Dispose();
         _pad.Dispose();
     }
+
+    // The editor asks on the pad's page; this is for a new controller while the editor is closed.
+    private void OnPadLayoutChanged() => _ui?.Post(_ =>
+    {
+        var differs = PadScreen.Layout.State.Differs;
+        if (differs && !_padDiffers && _editor is null)
+            _tray.ShowBalloonTip(8000, "AppKeys", "Your macro pad has a different layout than before. Open Settings, Devices to restore yours.", ToolTipIcon.Info);
+        _padDiffers = differs;
+    }, null);
 
     private void OnPadMacroChanged()
     {

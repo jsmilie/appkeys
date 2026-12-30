@@ -6,7 +6,7 @@ import { deviceCards, devicePage, importDeviceCard } from "./cards/devices.js";
 import { hapticCard } from "./cards/haptic.js";
 import { indicatorCard } from "./cards/indicators.js";
 import { layerNoticeCard } from "./cards/layers.js";
-import { padCard } from "./cards/pad.js";
+import { PAD, padDeviceCard, padImportCard, padPage } from "./cards/padpage.js";
 import { probeCard, stopProbe } from "./cards/probe.js";
 import { ringCard } from "./cards/ring.js";
 import { doubleTapCard } from "./cards/doubletap.js";
@@ -16,10 +16,16 @@ import { state } from "./state.js";
 
 const TABS = [
   ["general", "General", (rerender) => [indicatorCard(), layerNoticeCard(), doubleTapCard(), todoCard(rerender)]],
-  ["devices", "Devices", (rerender) => (state.device && devicePage(rerender)) || [...deviceCards(rerender), ringCard(), padCard(rerender), importDeviceCard(rerender)]],
+  ["devices", "Devices", devicesTab],
   ["exchange", "Import and export", () => [exchangeCard()]],
   ["trouble", "Troubleshooting", (rerender) => [testCard(rerender), hapticCard(), probeCard()]],
 ];
+
+function devicesTab(rerender) {
+  if (state.device === PAD) return padPage(rerender);
+  const page = state.device && devicePage(rerender);
+  return page || [...deviceCards(rerender), padDeviceCard(rerender), ringCard(), state.padPreview ? padImportCard(rerender) : importDeviceCard(rerender)];
+}
 
 export function openSettings() {
   state.page = "settings";
@@ -34,6 +40,7 @@ function leaveTab() {
   state.device = null;
   state.deviceRevert = false;
   state.devicePreview = null;
+  state.padPreview = null;
 }
 
 export function leaveSettings() {

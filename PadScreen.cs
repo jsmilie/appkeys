@@ -29,6 +29,7 @@ internal sealed class PadScreen : IDisposable
     {
         SystemEvents.SessionSwitch += OnSessionSwitch;
         MicMute.Toggled += OnMicToggled;
+        Layout.Requested += Wake;
         _run = Task.Run(Run);
     }
 
@@ -36,6 +37,11 @@ internal sealed class PadScreen : IDisposable
 
     /// <summary>Raised on the UI thread.</summary>
     public static event Action<PadStatus>? StatusChanged;
+
+    /// <summary>Raised on the UI thread for every key and dial step, while the screen is in use.</summary>
+    public static event Action<PadPress>? Pressed;
+
+    public static PadLayoutSync Layout { get; } = new(Path.Combine(ConfigStore.Directory, "pad-layout.json"));
 
     public void Show(PadConfig config, string profile, int layer, IReadOnlyDictionary<Trigger, string> labels)
     {
@@ -75,11 +81,10 @@ internal sealed class PadScreen : IDisposable
             try
             {
                 var lost = false;
-                if (!_enabled) Report(new PadStatus(PadStatus.Off));
-                else if (VialOpen()) Report(new PadStatus(PadStatus.Paused));
+                if (VialOpen()) Report(new PadStatus(PadStatus.Paused));
                 else lost = await Connect().ConfigureAwait(false);
                 if (lost) await Task.Delay(ReconnectMs, _cts.Token).ConfigureAwait(false);
-                else await _wake.WaitAsync(_enabled && !VialOpen() ? RescanMs : VialCheckMs, _cts.Token).ConfigureAwait(false);
+                else await _wake.WaitAsync(!VialOpen() ? RescanMs : VialCheckMs, _cts.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -108,22 +113,43 @@ internal sealed class PadScreen : IDisposable
                 _refused[info.Path] = now;
                 continue;
             }
-            var codes = await PadProtocol.ReadKeys(channel, hello!).ConfigureAwait(false);
-            lock (_state) _state.SetKeys(codes);
+            await Layout.Connect(channel, hello!, info.Product).ConfigureAwait(false);
+            ShowKeys();
             Report(new PadStatus(PadStatus.Connected, info.Product));
-            return await Serve(channel).ConfigureAwait(false);
+            return await Serve(channel, hello!).ConfigureAwait(false);
         }
         Report(found.Count > 0 ? new PadStatus(PadStatus.NeedsFirmware, found[0].Product) : new PadStatus(PadStatus.Missing));
         return false;
     }
 
-    private async Task<bool> Serve(PadChannel channel)
+    private void ShowKeys()
     {
-        var session = new PadSession(channel, Frame, OnPressed);
+        var layout = Layout.State.Layout;
+        lock (_state) _state.SetKeys(layout?.Codes[..(layout.Keys - layout.Dials)]);
+    }
+
+    private async Task<bool> Serve(PadChannel channel, byte[] hello)
+    {
+        PadSession? session = null;
         try
         {
-            while (!_cts.IsCancellationRequested && _enabled && !VialOpen())
+            while (!_cts.IsCancellationRequested && !VialOpen())
             {
+                if (Layout.Pending)
+                {
+                    await Layout.Write(channel, hello).ConfigureAwait(false);
+                    ShowKeys();
+                }
+                if (!_enabled)
+                {
+                    // Without a session the pad shows its own logo; its keys can still be changed.
+                    if (session is not null) await End(session).ConfigureAwait(false);
+                    session = null;
+                    if (await channel.Request(PadProtocol.Message(PadProtocol.Hello)).ConfigureAwait(false) is null) return true;
+                    await _wake.WaitAsync(VialCheckMs, _cts.Token).ConfigureAwait(false);
+                    continue;
+                }
+                session ??= new PadSession(channel, Frame, OnPressed);
                 var alerts = CheckMic();
                 var started = Environment.TickCount64;
                 var wait = await session.Update(started).ConfigureAwait(false);
@@ -140,10 +166,16 @@ internal sealed class PadScreen : IDisposable
         catch (OperationCanceledException) { }
         finally
         {
-            session.Detach();
-            await session.Close().ConfigureAwait(false);
+            if (session is not null) await End(session).ConfigureAwait(false);
+            Layout.Disconnect();
         }
         return false;
+    }
+
+    private static Task End(PadSession session)
+    {
+        session.Detach();
+        return session.Close();
     }
 
     private PadFrame Frame()
@@ -179,6 +211,7 @@ internal sealed class PadScreen : IDisposable
     {
         lock (_state) _state.Press(press, Environment.TickCount64);
         Wake();
+        _ui.Post(_ => Pressed?.Invoke(press), null);
     }
 
     // Every program with the interface open receives every answer, so AppKeys and Vial would confuse each other.
@@ -204,6 +237,7 @@ internal sealed class PadScreen : IDisposable
     {
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         MicMute.Toggled -= OnMicToggled;
+        Layout.Requested -= Wake;
         _cts.Cancel();
         // Gives the session a moment to turn the screen off; the firmware does it by itself if this fails.
         try { _run.Wait(1500); } catch (AggregateException) { }

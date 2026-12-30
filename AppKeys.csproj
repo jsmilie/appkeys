@@ -9,15 +9,20 @@
     <RootNamespace>AppKeys</RootNamespace>
     <AssemblyName>AppKeys</AssemblyName>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.7.9</Version>
+    <Version>0.7.11</Version>
     <ApplicationIcon>assets\AppKeys.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
 
   <Target Name="GitRevision" BeforeTargets="InitializeSourceControlInformation">
     <Exec Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="SourceRevisionId" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitOutput" />
+      <Output TaskParameter="ExitCode" PropertyName="GitExitCode" />
     </Exec>
+    <!-- Without git the output is an error message, which would end up in the version shown in the app. -->
+    <PropertyGroup Condition="'$(GitExitCode)' == '0'">
+      <SourceRevisionId>$(GitOutput)</SourceRevisionId>
+    </PropertyGroup>
   </Target>
 
   <ItemGroup>

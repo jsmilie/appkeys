@@ -14,6 +14,8 @@ export const state = {
   foreground: null,
   battery: [],
   pad: { state: "off", name: "" },
+  padLayout: { layout: null, differs: false },
+  padPreview: null,
   gmouse: { state: "off", name: "" },
   settingsTab: "general",
   device: null,

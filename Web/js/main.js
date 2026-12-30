@@ -4,7 +4,7 @@ import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
 import { receiveDevicePreview, receiveGMouse, receiveMouseButton } from "./cards/devices.js";
 import { findButton, startFind } from "./cards/find.js";
-import { receivePad } from "./cards/pad.js";
+import { receivePad, receivePadLayout, receivePadPress, receivePadPreview, samplePad } from "./cards/padpage.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
 import { renderActiveLayer } from "./cards/layers.js";
@@ -97,7 +97,13 @@ if (bridge) {
       state.foreground = { exe: e.data.exe, profile: e.data.profile, active: e.data.active };
       renderForegroundStatus();
     } else if (e.data.type === "padStatus") {
-      receivePad(e.data);
+      receivePad(e.data, render);
+    } else if (e.data.type === "padLayout") {
+      receivePadLayout(e.data, render);
+    } else if (e.data.type === "padPress") {
+      receivePadPress(e.data, render);
+    } else if (e.data.type === "padPreview") {
+      receivePadPreview(e.data, render);
     } else if (e.data.type === "gmouseStatus") {
       receiveGMouse(e.data);
     } else if (e.data.type === "mouseButton") {
@@ -138,6 +144,7 @@ function start() {
     state.config = structuredClone(SAMPLE);
     state.processes = ["chrome.exe", "code.exe", "msedge.exe", "spotify.exe"].map((exe) => ({ exe, label: exe }));
     state.pad = { state: "connected", name: "LadisPad" };
+    samplePad();
     state.gmouse = { state: "connected", name: "G604" };
     state.battery = [{ name: "MX Master 4", percent: 12, charging: false }, { name: "Bluetooth Mouse", percent: 64, charging: false }];
     renderBattery();

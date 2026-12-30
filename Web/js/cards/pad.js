@@ -16,21 +16,15 @@ const withCurrent = (times, value) => (times.some(([v]) => v === value) ? times 
 
 const pad = () => (state.config.pad = { ...DEFAULTS, ...state.config.pad, options: { ...OPTION_DEFAULTS, ...state.config.pad?.options } });
 
-function statusText() {
+export function padStatusText() {
   const name = state.pad.name || "A pad";
   switch (state.pad.state) {
-    case "connected": return `${name} is connected.`;
-    case "paused": return "Paused while Vial is open.";
-    case "firmware": return `${name} is plugged in, but its firmware has no screen support yet.`;
-    case "missing": return "No pad found.";
-    default: return "Turned off.";
+    case "connected": return "Connected";
+    case "paused": return "Paused while Vial is open";
+    case "firmware": return `${name} is plugged in, but its firmware has no AppKeys support yet.`;
+    case "missing": return "Not connected";
+    default: return "Looking for a pad";
   }
-}
-
-export function receivePad(message) {
-  state.pad = { state: message.state, name: message.name };
-  const status = document.getElementById("pad-status");
-  if (status) status.textContent = statusText();
 }
 
 function checkbox(id, label, checked, change) {
@@ -80,8 +74,8 @@ function brightnessRow(config) {
   return el("label", { class: "check-row", for: "pad-brightness" }, el("span", { class: "pad-label" }, "Brightness"), slider, readout);
 }
 
-/** Settings card with everything about the pad's screen; it applies to every profile. */
-export function padCard(rerender) {
+/** Card with everything about the pad's screen; it applies to every profile. */
+export function padCard(rerender, head) {
   const config = pad();
   // Redrawing the page drops focus, so it is put back on the control that was used.
   const redraw = () => {
@@ -90,8 +84,7 @@ export function padCard(rerender) {
     if (id) document.getElementById(id)?.focus({ preventScroll: true });
   };
   return el("section", { class: "card pad-card" },
-    el("div", { class: "card-head" }, el("div", { class: "card-title" }, "Macro pad screen")),
-    el("p", { class: "test-note", id: "pad-status", role: "status" }, statusText()),
+    head,
     checkbox("pad-enabled", "Show AppKeys on the pad's screen", config.enabled, (on) => { config.enabled = on; redraw(); }),
     ...(config.enabled ? [
       ...optionRows(config.options, redraw),
