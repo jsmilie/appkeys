@@ -65,3 +65,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1 -SelfCon
 ```
 
 The installer ends up in `publish\`. How the code is organized is described in [.github/copilot-instructions.md](.github/copilot-instructions.md).
+
+## License
+
+AppKeys is available under the [MIT License](LICENSE).
