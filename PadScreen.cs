@@ -11,7 +11,7 @@ internal sealed record PadStatus(string State, string Name = "")
 /// <summary>Finds a macro pad with screen support and keeps its screen up to date. All device work runs off the UI thread.</summary>
 internal sealed class PadScreen : IDisposable
 {
-    private const int RescanMs = 10_000, RefusedMs = 60_000, VialCheckMs = 3000, MicCheckMs = 1000;
+    private const int RescanMs = 10_000, ReconnectMs = 500, RefusedMs = 60_000, VialCheckMs = 3000, MicCheckMs = 1000;
     private const string VialProcess = "Vial";
 
     private readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
@@ -74,10 +74,12 @@ internal sealed class PadScreen : IDisposable
         {
             try
             {
+                var lost = false;
                 if (!_enabled) Report(new PadStatus(PadStatus.Off));
                 else if (VialOpen()) Report(new PadStatus(PadStatus.Paused));
-                else await Connect().ConfigureAwait(false);
-                await _wake.WaitAsync(_enabled && !VialOpen() ? RescanMs : VialCheckMs, _cts.Token).ConfigureAwait(false);
+                else lost = await Connect().ConfigureAwait(false);
+                if (lost) await Task.Delay(ReconnectMs, _cts.Token).ConfigureAwait(false);
+                else await _wake.WaitAsync(_enabled && !VialOpen() ? RescanMs : VialCheckMs, _cts.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -88,7 +90,8 @@ internal sealed class PadScreen : IDisposable
         }
     }
 
-    private async Task Connect()
+    /// <returns>True when a working pad stopped answering, so it is worth trying again soon.</returns>
+    private async Task<bool> Connect()
     {
         var found = PadChannel.Candidates();
         var now = Environment.TickCount64;
@@ -99,7 +102,7 @@ internal sealed class PadScreen : IDisposable
             if (_refused.TryGetValue(info.Path, out var at) && now - at < RefusedMs) continue;
             using var channel = PadChannel.Open(info);
             if (channel is null) continue;
-            var hello = await channel.Ask(PadProtocol.Message(PadProtocol.Hello)).ConfigureAwait(false);
+            var hello = await channel.Request(PadProtocol.Message(PadProtocol.Hello)).ConfigureAwait(false);
             if (!PadProtocol.Supported(hello))
             {
                 _refused[info.Path] = now;
@@ -108,13 +111,13 @@ internal sealed class PadScreen : IDisposable
             var codes = await PadProtocol.ReadKeys(channel, hello!).ConfigureAwait(false);
             lock (_state) _state.SetKeys(codes);
             Report(new PadStatus(PadStatus.Connected, info.Product));
-            await Serve(channel).ConfigureAwait(false);
-            return;
+            return await Serve(channel).ConfigureAwait(false);
         }
         Report(found.Count > 0 ? new PadStatus(PadStatus.NeedsFirmware, found[0].Product) : new PadStatus(PadStatus.Missing));
+        return false;
     }
 
-    private async Task Serve(PadChannel channel)
+    private async Task<bool> Serve(PadChannel channel)
     {
         var session = new PadSession(channel, Frame, OnPressed);
         try
@@ -124,7 +127,11 @@ internal sealed class PadScreen : IDisposable
                 var alerts = CheckMic();
                 var started = Environment.TickCount64;
                 var wait = await session.Update(started).ConfigureAwait(false);
-                if (wait < 0) return;
+                if (wait < 0)
+                {
+                    CrashLog.Write("pad screen: no answer, reconnecting");
+                    return true;
+                }
                 // The wait counts from when the image was drawn, and sending it can take longer than an animation step.
                 if (wait > 0) wait = (int)Math.Max(wait - (Environment.TickCount64 - started), 1);
                 await _wake.WaitAsync(alerts ? Math.Min(wait, MicCheckMs) : wait, _cts.Token).ConfigureAwait(false);
@@ -136,6 +143,7 @@ internal sealed class PadScreen : IDisposable
             session.Detach();
             await session.Close().ConfigureAwait(false);
         }
+        return false;
     }
 
     private PadFrame Frame()

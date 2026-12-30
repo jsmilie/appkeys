@@ -8,7 +8,8 @@ internal sealed class PadChannel : IPadLink, IDisposable
 {
     private const ushort RawUsagePage = 0xFF60, RawUsage = 0x61;
     private const int ReportBytes = PadProtocol.MessageBytes + 1; // Windows puts the report id first
-    private const int ReplyTimeoutMs = 500;
+    // Answers take about 3 ms; a lost one is asked for again, so a long wait would only freeze the screen.
+    private const int ReplyTimeoutMs = 100;
 
     private readonly SafeFileHandle _handle;
     private readonly FileStream _stream;
@@ -16,7 +17,7 @@ internal sealed class PadChannel : IPadLink, IDisposable
     private readonly SemaphoreSlim _one = new(1);
     private readonly object _lock = new();
     private TaskCompletionSource<byte[]?>? _pending;
-    private byte _pendingCommand, _pendingSub;
+    private byte[] _asked = [];
     private bool _disposed;
 
     public event Action<byte[]>? Received;
@@ -69,7 +70,9 @@ internal sealed class PadChannel : IPadLink, IDisposable
     {
         lock (_lock)
         {
-            if (_pending is null || message[1] != _pendingSub || (message[0] != _pendingCommand && message[0] != 0xFF)) return false;
+            if (_pending is null || message[1] != _asked[1] || (message[0] != _asked[0] && message[0] != 0xFF)) return false;
+            // A late answer to the previous part of the image.
+            if (message[0] == PadProtocol.Command && message[1] == PadProtocol.Chunk && message[2] != _asked[2]) return true;
             return _pending.TrySetResult(message[0] == 0xFF ? null : message);
         }
     }
@@ -83,7 +86,7 @@ internal sealed class PadChannel : IPadLink, IDisposable
             lock (_lock)
             {
                 if (_cts.IsCancellationRequested) return null;
-                (_pending, _pendingCommand, _pendingSub) = (reply, message[0], message[1]);
+                (_pending, _asked) = (reply, message);
             }
             var report = new byte[ReportBytes];
             message.CopyTo(report, 1);
