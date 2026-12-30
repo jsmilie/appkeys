@@ -17,7 +17,7 @@ const GROUPS = [
 /** A keyboard icon button that opens a native list of keys that are hard to press. Calls onPick with the key name. */
 export function keyPicker(onPick) {
   const select = el("select", { class: "key-select", title: "Pick a key from a list", "aria-label": "Pick a key from a list" },
-    el("option", { value: "" }, "Select Key"),
+    el("option", { value: "", hidden: "" }, "Select Key"),
     ...GROUPS.map(([label, keys]) => el("optgroup", { label }, ...keys.map(([value, text]) => el("option", { value }, text)))));
   select.addEventListener("change", () => {
     if (select.value) onPick(select.value);

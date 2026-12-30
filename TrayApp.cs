@@ -30,8 +30,8 @@ internal sealed partial class TrayApp : ApplicationContext
 
     public TrayApp()
     {
-        _ring = new MxMaster((vk, down) => _engine.HandleVirtual(vk, down));
-        _gmouse = new GMouse(OnGMouse);
+        _ring = new MxMaster(OnDeviceButton);
+        _gmouse = new GMouse(OnDeviceButton);
         GMouse.StatusChanged += OnGMouseStatus;
         RingLookForm.HapticRequested = (waveform, level) => _ring.Haptic(waveform, level);
         _menu = new TrayMenu(ToggleEnabled, ShowEditor, OpenConfig, Reload, ToggleStartup, ExitThread, IsStartupEnabled());

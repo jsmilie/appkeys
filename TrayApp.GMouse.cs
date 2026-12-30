@@ -10,7 +10,7 @@ internal sealed partial class TrayApp
     private DeviceProfile? ActiveDevice =>
         _config.Devices.FirstOrDefault(d => d.Enabled && d.Model == _deviceModel) ?? _config.Devices.FirstOrDefault(d => d.Enabled);
 
-    private void OnGMouse(int vk, bool down)
+    private void OnDeviceButton(int vk, bool down)
     {
         if (down && _editorActive) _editor?.PostMouseButton(ModKeys.KeyName(vk));
         _engine.HandleVirtual(vk, down);
@@ -18,7 +18,9 @@ internal sealed partial class TrayApp
 
     private void OnGMouseStatus(GMouseStatus status)
     {
-        if (status.State != "connected" || status.Name == ActiveDevice?.Model) return;
+        if (status.State != "connected") return;
+        _battery.Refresh();
+        if (status.Name == ActiveDevice?.Model) return;
         _deviceModel = status.Name;
         _maps.Clear();
         Apply();
