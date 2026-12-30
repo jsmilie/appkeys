@@ -2100,6 +2100,27 @@
         }
       ],
       "branch": "feat/g604"
+    },
+    {
+        "id":  "4cc0a6d5-2504-4f50-a0e9-4cd9fbb11cf2",
+        "title":  "Press a key to find its remap",
+        "status":  "review",
+        "spec":  "Goal: while editing a profile, press a key or mouse button to go to its remap.\n\nAgreed:\n- The page scrolls to the remap and highlights it for a moment. A device button finds the shared key it sends, unless the button is remapped itself.\n- Not remapped in this profile, also when Global has it: nothing moves, and a banner at the top offers Add remap (F13 to F24 and mouse buttons only).\n- Keys that navigate or operate the page never jump, nor does typing in a field.",
+        "plan":  [
+                     {
+                         "text":  "Find and highlight, on both layers",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Banner with Add remap",
+                         "done":  true
+                     },
+                     {
+                         "text":  "Check with the pad, G604 and MX Master 4 in the installed app",
+                         "done":  false
+                     }
+                 ],
+        "branch":  "feat/press-to-find"
     }
   ]
 }

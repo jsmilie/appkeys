@@ -1,0 +1,39 @@
+/* One look for every dropdown. Engines without customizable selects keep the native list, which still works. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+
+  select { align-items: center; gap: var(--sp-8); cursor: pointer; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+  select:hover:not(:disabled) { border-color: var(--line-hover); }
+  select:focus-visible, select:open { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+  select:disabled { opacity: 0.5; cursor: default; }
+
+  select::picker-icon {
+    content: ""; flex: none; width: var(--icon); height: var(--icon); margin-left: auto; background: var(--muted);
+    mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>') center / contain no-repeat;
+    transition: rotate var(--t-fast);
+  }
+  select:open::picker-icon { rotate: 180deg; }
+
+  ::picker(select) {
+    margin-block: var(--sp-4); padding: var(--sp-4); max-height: var(--picker-max-h); overflow-y: auto;
+    background: var(--panel-2); color: var(--text); font: var(--fs-13)/var(--lh-base) var(--font-ui);
+    border: var(--bw) solid var(--line-strong); border-radius: var(--r-10); box-shadow: var(--shadow-modal);
+    scrollbar-width: thin; scrollbar-color: var(--overlay-4) transparent;
+  }
+
+  /* A hidden first option is the prompt shown on the closed dropdown, not a choice. */
+  option:not([hidden]) {
+    display: flex; align-items: center; gap: var(--sp-12); min-height: var(--sz-30); padding: var(--sp-4) var(--sp-10);
+    border-radius: var(--r-7); color: var(--text); font-size: var(--fs-13); cursor: pointer;
+  }
+  option:hover, option:focus-visible { outline: none; background: var(--overlay-3); }
+  option:checked { background: var(--accent-soft); color: var(--accent-2); }
+  option:checked:hover, option:checked:focus-visible { background: var(--accent-ring); }
+  option::checkmark {
+    content: ""; order: 1; flex: none; width: var(--icon-sm); height: var(--icon-sm); margin-left: auto; background: currentColor;
+    mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>') center / contain no-repeat;
+  }
+
+  optgroup { padding: var(--sp-6) 0 0; color: var(--muted); font-size: var(--fs-11); font-weight: var(--fw-600); text-indent: var(--sp-5); }
+  optgroup option { font-weight: normal; text-indent: 0; }
+}

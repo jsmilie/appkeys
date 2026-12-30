@@ -27,7 +27,7 @@ export function appValue(a, rerender) {
   path.addEventListener("input", () => { a.value = path.value; scheduleSave(); });
 
   const running = el("select", { class: "chip-input", "aria-label": "Pick a running app" },
-    el("option", { value: "" }, "Running apps..."),
+    el("option", { value: "", hidden: "" }, "Running apps..."),
     ...state.processes.filter((p) => p.path)
       .sort((x, y) => x.exe.localeCompare(y.exe, undefined, { sensitivity: "base" }))
       .map((p) => {

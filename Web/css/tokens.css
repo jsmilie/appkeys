@@ -134,6 +134,7 @@
   --dialog-w: 640px;
   --dialog-max-h: 80vh;
   --select-w: 150px;
+  --picker-max-h: min(400px, 45vh);
 
   /* Action Ring editor. --slot and --ring-limit mirror RingLayout.SlotSize and 2 x MaxRadius. */
   --node: 14px;

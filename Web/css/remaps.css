@@ -1,6 +1,28 @@
 .rows { display: flex; flex-direction: column; gap: var(--sp-10); }
 .row { display: grid; grid-template-columns: var(--input-min) var(--sz-28) minmax(0, 1fr) var(--sz-36); align-items: start; gap: var(--sp-12); }
-.trigger-picker { display: grid; gap: var(--sp-5); }
+/* The row of the key that was just pressed. An outline, so nothing moves. */
+.row.hit { border-radius: var(--r-10); background: var(--accent-soft); outline: var(--sp-6) solid var(--accent-soft); }
+.row.hit .trigger-picker > .capture { border-color: var(--accent); box-shadow: var(--ring); }
+/* Hangs below the sticky header, so the page does not shift when it appears. */
+.find-banner {
+  position: absolute; top: 100%; left: var(--sp-40); right: var(--sp-40); margin-top: var(--sp-8);
+  display: flex; align-items: center; gap: var(--sp-12); padding: var(--sp-8) var(--sp-14);
+  background: var(--panel-2); border: var(--bw) solid var(--accent-line); border-radius: var(--r-12); box-shadow: var(--shadow-modal);
+}
+.find-banner > span { flex: 1; min-width: 0; }
+.trigger-picker { position: relative; }
+.trigger-picker > .capture:not(.capturing) { padding-right: var(--sz-46); flex-wrap: wrap; }
+.capturing ~ .gesture-toggle { display: none; }
+.gesture-toggle {
+  position: absolute; top: 0; bottom: 0; right: var(--sp-8); margin: auto 0; display: grid; place-items: center;
+  width: var(--sz-30); height: var(--sz-30); padding: 0; border: 0; border-radius: var(--r-8);
+  background: transparent; color: var(--muted); font: var(--fw-600) var(--fs-12)/var(--lh-base) var(--font-ui); cursor: pointer;
+}
+.gesture-toggle > span { display: grid; }
+.gesture-toggle:hover, .gesture-toggle[aria-expanded="true"] { background: var(--overlay-2); color: var(--text); }
+.gesture-toggle.double { background: var(--accent-soft); color: var(--accent-2); }
+.gesture-toggle:focus-visible { outline: none; box-shadow: var(--ring); }
+.gesture-menu { position: absolute; top: 100%; right: 0; z-index: 1; margin-top: var(--sp-4); box-shadow: var(--shadow-modal); }
 .gesture { display: inline-flex; width: max-content; max-width: 100%; padding: var(--sp-3); background: var(--panel-2); border: var(--bw) solid var(--line-strong); border-radius: var(--r-8); }
 .gesture-option {
   min-height: var(--sz-26); padding: 0 var(--sp-9); border: 0; border-radius: var(--r-6);

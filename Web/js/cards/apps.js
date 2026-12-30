@@ -22,7 +22,7 @@ export function appsCard(profile) {
     .map((p) => (typeof p === "string" ? { exe: p, display: p, label: p } : p))
     .sort((a, b) => a.exe.localeCompare(b.exe, undefined, { sensitivity: "base" }));
   const processSelect = el("select", { class: "process-select", "aria-label": "Running process" },
-    el("option", { value: "" }, sorted.length ? "Choose a running app…" : "No visible apps found"),
+    el("option", { value: "", ...(sorted.length ? { hidden: "" } : {}) }, sorted.length ? "Choose a running app…" : "No visible apps found"),
     ...sorted.map((p) => {
       const name = p.display ?? p.exe;
       return el("option", { value: p.exe }, p.label && p.label !== name ? `${name} (${p.label})` : name);

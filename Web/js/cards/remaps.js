@@ -1,9 +1,10 @@
 import { scheduleSave } from "../bridge.js";
 import { startCapture } from "../capture.js";
 import { ICONS, el } from "../dom.js";
-import { MOUSE_LABELS, canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap, triggerKey } from "../keys.js";
+import { canonicalTrigger, compareTriggers, DOUBLE_TAP_PREFIX, isDoubleTap } from "../keys.js";
 import { render } from "../render.js";
 import { currentMap, state } from "../state.js";
+import { canDoubleTap, gestureToggle } from "./gesture.js";
 import { keycaps } from "./keycaps.js";
 import { editLayerTabs } from "./layers.js";
 import { macroCell, newMacro } from "./macro.js";
@@ -22,7 +23,8 @@ const sortedIndexes = (map) => {
 
 // Clicking or tabbing outside the edited row releases it so it sorts into place.
 function releaseIfOutside(target) {
-  if (!pinned || document.querySelector(".capturing")) return;
+  // Rendering now would close the Tap or Double tap choice that is being opened or used.
+  if (!pinned || document.querySelector(".capturing") || target?.closest?.(".gesture-toggle, .gesture-menu")) return;
   const row = target?.closest?.(".row");
   const index = currentMap().indexOf(pinned.entry);
   if (row && row.dataset.row === String(index)) return;
@@ -58,30 +60,14 @@ export function remapsCard(map) {
 }
 
 function captureButton(entry, duplicate, index) {
-  const gesture = el("div", { class: "gesture", role: "group", "aria-label": "Trigger gesture" });
-  const setGesture = (value) => {
-    const key = triggerKey(entry.from);
-    entry.from = value === "double" ? DOUBLE_TAP_PREFIX + key : key;
-    scheduleSave();
-    render();
-  };
-  for (const [value, label] of [["single", "Tap"], ["double", "Double tap"]]) {
-    gesture.append(el("button", {
-      class: "gesture-option" + ((isDoubleTap(entry.from) === (value === "double")) ? " active" : ""),
-      type: "button", "aria-pressed": String(isDoubleTap(entry.from) === (value === "double")),
-      onclick: () => { if (isDoubleTap(entry.from) !== (value === "double")) setGesture(value); },
-    }, label));
-  }
   const btn = el("button", { class: "capture" + (duplicate ? " dup" : ""), title: duplicate ? "Another remap uses this trigger" : "", "data-kind": "trigger", "data-index": String(index) }, ...keycaps(entry.from));
-  // Double tap works for keyboard keys only; the choice stays visible where it is already set so it can be undone.
-  const keyboard = isDoubleTap(entry.from) || !MOUSE_LABELS[entry.from?.split("+").pop()];
-  const picker = el("div", { class: "trigger-picker" }, btn, keyboard ? gesture : null);
+  const picker = el("div", { class: "trigger-picker" }, btn, gestureToggle(entry, index));
   btn.addEventListener("click", () => {
     if (btn.classList.contains("capturing")) return;
     if (pinned?.entry !== entry) pinned = { entry, from: entry.from };
     startCapture(btn, "trigger",
       (v) => {
-        entry.from = gesture.value === "double" ? DOUBLE_TAP_PREFIX + v : v;
+        entry.from = isDoubleTap(entry.from) && canDoubleTap(v) ? DOUBLE_TAP_PREFIX + v : v;
         scheduleSave();
         render();
         // After a new trigger, jump straight to the first block when it is still empty.
@@ -98,9 +84,15 @@ function captureButton(entry, duplicate, index) {
   return picker;
 }
 
-function addMapping(map) {
-  map.push({ from: "", macro: newMacro() });
+/** Adds a row and asks for its trigger, or goes to its block list when the trigger is given. */
+export function addMapping(map, from = "") {
+  map.push({ from, macro: newMacro() });
   render();
+  if (from) {
+    const row = document.querySelector(`.row[data-row="${map.length - 1}"]`);
+    row.scrollIntoView({ block: "center" });
+    return row.querySelector(".macro select").focus({ preventScroll: true });
+  }
   document.querySelector(`.capture[data-kind="trigger"][data-index="${map.length - 1}"]`)?.click();
   document.querySelector(".main").scrollTop = 1e6;
 }

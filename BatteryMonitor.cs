@@ -9,7 +9,7 @@ internal sealed record BatteryInfo(string Id, string Name, int Percent, bool Cha
 internal sealed class BatteryMonitor : IDisposable
 {
     public const int LowPercent = 15, RearmPercent = 25;
-    private const int RefreshMs = 5 * 60_000, MinGapMs = 60_000;
+    private const int RefreshMs = 5 * 60_000, RetryMs = 30_000, MinGapMs = 60_000;
 
     private readonly NotifyIcon _tray;
     private readonly SynchronizationContext _ui = UiThread.Context();
@@ -33,25 +33,26 @@ internal sealed class BatteryMonitor : IDisposable
     /// <summary>Raised on the UI thread after each read.</summary>
     public static event Action<IReadOnlyList<BatteryInfo>>? Changed;
 
-    /// <summary>Starts a read unless one ran in the last minute or is running now.</summary>
+    /// <summary>Starts a read unless one is running, or one in the last minute found a mouse.</summary>
     public void Refresh()
     {
-        if (Environment.TickCount64 - _last >= MinGapMs) _ = Task.Run(Update);
+        if (Mice.Count == 0 || Environment.TickCount64 - _last >= MinGapMs) _ = Task.Run(Update);
     }
 
     private async Task Loop()
     {
         while (!_cts.IsCancellationRequested)
         {
-            await Update().ConfigureAwait(false);
-            try { await Task.Delay(RefreshMs, _cts.Token).ConfigureAwait(false); }
+            var found = await Update().ConfigureAwait(false);
+            try { await Task.Delay(found ? RefreshMs : RetryMs, _cts.Token).ConfigureAwait(false); }
             catch (OperationCanceledException) { }
         }
     }
 
-    private async Task Update()
+    /// <returns>True when there is a reading to show.</returns>
+    private async Task<bool> Update()
     {
-        if (Interlocked.Exchange(ref _busy, 1) == 1) return;
+        if (Interlocked.Exchange(ref _busy, 1) == 1) return Mice.Count > 0;
         try
         {
             _last = Environment.TickCount64;
@@ -60,11 +61,17 @@ internal sealed class BatteryMonitor : IDisposable
             catch (Exception ex) { CrashLog.Write($"battery hid++ read failed: {ex}"); }
             try { list.AddRange(BatteryWindows.Read()); }
             catch (Exception ex) { CrashLog.Write($"battery windows read failed: {ex}"); }
+            list.AddRange(Asleep(Mice, list, LogiDevices.List(_ => { })));
             var sorted = list.OrderBy(m => m.Percent).ThenBy(m => m.Name).ToList();
             _ui.Post(_ => Publish(sorted), null);
+            return sorted.Count > 0;
         }
         finally { Interlocked.Exchange(ref _busy, 0); }
     }
+
+    /// <summary>A sleeping mouse does not answer, so its last reading stands for as long as its receiver or cable is connected.</summary>
+    internal static List<BatteryInfo> Asleep(IReadOnlyList<BatteryInfo> before, List<BatteryInfo> now, List<HidInfo> connected) =>
+        [.. before.Where(m => now.All(n => n.Id != m.Id) && connected.Any(d => m.Id.StartsWith(d.Path + "#", StringComparison.OrdinalIgnoreCase)))];
 
     private void Publish(List<BatteryInfo> mice)
     {

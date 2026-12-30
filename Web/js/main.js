@@ -3,6 +3,7 @@ import { addExe } from "./cards/apps.js";
 import { receiveApp } from "./cards/appblock.js";
 import { receiveProbe } from "./cards/probe.js";
 import { receiveDevicePreview, receiveGMouse, receiveMouseButton } from "./cards/devices.js";
+import { findButton, startFind } from "./cards/find.js";
 import { receivePad } from "./cards/pad.js";
 import { receiveTodoPath } from "./cards/todo.js";
 import { renderLog } from "./cards/test.js";
@@ -101,6 +102,7 @@ if (bridge) {
       receiveGMouse(e.data);
     } else if (e.data.type === "mouseButton") {
       receiveMouseButton(e.data.name);
+      findButton(e.data.name);
     } else if (e.data.type === "devicePreview") {
       receiveDevicePreview(e.data, render);
     } else if (e.data.type === "battery") {
@@ -115,6 +117,7 @@ if (bridge) {
 }
 
 document.getElementById("open-settings").addEventListener("click", openSettings);
+startFind();
 
 document.getElementById("add-profile").addEventListener("click", () => {
   leaveSettings();

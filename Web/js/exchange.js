@@ -43,7 +43,8 @@ export function showImportDialog(preview) {
   const picks = new Map(preview.items.map((i) => [i.key, i.apply]));
   const close = () => { scrim.remove(); document.removeEventListener("keydown", onKey); };
   const cancel = () => { close(); send({ type: "cancelImport" }); };
-  const onKey = (e) => { if (e.key === "Escape") cancel(); };
+  // With a dropdown open, Escape only closes its list.
+  const onKey = (e) => { if (e.key === "Escape" && !scrim.querySelector("select:open")) cancel(); };
 
   const importBtn = el("button", { class: "btn primary", onclick: () => {
     close();

@@ -37,7 +37,7 @@ export function macroCell(m, index, opts = {}) {
 
   const chips = macro.actions.map((a, i) => chip(macro, a, i, index, change));
   const add = el("select", { class: "type-select add-block", "aria-label": "Add block" },
-    el("option", { value: "" }, "+ Add block"),
+    el("option", { value: "", hidden: "" }, "+ Add block"),
     ...BLOCKS.filter(([value]) => !(opts.slot && (value === "ring" || value === "layer" || value === "dpi"))).map(([value, label]) => el("option", { value }, label)));
   add.addEventListener("change", () => {
     if (!add.value) return;
