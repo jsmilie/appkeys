@@ -35,6 +35,12 @@ export const currentMap = () => {
   return global ? owner.global : owner.map;
 };
 
+/** What the device profile of the mouse in use makes a button do, or undefined for a button without one. */
+export function deviceAction(name) {
+  const button = (state.config.devices ?? []).filter((d) => d.enabled).flatMap((d) => d.buttons).find((b) => b.trigger === name);
+  return button && (button.action ?? button.default);
+}
+
 /** Test target values: "global", "p:<profile index>" or "x:<exe name>". Maps to what the host expects. */
 export function testPayload() {
   const [kind, value] = state.test.target.split(/:(.*)/s);

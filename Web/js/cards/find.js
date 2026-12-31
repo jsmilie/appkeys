@@ -1,7 +1,7 @@
 import { ICONS, el } from "../dom.js";
 import { MODIFIER_CODES, MOUSE_LABELS, canonicalTrigger, isDoubleTap, keyName, triggerKey } from "../keys.js";
 import { render } from "../render.js";
-import { currentMap, state } from "../state.js";
+import { currentMap, deviceAction, state } from "../state.js";
 import { addMapping } from "./remaps.js";
 
 const HIT_MS = 2500;
@@ -74,8 +74,7 @@ function press(keys, text) {
 /** A button of a mouse that only the host sees. It stands for the key its device profile sends, unless the button is remapped itself. */
 export function findButton(name) {
   if (busy() || !MOUSE_LABELS[name] || name.startsWith("ThumbWheel")) return;
-  const button = (state.config.devices ?? []).filter((d) => d.enabled).flatMap((d) => d.buttons).find((b) => b.trigger === name);
-  const action = button && (button.action ?? button.default);
+  const action = deviceAction(name);
   press(action?.type === "tap" ? [name, action.value] : [name],
     (key) => (key === name ? `${MOUSE_LABELS[name]} isn't remapped here.` : `${name} sends ${key}, which isn't remapped here.`));
 }

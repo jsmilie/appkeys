@@ -1,6 +1,15 @@
 import { el } from "./dom.js";
 import { bridge, send } from "./bridge.js";
 import { MODIFIER_CODES, MOUSE_LABELS, canonicalTrigger, keyName } from "./keys.js";
+import { deviceAction } from "./state.js";
+
+const SHARED_KEY = /^((Ctrl|Shift|Alt|Win)\+)*F(1[3-9]|2[0-4])$/;
+
+/** A button that sends a shared key stands for that key. Any other key it sends is also on the keyboard, so then only the button is meant. */
+function triggerOf(name) {
+  const action = deviceAction(name);
+  return action?.type === "tap" && SHARED_KEY.test(action.value) ? action.value : name;
+}
 
 export function startCapture(button, kind, onDone, onCancel, onMouse) {
   button.className = "capture capturing";
@@ -30,7 +39,7 @@ export function startCapture(button, kind, onDone, onCancel, onMouse) {
     if (e.data.type === "mediaKey") {
       // Media keys cannot be triggers, but mouse buttons that only the host can see arrive the same way and can.
       if (kind !== "trigger") done(e.data.name);
-      else if (MOUSE_LABELS[e.data.name]) done([...liveMods, e.data.name].join("+"));
+      else if (MOUSE_LABELS[e.data.name]) done([...new Set([...liveMods, ...triggerOf(e.data.name).split("+")])].join("+"));
     }
     if (e.data.type === "winKey") {
       winHeld = e.data.down;
